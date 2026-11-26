@@ -9,6 +9,7 @@ permission:
   edit: allow
   task: allow
   skill: allow
+  lsp: allow
   bash:
     "*": ask
     "dotnet *": allow
