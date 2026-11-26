@@ -227,6 +227,21 @@ public class ExecutionResolverTests
         Assert.Equal(124, impossible.ReportedOwnStrength);
         Assert.Equal(0, impossible.ReportedEnemyStrength);
         Assert.Equal(3, impossible.Confidence);
+        Assert.Equal("FailedRejected", state.EffectiveOrders[order.Id].Outcome);
+    }
+
+    [Fact]
+    public void FailOrder_ImpossibleTarget_SetsCanonicalFailedRejectedToken()
+    {
+        var state = ChainState(out var unit);
+        var order = NewOrder(unit.Id, "Z");
+        var resolver = new ExecutionResolver();
+
+        var reports = Start(state, resolver, order);
+
+        Assert.Contains(reports, report => report.Kind == ReportKind.Impossible);
+        Assert.Equal("FailedRejected", state.EffectiveOrders[order.Id].Outcome);
+        Assert.DoesNotContain("Failed/Rejected", state.EffectiveOrders.Values.Select(o => o.Outcome));
     }
 
     [Fact]
@@ -323,6 +338,7 @@ public class ExecutionResolverTests
         Assert.Null(unit.EffectiveOrder);
         Assert.Null(unit.CurrentOrderId);
         Assert.Contains(reports, report => report.Kind == ReportKind.Impossible);
+        Assert.Equal("FailedRejected", state.EffectiveOrders[order.Id].Outcome);
         Assert.DoesNotContain(state.Clock.PendingKeys, key => key.Phase == EventPhase.Movement);
     }
 
