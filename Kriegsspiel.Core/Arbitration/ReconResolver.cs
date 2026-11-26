@@ -1,216 +1,164 @@
-using System.Globalization;
-using Kriegsspiel.Core.Content;
+using System.Runtime.CompilerServices;
 using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
+using Kriegsspiel.Core.Orders;
 using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Arbitration;
 
-public enum ReconOutcome
-{
-    Detected,
-    UnconsciousFail,
-    KnownFail
-}
-
-public sealed record ReconObservation(
-    ReconOutcome Outcome,
-    Report Report,
-    double Probability,
-    bool FirstContact = false);
-
 public sealed class ReconResolver
 {
-    private const int ObservabilityMax = 3;
+    private const double DetectionBase = 0.25;
+    private const double DetectionObservabilityWeight = 0.15;
+    private const double EdgePenalty = 0.15;
+    private const double DetectionMin = 0.10;
+    private const double DetectionMax = 0.95;
+    private const int ReconWindowMinutes = 30;
+    private const int ReconSuccessConfidence = 3;
+    private const int ReconFailureConfidence = 1;
+    private const int ContactConfidence = 2;
 
-    private readonly FrictionTable _friction;
+    private readonly IReportFactory _reports;
     private readonly IRandomSource _random;
-    private readonly IReportFactory _factory;
-    private readonly double _interpretationError;
+    private readonly ConditionalWeakTable<GameState, Dictionary<string, (string OrderId, int DeliverAt, bool Completed)>> _trackers = new();
 
-    public ReconResolver(
-        FrictionTable friction,
-        IRandomSource random,
-        IReportFactory? factory = null,
-        double fullObservabilityInterpretationError = 0)
+    public ReconResolver(IReportFactory reports, IRandomSource random)
     {
-        _friction = friction;
-        _random = random;
-        _factory = factory ?? new ReportFactory(friction, random);
-        _interpretationError = Math.Clamp(fullObservabilityInterpretationError, 0, 1);
+        _reports = reports ?? throw new ArgumentNullException(nameof(reports));
+        _random = random ?? throw new ArgumentNullException(nameof(random));
     }
 
-    public ReconResolver(
-        FrictionTable friction,
-        Random random,
-        IReportFactory? factory = null,
-        double fullObservabilityInterpretationError = 0)
-        : this(friction, new RandomSourceAdapter(random), factory, fullObservabilityInterpretationError)
+    public ReconResolver(IReportFactory reports, Random random)
+        : this(reports, new RandomSourceAdapter(random))
     {
     }
 
-    public double SuccessProbability(int observability, int observationMinutes, FrictionTable? friction = null)
+    public static double DetectionProbability(int observability, bool edgePenalty)
     {
-        var table = friction ?? _friction;
-        var obs = Math.Clamp(observability, 0, ObservabilityMax);
-        var window = Math.Max(1, table.Recon.FactKeyWindowMinutes);
-        var minutes = Math.Max(0, observationMinutes);
-        var probability = table.Recon.SuccessBase +
-                          table.Recon.DetectionObservabilityWeight * obs -
-                          table.Recon.DetectionBase * (minutes / (double)window);
-        return Math.Clamp(
-            probability,
-            Math.Clamp(table.Recon.DetectionMin, 0, 1),
-            Math.Clamp(table.Recon.DetectionMax, 0, 1));
+        var probability = DetectionBase +
+                          DetectionObservabilityWeight * observability -
+                          (edgePenalty ? EdgePenalty : 0.0);
+        return Math.Clamp(probability, DetectionMin, DetectionMax);
     }
 
-    public double UnconsciousFailProbability(int observability, FrictionTable? friction = null)
-    {
-        var table = friction ?? _friction;
-        var obs = Math.Clamp(observability, 0, ObservabilityMax);
-        var baseProbability = Math.Clamp(table.Recon.UnconsciousFailBase, 0, 1);
-        var probability = baseProbability * (ObservabilityMax - obs) / (double)ObservabilityMax + _interpretationError;
-        return Math.Clamp(probability, 0, Math.Clamp(table.Recon.UnconsciousFailCap, 0, 1));
-    }
-
-    public double DetectionProbability(int observability, bool concealed, double cover, FrictionTable? friction = null)
-    {
-        var table = friction ?? _friction;
-        var obs = Math.Clamp(observability, 0, ObservabilityMax);
-        var probability = table.Recon.DetectionBase +
-                          table.Recon.DetectionObservabilityWeight * obs +
-                          table.Recon.OpDetectionBonus -
-                          (concealed ? table.Recon.CamouflageStealthBonus : 0) -
-                          Math.Max(0, cover);
-        return Math.Clamp(
-            probability,
-            Math.Clamp(table.Recon.DetectionMin, 0, 1),
-            Math.Clamp(table.Recon.DetectionMax, 0, 1));
-    }
-
-    public ReconObservation Observe(
-        Unit observer,
-        Zone zone,
-        Unit? target,
-        int eventMinute,
-        int deliveryMinute,
-        FrictionTable? friction = null)
+    public Report? ResolveRecon(Unit observer, GameState state, int minute)
     {
         ArgumentNullException.ThrowIfNull(observer);
-        ArgumentNullException.ThrowIfNull(zone);
+        ArgumentNullException.ThrowIfNull(state);
 
-        var table = friction ?? _friction;
-        var successProbability = SuccessProbability(zone.Observability, deliveryMinute - eventMinute, table);
-        if (_random.Chance(successProbability))
+        var trackers = _trackers.GetValue(
+            state,
+            _ => new Dictionary<string, (string OrderId, int DeliverAt, bool Completed)>(StringComparer.Ordinal));
+
+        var order = observer.EffectiveOrder;
+        if (order is null ||
+            order.Intent != OrderIntent.Recon ||
+            observer.IsOnEdge ||
+            string.IsNullOrWhiteSpace(order.TargetZoneId) ||
+            !state.Zones.TryGetValue(observer.LocationZoneId, out var observerZone) ||
+            !state.Zones.TryGetValue(order.TargetZoneId, out var targetZone))
         {
-            var value = target is null
-                ? KnowledgeClaim.EmptyValue
-                : target.Concealed ? "Civilians" : target.Faction.ToString();
-            var text = target is null
-                ? "район пуст"
-                : target.Concealed ? "гражданские в районе" : $"район занят: {value.ToLowerInvariant()}";
-            return new ReconObservation(
-                ReconOutcome.Detected,
-                Build(observer, zone, eventMinute, deliveryMinute, ReportKind.Recon, 3, text, value),
-                successProbability);
+            trackers.Remove(observer.Id);
+            return null;
         }
 
-        var unconsciousProbability = UnconsciousFailProbability(zone.Observability, table);
-        if (_random.Chance(unconsciousProbability))
+        var deliverAt = order.DeliverAt ?? order.EffectiveAtMinute;
+        if (minute < deliverAt) return null;
+
+        if (!trackers.TryGetValue(observer.Id, out var progress) ||
+            !string.Equals(progress.OrderId, order.SourceOrderId, StringComparison.Ordinal) ||
+            progress.DeliverAt != deliverAt)
         {
-            var alternatives = target is null
-                ? new[] { Faction.Red.ToString(), Faction.Blue.ToString() }
-                : new[] { KnowledgeClaim.EmptyValue, OtherFaction(target.Faction).ToString() };
-            var value = alternatives[_random.NextInt(0, alternatives.Length)];
-            var text = string.Equals(value, KnowledgeClaim.EmptyValue, StringComparison.OrdinalIgnoreCase)
-                ? "район пуст"
-                : $"опознано: {value.ToLowerInvariant()}";
-            return new ReconObservation(
-                ReconOutcome.UnconsciousFail,
-                Build(observer, zone, eventMinute, deliveryMinute, ReportKind.Recon, 3, text, value),
-                unconsciousProbability);
+            progress = (order.SourceOrderId, deliverAt, false);
+            trackers[observer.Id] = progress;
         }
 
-        return new ReconObservation(
-            ReconOutcome.KnownFail,
-            Build(
-                observer, zone, eventMinute, deliveryMinute, ReportKind.Recon, 1,
-                "наблюдение невозможно, позиции не установлены", "UNKNOWN"),
-            1 - unconsciousProbability);
+        if (progress.Completed) return null;
+
+        var targetId = order.TargetZoneId;
+        var enemies = EnemiesInZone(state, targetZone, observer.Faction);
+
+        if (minute >= deliverAt + ReconWindowMinutes)
+        {
+            trackers[observer.Id] = (order.SourceOrderId, deliverAt, true);
+            return BuildRecon(observer, state, targetZone, enemies, minute, ReconFailureConfidence, "наблюдение не дало результата");
+        }
+
+        if (!observerZone.TravelMinutes.ContainsKey(targetId)) return null;
+
+        var edgePenalty = observerZone.EdgeTypeFor(targetId) == EdgeType.Offroad;
+        var probability = DetectionProbability(targetZone.Observability, edgePenalty);
+        if (!_random.Chance(probability)) return null;
+
+        trackers[observer.Id] = (order.SourceOrderId, deliverAt, true);
+        return BuildRecon(observer, state, targetZone, enemies, minute, ReconSuccessConfidence, "наблюдение успешно");
     }
 
-    public IReadOnlyList<ReconObservation> ObserveMutual(
-        Unit first,
-        Unit second,
-        Zone zone,
-        int eventMinute,
-        int deliveryMinute,
-        FrictionTable? friction = null)
+    public Report? ResolveContact(Unit unit, GameState state, int minute)
     {
-        ArgumentNullException.ThrowIfNull(first);
-        ArgumentNullException.ThrowIfNull(second);
-        ArgumentNullException.ThrowIfNull(zone);
+        ArgumentNullException.ThrowIfNull(unit);
+        ArgumentNullException.ThrowIfNull(state);
+        if (unit.IsOnEdge) return null;
+        if (!state.Zones.TryGetValue(unit.LocationZoneId, out var zone)) return null;
 
-        if (!first.IsEnemyOf(second.Faction))
-            return [];
+        var enemies = EnemiesInZone(state, zone, unit.Faction);
+        if (enemies.Count == 0) return null;
 
-        var table = friction ?? _friction;
-        var firstProbability = DetectionProbability(zone.Observability, second.Concealed, zone.Cover, table);
-        var secondProbability = DetectionProbability(zone.Observability, first.Concealed, zone.Cover, table);
-        var firstSees = _random.Chance(firstProbability);
-        var secondSees = _random.Chance(secondProbability);
-        var confidence = zone.Observability >= 2 ? 2 : 1;
-
-        var observations = new List<ReconObservation>(2);
-        if (firstSees)
-            observations.Add(Contact(first, second, zone, eventMinute, deliveryMinute, confidence, firstProbability, firstSees && !secondSees));
-        if (secondSees)
-            observations.Add(Contact(second, first, zone, eventMinute, deliveryMinute, confidence, secondProbability, secondSees && !firstSees));
-        return observations;
+        var delivery = minute + ReportDeliveryResolver.ResolveLegBackMinutes(state, unit);
+        return _reports.CreateWithHonesty(
+            minute,
+            delivery,
+            unit,
+            ContactConfidence,
+            ReportKind.Contact,
+            $"{unit.Name}: контакт в {zone.Id}.",
+            "contact:" + zone.Id,
+            honesty: unit.Traits.ReportHonesty,
+            observedZoneId: zone.Id,
+            observedEnemies: enemies);
     }
 
-    private ReconObservation Contact(
+    private Report BuildRecon(
         Unit observer,
-        Unit observed,
+        GameState state,
         Zone zone,
-        int eventMinute,
-        int deliveryMinute,
+        IReadOnlyCollection<Unit> enemies,
+        int minute,
         int confidence,
-        double probability,
-        bool firstContact)
+        string text)
     {
-        var value = observed.Concealed ? "Civilians" : observed.Faction.ToString();
-        var text = observed.Concealed ? "гражданские в районе" : "контакт в районе";
-        return new ReconObservation(
-            ReconOutcome.Detected,
-            Build(observer, zone, eventMinute, deliveryMinute, ReportKind.Contact, confidence, text, value),
-            probability,
-            firstContact);
-    }
-
-    private Report Build(
-        Unit observer,
-        Zone zone,
-        int eventMinute,
-        int deliveryMinute,
-        ReportKind kind,
-        int confidence,
-        string text,
-        string value)
-    {
-        var factKey = "zone:" + zone.Id;
+        var value = confidence >= ReconSuccessConfidence
+            ? enemies.Count > 0 ? enemies.First().Faction.ToString() : KnowledgeClaim.EmptyValue
+            : "UNKNOWN";
         var facts = new Dictionary<string, string>
         {
             ["zoneId"] = zone.Id,
-            ["value"] = value,
-            ["factKey"] = factKey,
-            ["observability"] = zone.Observability.ToString(CultureInfo.InvariantCulture)
+            ["value"] = value
         };
-        return _factory.Create(
-            eventMinute, deliveryMinute, observer.Id, confidence, kind,
-            text, factKey, observer.Faction, null, facts);
+        var delivery = minute + ReportDeliveryResolver.ResolveLegBackMinutes(state, observer);
+        return _reports.CreateWithHonesty(
+            minute,
+            delivery,
+            observer,
+            confidence,
+            ReportKind.Recon,
+            text,
+            "recon:" + zone.Id,
+            facts,
+            honesty: observer.Traits.ReportHonesty,
+            observedZoneId: zone.Id,
+            observedEnemies: enemies);
     }
 
-    private static Faction OtherFaction(Faction faction) =>
-        faction == Faction.Red ? Faction.Blue : Faction.Red;
+    private static List<Unit> EnemiesInZone(GameState state, Zone zone, Faction observerFaction)
+    {
+        var enemies = new List<Unit>();
+        foreach (var id in zone.PresentUnitIds)
+        {
+            if (!state.Units.TryGetValue(id, out var other)) continue;
+            if (other.Strength > 0 && !other.Captured && other.IsEnemyOf(observerFaction))
+                enemies.Add(other);
+        }
+        return enemies;
+    }
 }
