@@ -6,269 +6,213 @@ using Kriegsspiel.Core.Orders;
 public class UnderstandingResolverTests
 {
     [Fact]
-    public void Probability_FloorAndTraitModifiers()
+    public void Probability_MatchesV04Formula()
     {
-        var friction = new FrictionTable();
         var neutral = new CommanderTraits(0, 0, 0, 3);
 
-        Assert.Equal(0.03, UnderstandingResolver.Probability(0, neutral, friction), 6);
-        Assert.Equal(0.73, UnderstandingResolver.Probability(0.7, neutral, friction), 6);
-        Assert.True(UnderstandingResolver.Probability(0.7, new CommanderTraits(3, 0, 0, 3), friction) < 0.73);
-        Assert.Equal(0.9, UnderstandingResolver.Probability(0.7, new CommanderTraits(0, 3, 3, 3), friction), 6);
+        Assert.Equal(0.03, UnderstandingResolver.Probability(0, neutral), 6);
+        Assert.Equal(0.73, UnderstandingResolver.Probability(0.70, neutral), 6);
+        Assert.Equal(0.66, UnderstandingResolver.Probability(0.70, new CommanderTraits(1, 0, 0, 3)), 6);
+        Assert.Equal(0.90, UnderstandingResolver.Probability(0.70, new CommanderTraits(0, 0, 2, 3)), 6);
+        Assert.Equal(0.2025, UnderstandingResolver.Probability(0.15, new CommanderTraits(0, 0, 1, 3)), 6);
     }
 
     [Fact]
-    public void Probability_PMinModifier_AdditiveAndMultiplicative()
+    public void Ambiguity_IsRecordedOnEffectiveOrder()
     {
-        var additive = new FrictionTable();
-        var multiplicative = new FrictionTable
-        {
-            Orders = new FrictionTable.OrderParameters { PMinModifierType = "Multiplicative" }
-        };
-        var neutral = new CommanderTraits(0, 0, 0, 3);
+        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 3), target: null, deadline: null);
 
-        Assert.Equal(0.08, UnderstandingResolver.EffectivePMin(additive.Orders, 0.05), 6);
-        Assert.Equal(0.08, UnderstandingResolver.Probability(0, neutral, additive, 0.05), 6);
-        Assert.Equal(0.045, UnderstandingResolver.EffectivePMin(multiplicative.Orders, 0.5), 6);
-        Assert.Equal(0.9, UnderstandingResolver.EffectivePMin(multiplicative.Orders, 29), 6);
-    }
-
-    [Fact]
-    public void Probability_ProfilePMinModifier_IsAppliedToRoll()
-    {
-        var friction = new FrictionTable
-        {
-            DifficultyProfiles =
-            [
-                new FrictionTable.DifficultyProfile { Id = "t", Modifiers = { ["pMinModifier"] = 0.1 } }
-            ]
-        };
-        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 3));
-
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, order.Id), state, friction, new CountingRandom(0.05))
-            .ToList();
-
-        Assert.Equal(Misinterpretation.DelayExecution, state.EffectiveOrders[order.Id].Misinterpretation);
-    }
-
-    [Fact]
-    public void Conflict_LiteralismDominant_ResolvedBeforeRoll()
-    {
-        var traits = new CommanderTraits(0, 0, 3, 3);
-        foreach (var roll in new[] { 0.0, 1.0 })
-        {
-            var (state, order, _) = Scenario(traits, constraint: OrderConstraint.NoZoneEntry);
-
-            var reports = new UnderstandingResolver()
-                .Resolve(new OrderDelivered(380, order.Id), state, new FrictionTable(), new CountingRandom(roll))
-                .ToList();
-
-            Assert.Empty(reports);
-            Assert.Equal(Misinterpretation.LiteralExecution, state.EffectiveOrders[order.Id].Misinterpretation);
-            var events = state.Clock.AdvanceTo(381).ToList();
-            Assert.Single(events, e => e is OrderMisinterpreted mis && mis.Type == Misinterpretation.LiteralExecution);
-        }
-    }
-
-    [Fact]
-    public void Conflict_CautionDominant_BecomesQueryWithoutMisinterpretation()
-    {
-        var (state, order, _) = Scenario(new CommanderTraits(0, 3, 0, 3), constraint: OrderConstraint.NoZoneEntry);
-
-        var reports = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, order.Id), state, new FrictionTable(), new CountingRandom(0.0))
-            .ToList();
+        _ = Resolve(state, order, new CountingRandom(0.99));
 
         var effective = state.EffectiveOrders[order.Id];
-        Assert.True(effective.IsClarification);
+        Assert.Equal(0.85, effective.AmbiguityScore, 6);
+        Assert.Equal(OrderIntent.Move, effective.Intent);
+        Assert.Equal("Executed", order.Outcome);
+    }
+
+    [Fact]
+    public void ForbiddenConflict_PedantryAtLeastInit_SendsImpossible()
+    {
+        var (state, order, unit) = Scenario(
+            new CommanderTraits(0, 0, 2, 3), target: "B", deadline: 450, forbidden: "B");
+
+        var reports = Resolve(state, order, new CountingRandom(0.99));
+
+        Assert.Single(reports, report => report.Kind == ReportKind.Impossible);
+        Assert.Null(unit.EffectiveOrder);
+        Assert.Equal(Posture.Defend, unit.Posture);
+        Assert.Equal("Failed/Rejected", order.Outcome);
+        Assert.DoesNotContain(order.Id, state.EffectiveOrders.Keys);
+        Assert.All(reports, report => Assert.Equal(100, report.ReportedOwnStrength));
+        Assert.All(reports, report => Assert.Equal(0, report.ReportedEnemyStrength));
+    }
+
+    [Fact]
+    public void ForbiddenConflict_InitiativeDominant_DropsForbidden()
+    {
+        var (state, order, _) = Scenario(
+            new CommanderTraits(2, 0, 0, 3), target: "B", deadline: 450, forbidden: "B");
+
+        _ = Resolve(state, order, new CountingRandom(0.99));
+
+        var effective = state.EffectiveOrders[order.Id];
+        Assert.Null(effective.ForbiddenZoneId);
+        Assert.Equal("B", effective.TargetZoneId);
+        Assert.Equal("Executed", order.Outcome);
+    }
+
+    [Fact]
+    public void Distortion_PedantryAtLeastTwo_SendsClarification()
+    {
+        var (state, order, unit) = Scenario(
+            new CommanderTraits(0, 0, 2, 3), target: "B", deadline: null);
+
+        var reports = Resolve(state, order, new CountingRandom(0.0));
+
+        Assert.Single(reports, report => report.Kind == ReportKind.Request);
+        Assert.Null(unit.EffectiveOrder);
+        Assert.Equal(Posture.Defend, unit.Posture);
+        Assert.Equal("Failed/Rejected", order.Outcome);
+        Assert.All(reports, report => Assert.Equal(100, report.ReportedOwnStrength));
+        Assert.All(reports, report => Assert.Equal(0, report.ReportedEnemyStrength));
+    }
+
+    [Fact]
+    public void Distortion_MissingTarget_SelectsAdjacentZone()
+    {
+        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 3), target: null, deadline: null);
+
+        var reports = Resolve(state, order, new CountingRandom(0.0));
+
+        var effective = state.EffectiveOrders[order.Id];
+        Assert.Equal("B", effective.TargetZoneId);
+        Assert.Equal(Misinterpretation.ShiftZone, effective.Misinterpretation);
+        Assert.Equal("Distorted", order.Outcome);
+        var status = Assert.Single(reports, report => report.Kind == ReportKind.Status);
+        Assert.Equal(100, status.ReportedOwnStrength);
+        Assert.Equal("A", status.ObservedZoneId);
+    }
+
+    [Fact]
+    public void Distortion_WithTarget_SwapsMoveAndHold()
+    {
+        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 3), target: "B", deadline: null);
+
+        var reports = Resolve(state, order, new CountingRandom(0.0));
+
+        var effective = state.EffectiveOrders[order.Id];
+        Assert.Equal(OrderIntent.Hold, effective.Intent);
+        Assert.Equal("B", effective.TargetZoneId);
+        Assert.Equal(Misinterpretation.ChangeIntent, effective.Misinterpretation);
+        Assert.Equal("Distorted", order.Outcome);
+        Assert.Single(reports, report => report.Kind == ReportKind.Status);
+    }
+
+    [Fact]
+    public void ZeroAmbiguity_NeverDistorts()
+    {
+        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 3), target: "B", deadline: 450);
+
+        var reports = Resolve(state, order, new CountingRandom(0.0));
+
+        var effective = state.EffectiveOrders[order.Id];
+        Assert.Equal(OrderIntent.Move, effective.Intent);
         Assert.Equal(Misinterpretation.None, effective.Misinterpretation);
-        Assert.Single(reports, r => r.Kind == ReportKind.Request);
-        var events = state.Clock.AdvanceTo(381).ToList();
-        Assert.Single(events, e => e is QuerySent);
-        Assert.DoesNotContain(events, e => e is OrderMisinterpreted);
-    }
-
-    [Fact]
-    public void Conflict_InitiativeDominant_DropsConstraintAndConcealsWhenDishonest()
-    {
-        var (state, order, _) = Scenario(new CommanderTraits(3, 0, 0, 1), constraint: OrderConstraint.NoZoneEntry);
-
-        var reports = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, order.Id), state, new FrictionTable(), new CountingRandom(1.0))
-            .ToList();
-
-        var effective = state.EffectiveOrders[order.Id];
-        Assert.Equal(Misinterpretation.DropConstraint, effective.Misinterpretation);
-        Assert.DoesNotContain(OrderConstraint.NoZoneEntry, effective.Constraints);
-        Assert.Contains("скрыто", effective.Note, StringComparison.Ordinal);
-        Assert.Single(reports, r => r.Kind == ReportKind.Status);
-    }
-
-    [Fact]
-    public void Conflict_TraitTie_UsesQueryFirst()
-    {
-        var resolution = ConflictResolver.Resolve(
-            new Order { ToUnitId = "U1", Intent = OrderIntent.Seize, TargetZoneId = "B", Constraints = [OrderConstraint.NoZoneEntry] },
-            new CommanderTraits(2, 2, 2, 3));
-
-        Assert.Equal(ConflictOutcome.Query, resolution.Outcome);
+        Assert.Equal("Executed", order.Outcome);
+        Assert.Empty(reports);
     }
 
     [Fact]
     public void Resolve_UsesExactlyOneRollPerOrder()
     {
-        var (state, order, _) = Scenario(new CommanderTraits(1, 1, 1, 3));
-        var rng = new CountingRandom(1.0);
+        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 3), target: "B", deadline: null);
+        var rng = new CountingRandom(0.99);
 
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, order.Id), state, new FrictionTable(), rng)
-            .ToList();
+        _ = Resolve(state, order, rng);
 
         Assert.Equal(1, rng.Calls);
     }
 
     [Fact]
-    public void MissingTarget_WithoutKnownNeighbor_ClarifiesInsteadOfMisinterpreting()
+    public void DeadlineExpired_PedantryTwoAndLowInit_SendsImpossible()
     {
-        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 3), target: null);
+        var (state, order, unit) = Scenario(
+            new CommanderTraits(1, 0, 2, 3), target: "B", deadline: 375);
 
-        var reports = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, order.Id), state, new FrictionTable(), new CountingRandom(0.0))
-            .ToList();
+        var reports = Resolve(state, order, new CountingRandom(0.99), minute: 380);
 
-        var effective = state.EffectiveOrders[order.Id];
-        Assert.True(effective.IsClarification);
-        Assert.Equal(Misinterpretation.None, effective.Misinterpretation);
-        Assert.Single(reports, r => r.Kind == ReportKind.Request);
-        var events = state.Clock.AdvanceTo(381).ToList();
-        Assert.Single(events, e => e is QuerySent);
-        Assert.DoesNotContain(events, e => e is OrderMisinterpreted);
+        Assert.Single(reports, report => report.Kind == ReportKind.Impossible);
+        Assert.Null(unit.EffectiveOrder);
+        Assert.Equal(Posture.Defend, unit.Posture);
+        Assert.Equal("Failed/Rejected", order.Outcome);
     }
 
     [Fact]
-    public void MissingTarget_ShiftsOnlyToKnownNeighbor()
+    public void PendingOrder_OnEdge_IsOverwrittenByNewOrderAndPrepared()
     {
-        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 3), target: null);
-        MarkKnown(state, "B");
+        var (state, order, unit) = Scenario(
+            new CommanderTraits(0, 0, 0, 3), target: "B", deadline: 450, onEdge: true);
 
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, order.Id), state, new FrictionTable(), new CountingRandom(0.0))
-            .ToList();
+        _ = Resolve(state, order, new CountingRandom(0.99));
+        Assert.Equal(order.Id, unit.PendingOrder?.Id);
+        Assert.True(state.EffectiveOrders.ContainsKey(order.Id));
 
-        var effective = state.EffectiveOrders[order.Id];
-        Assert.Equal("B", effective.TargetZoneId);
-        Assert.Equal(Misinterpretation.ShiftZone, effective.Misinterpretation);
-        Assert.Equal("B", state.Orders.Single(o => o.Id == effective.Id).TargetZoneId);
-        var events = state.Clock.AdvanceTo(381).ToList();
-        Assert.Single(events, e => e is OrderMisinterpreted mis && mis.Type == Misinterpretation.ShiftZone);
+        var second = new Order
+        {
+            ToUnitId = unit.Id,
+            Intent = OrderIntent.Move,
+            TargetZoneId = "C",
+            NotLaterThan = 450,
+            IssuedAt = 360,
+            DeliveredMinute = 381
+        };
+        state.Orders.Add(second);
+
+        _ = Resolve(state, second, new CountingRandom(0.99), minute: 381);
+
+        Assert.Equal(second.Id, unit.PendingOrder?.Id);
+        Assert.Equal(second.Id, unit.EffectiveOrder?.SourceOrderId);
+        Assert.True(state.EffectiveOrders.ContainsKey(order.Id));
+        Assert.True(state.EffectiveOrders.ContainsKey(second.Id));
     }
 
     [Fact]
-    public void HoldAndReserve_EmptyTarget_AreCorrectedFromContext()
+    public void Reports_CarryUnitAwareStrengthFields()
     {
-        var (holdState, holdOrder, _) = Scenario(new CommanderTraits(0, 0, 0, 3), OrderIntent.Hold, null);
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, holdOrder.Id), holdState, new FrictionTable(), new CountingRandom(1.0))
-            .ToList();
-        Assert.Equal("A", holdState.EffectiveOrders[holdOrder.Id].TargetZoneId);
-        Assert.Equal(Misinterpretation.None, holdState.EffectiveOrders[holdOrder.Id].Misinterpretation);
-
-        var (reserveState, reserveOrder, _) = Scenario(new CommanderTraits(0, 0, 0, 3), OrderIntent.Reserve, null);
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, reserveOrder.Id), reserveState, new FrictionTable(),
-                new CountingRandom(1.0), new UnderstandingOptions(ReserveZoneId: "B"))
-            .ToList();
-        Assert.Equal("B", reserveState.EffectiveOrders[reserveOrder.Id].TargetZoneId);
-        Assert.Equal(Misinterpretation.None, reserveState.EffectiveOrders[reserveOrder.Id].Misinterpretation);
-    }
-
-    [Fact]
-    public void Branches_AreSelectedByCommanderKnowledge()
-    {
-        var branch = new OrderBranch(BranchCondition.TargetHeldByEnemy, BranchAction.Attack, BranchAction.Bypass);
-        var (heldState, heldOrder, _) = Scenario(new CommanderTraits(1, 1, 1, 3), target: "B", branches: [branch]);
-        MarkKnown(heldState, "B", Faction.Red);
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, heldOrder.Id), heldState, new FrictionTable(), new CountingRandom(1.0))
-            .ToList();
-        Assert.Equal(BranchAction.Attack, heldState.EffectiveOrders[heldOrder.Id].SelectedBranch?.Then);
-
-        var (emptyState, emptyOrder, _) = Scenario(new CommanderTraits(1, 1, 1, 3), target: "B", branches: [branch]);
-        MarkKnown(emptyState, "B");
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, emptyOrder.Id), emptyState, new FrictionTable(), new CountingRandom(1.0))
-            .ToList();
-        Assert.Equal(BranchAction.Bypass, emptyState.EffectiveOrders[emptyOrder.Id].SelectedBranch?.Then);
-    }
-
-    [Fact]
-    public void ContradictoryOrderBranch_RequiresAlreadyExecutingOrder()
-    {
-        var branch = new OrderBranch(BranchCondition.ContradictoryOrderReceived, BranchAction.ReportImmediately);
-        var (state, order, unit) = Scenario(new CommanderTraits(1, 1, 1, 3), target: "B", branches: [branch]);
-
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, order.Id), state, new FrictionTable(), new CountingRandom(1.0))
-            .ToList();
-        Assert.Null(state.EffectiveOrders[order.Id].SelectedBranch);
-
-        var (runningState, runningOrder, runningUnit) = Scenario(new CommanderTraits(1, 1, 1, 3), target: "B", branches: [branch]);
-        runningState.Orders.Add(new Order { Id = "OLD", ToUnitId = runningUnit.Id, DeliveredMinute = 370 });
-        runningUnit.CurrentOrderId = "OLD";
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, runningOrder.Id), runningState, new FrictionTable(), new CountingRandom(1.0))
-            .ToList();
-        Assert.Equal(BranchAction.ReportImmediately, runningState.EffectiveOrders[runningOrder.Id].SelectedBranch?.Then);
-    }
-
-    [Fact]
-    public void BranchStructure_LimitedToThree()
-    {
-        var four = Enumerable.Range(0, 4)
-            .Select(_ => new OrderBranch(BranchCondition.CommsLost, BranchAction.Hold))
-            .ToList();
-        Assert.False(OrderBranchRules.IsValidStructure(four));
-        Assert.True(OrderBranchRules.IsValidStructure(four.Take(3).ToList()));
-
-        var order = new Order { ToUnitId = "U1" };
-        Assert.True(order.AddBranch(four[0]));
-        Assert.True(order.AddBranch(four[1]));
-        Assert.True(order.AddBranch(four[2]));
-        Assert.False(order.AddBranch(four[3]));
-    }
-
-    [Fact]
-    public void ChangeIntent_RecordsBranchErrorSeparately_AndOriginalOrderStaysIntact()
-    {
-        var branch = new OrderBranch(BranchCondition.BattleEnRoute, BranchAction.Bypass, BranchAction.Hold);
+        var enemy = new Unit
+        {
+            Id = "E1",
+            Name = "E1",
+            Faction = Faction.Red,
+            LocationZoneId = "A",
+            Strength = 40,
+            InitialStrengthSnapshot = 40,
+            Traits = new CommanderTraits(0, 0, 0, 3)
+        };
         var (state, order, _) = Scenario(
-            new CommanderTraits(0, 0, 3, 3),
-            target: "B",
-            branches: [branch],
-            vague: ["по обстановке"]);
+            new CommanderTraits(0, 0, 0, 2), target: "B", deadline: null, enemy: enemy);
 
-        _ = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(380, order.Id), state, new FrictionTable(), new CountingRandom(0.0))
-            .ToList();
+        var reports = Resolve(state, order, new CountingRandom(0.0));
 
-        var effective = state.EffectiveOrders[order.Id];
-        Assert.Equal(Misinterpretation.ChangeIntent, effective.Misinterpretation);
-        Assert.Equal(OrderIntent.Hold, effective.Intent);
-        Assert.Equal(OrderIntent.Seize, order.Intent);
-        Assert.Equal("B", order.TargetZoneId);
-        var events = state.Clock.AdvanceTo(381).ToList();
-        Assert.Contains(events, e => e is OrderMisinterpreted mis && mis.Type == Misinterpretation.ChangeIntent);
-        Assert.Contains(events, e => e is OrderMisinterpreted mis && mis.Type == Misinterpretation.BranchError);
+        var status = Assert.Single(reports, report => report.Kind == ReportKind.Status);
+        Assert.Equal(112, status.ReportedOwnStrength);
+        Assert.Equal(35, status.ReportedEnemyStrength);
+        Assert.Equal("A", status.ObservedZoneId);
     }
+
+    private static List<Report> Resolve(GameState state, Order order, Random rng, int minute = 380) =>
+        new UnderstandingResolver()
+            .Resolve(new OrderDelivered(minute, order.Id), state, new FrictionTable(), rng)
+            .ToList();
 
     private static (GameState State, Order Order, Unit Unit) Scenario(
         CommanderTraits traits,
-        OrderIntent intent = OrderIntent.Seize,
+        OrderIntent intent = OrderIntent.Move,
         string? target = "B",
-        OrderConstraint? constraint = null,
-        IReadOnlyList<OrderBranch>? branches = null,
-        IReadOnlyList<string>? vague = null)
+        int? deadline = 450,
+        string? forbidden = null,
+        bool onEdge = false,
+        Unit? enemy = null)
     {
         var unit = new Unit
         {
@@ -280,45 +224,61 @@ public class UnderstandingResolverTests
             Strength = 100,
             InitialStrengthSnapshot = 100,
             Readiness = 80,
-            Morale = 80,
-            Ammo = 100
+            Ammo = 10
         };
         var state = new GameState
         {
             ScenarioId = "t",
+            HqZoneId = "A",
             Clock = new Clock(360),
-            Zones = new()
+            Zones = new Dictionary<string, Zone>
             {
-                ["A"] = new Zone { Id = "A", Name = "A", TravelMinutes = { ["B"] = 30, ["C"] = 30 } },
-                ["B"] = new Zone { Id = "B", Name = "B", TravelMinutes = { ["A"] = 30 } },
-                ["C"] = new Zone { Id = "C", Name = "C", TravelMinutes = { ["A"] = 30 } }
+                ["A"] = Zone("A", ("B", 30), ("C", 30)),
+                ["B"] = Zone("B", ("A", 30), ("D", 20)),
+                ["C"] = Zone("C", ("A", 30), ("D", 25)),
+                ["D"] = Zone("D", ("B", 20), ("C", 25))
             },
-            Units = new() { [unit.Id] = unit },
+            Units = new Dictionary<string, Unit> { [unit.Id] = unit },
             Knowledge = new PlayerKnowledge()
         };
+        state.Zones["A"].PresentUnitIds.Add(unit.Id);
+        if (enemy is not null)
+        {
+            state.Units[enemy.Id] = enemy;
+            state.Zones[enemy.LocationZoneId].PresentUnitIds.Add(enemy.Id);
+        }
+
+        if (onEdge)
+        {
+            unit.IsOnEdge = true;
+            unit.EdgeFromZoneId = "A";
+            unit.EdgeToZoneId = "B";
+            unit.RemainingMinutes = 10;
+        }
+
         var order = new Order
         {
             ToUnitId = unit.Id,
             Intent = intent,
             TargetZoneId = target,
-            NotLaterThan = 450,
-            ReportBy = 445,
+            NotLaterThan = deadline,
+            ForbiddenZoneId = forbidden,
             IssuedAt = 360,
-            DeliveredMinute = 380,
-            Constraints = constraint is null ? [] : [constraint.Value],
-            Branches = branches is null ? [] : new List<OrderBranch>(branches),
-            VaguePatterns = vague is null ? [] : new List<string>(vague)
+            DeliveredMinute = 380
         };
         state.Orders.Add(order);
         return (state, order, unit);
     }
 
-    private static void MarkKnown(GameState state, string zoneId, Faction? faction = null)
+    private static Zone Zone(string id, params (string ZoneId, int Minutes)[] edges)
     {
-        var zone = state.Knowledge.GetOrCreate(zoneId);
-        zone.Presence = faction is null ? KnowledgePresence.Empty : KnowledgePresence.Occupied;
-        zone.ReportedFaction = faction;
-        zone.DeliveryMinute = 360;
+        var zone = new Zone { Id = id, Name = id };
+        foreach (var (zoneId, minutes) in edges)
+        {
+            zone.TravelMinutes[zoneId] = minutes;
+            zone.CourierMinutes[zoneId] = minutes;
+        }
+        return zone;
     }
 
     private sealed class CountingRandom(double value) : Random
