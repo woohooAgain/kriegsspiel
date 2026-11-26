@@ -2,6 +2,8 @@ using Kriegsspiel.Core.Arbitration;
 using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Domain;
+using Kriegsspiel.Core.Orders;
+using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Tests;
 
@@ -147,113 +149,250 @@ public class FogOfWarTests
         Assert.DoesNotContain("Experience", typeof(PlayerKnowledge).GetProperties().Select(p => p.Name));
     }
 
-    [Fact]
-    public void Recon_SuccessProducesAccurateConfidenceThreeReport()
+    [Theory]
+    [InlineData(1, false, 0.40)]
+    [InlineData(2, false, 0.55)]
+    [InlineData(3, false, 0.70)]
+    [InlineData(1, true, 0.25)]
+    [InlineData(2, true, 0.40)]
+    [InlineData(3, true, 0.55)]
+    public void Recon_DetectionProbability_UsesV04Formula(int observability, bool edgePenalty, double expected)
     {
-        var friction = new FrictionTable();
-        var resolver = new ReconResolver(friction, new SequenceRandomSource(0.0));
-        var observer = NewUnit("SCOUT", Faction.Blue, UnitType.Recon);
-        var target = NewUnit("ENEMY", Faction.Red, UnitType.Infantry);
-
-        var result = resolver.Observe(observer, new Zone { Id = "B", Name = "B", Observation = 3 }, target, 100, 115);
-
-        Assert.Equal(ReconOutcome.Detected, result.Outcome);
-        Assert.Equal(3, result.Report.Confidence);
-        Assert.Equal("Red", result.Report.Facts["value"]);
-        Assert.Equal(ReportKind.Recon, result.Report.Kind);
-        Assert.Equal(0.85, result.Probability, 5);
+        Assert.Equal(expected, ReconResolver.DetectionProbability(observability, edgePenalty), 5);
     }
 
     [Fact]
-    public void Recon_UnconsciousFailProducesPlausibleFalseConfidenceThreeReport()
+    public void Recon_DetectionProbability_ClampsToBounds()
     {
-        var friction = new FrictionTable();
-        var resolver = new ReconResolver(friction, new SequenceRandomSource(0.99, 0.0, 0.0));
-        var observer = NewUnit("SCOUT", Faction.Blue, UnitType.Recon);
-        var target = NewUnit("ENEMY", Faction.Red, UnitType.Infantry);
-
-        var result = resolver.Observe(observer, new Zone { Id = "B", Name = "B", Observation = 0 }, target, 100, 130);
-
-        Assert.Equal(ReconOutcome.UnconsciousFail, result.Outcome);
-        Assert.Equal(3, result.Report.Confidence);
-        Assert.Equal(KnowledgeClaim.EmptyValue, result.Report.Facts["value"]);
-        Assert.Equal(0.3, result.Probability, 5);
+        Assert.Equal(0.10, ReconResolver.DetectionProbability(0, true), 5);
+        Assert.Equal(0.95, ReconResolver.DetectionProbability(10, false), 5);
     }
 
     [Fact]
-    public void Recon_KnownFailProducesConfidenceOneReport()
+    public void Recon_SuccessProducesSingleConfidenceThreeReportAndStops()
     {
-        var resolver = new ReconResolver(new FrictionTable(), new SequenceRandomSource(0.99, 0.99));
+        var zones = ReconZones(targetObservability: 3, EdgeType.Road);
+        var observer = Unit("SCOUT", Faction.Blue, "A");
+        var state = ReconState(zones, observer, Unit("E1", Faction.Red, "B", strength: 60));
+        SetReconOrder(observer, "B", deliverAt: 10);
+        var resolver = Reconary(new SequenceRandomSource(0.0, 0.0));
 
-        var result = resolver.Observe(
-            NewUnit("SCOUT", Faction.Blue, UnitType.Recon),
-            new Zone { Id = "B", Name = "B", Observation = 2 },
-            null, 100, 120);
+        var report = resolver.ResolveRecon(observer, state, 10);
 
-        Assert.Equal(ReconOutcome.KnownFail, result.Outcome);
-        Assert.Equal(1, result.Report.Confidence);
-        Assert.Contains("наблюдение невозможно", result.Report.Text, StringComparison.Ordinal);
-        Assert.Equal("UNKNOWN", result.Report.Facts["value"]);
+        Assert.NotNull(report);
+        Assert.Equal(ReportKind.Recon, report.Kind);
+        Assert.Equal(3, report.Confidence);
+        Assert.Null(report.ReportedOwnStrength);
+        Assert.Equal(60, report.ReportedEnemyStrength);
+        Assert.Equal("B", report.ObservedZoneId);
+        Assert.Equal(15, report.DeliveryMinute);
+        Assert.Null(resolver.ResolveRecon(observer, state, 11));
     }
 
     [Fact]
-    public void Recon_FullObservabilityErrorRequiresExplicitProfile()
+    public void Recon_NoSuccessWithinWindowProducesSingleConfidenceOneResult()
     {
-        var friction = new FrictionTable();
-        var zone = new Zone { Id = "B", Name = "B", Observation = 3 };
-        var observer = NewUnit("SCOUT", Faction.Blue, UnitType.Recon);
-        var target = NewUnit("ENEMY", Faction.Red, UnitType.Infantry);
+        var zones = ReconZones(targetObservability: 1, EdgeType.Road);
+        var observer = Unit("SCOUT", Faction.Blue, "A");
+        var state = ReconState(zones, observer, Unit("E1", Faction.Red, "B", strength: 60));
+        SetReconOrder(observer, "B", deliverAt: 10);
+        var resolver = Reconary(new SequenceRandomSource(Enumerable.Repeat(0.99, 30).ToArray()));
 
-        var literal = new ReconResolver(friction, new SequenceRandomSource(0.99, 0.99));
-        Assert.Equal(0, literal.UnconsciousFailProbability(3));
+        for (var minute = 10; minute < 40; minute++)
+            Assert.Null(resolver.ResolveRecon(observer, state, minute));
 
-        var withError = new ReconResolver(
-            friction, new SequenceRandomSource(0.99, 0.0, 0.0),
-            fullObservabilityInterpretationError: 0.2);
-        Assert.Equal(0.2, withError.UnconsciousFailProbability(3), 5);
-        Assert.Equal(
-            ReconOutcome.UnconsciousFail,
-            withError.Observe(observer, zone, target, 100, 120).Outcome);
+        var report = resolver.ResolveRecon(observer, state, 40);
+
+        Assert.NotNull(report);
+        Assert.Equal(ReportKind.Recon, report.Kind);
+        Assert.Equal(1, report.Confidence);
+        Assert.Null(report.ReportedOwnStrength);
+        Assert.Equal(0, report.ReportedEnemyStrength);
+        Assert.Null(resolver.ResolveRecon(observer, state, 41));
     }
 
     [Fact]
-    public void Recon_MutualDetectionIsSymmetricAndMarksFirstContact()
+    public void Recon_OrderChangeResetsWindow()
     {
-        var zone = new Zone { Id = "B", Name = "B", Observation = 2 };
-        var first = NewUnit("BLUE", Faction.Blue, UnitType.Infantry);
-        var enemy = NewUnit("RED", Faction.Red, UnitType.Infantry);
-        var resolver = new ReconResolver(new FrictionTable(), new SequenceRandomSource(0.0, 0.99));
+        var zones = ReconZones(targetObservability: 1, EdgeType.Road);
+        var observer = Unit("SCOUT", Faction.Blue, "A");
+        var state = ReconState(zones, observer);
+        var resolver = Reconary(new SequenceRandomSource(Enumerable.Repeat(0.99, 30).ToArray()));
 
-        var observations = resolver.ObserveMutual(first, enemy, zone, 100, 110);
+        SetReconOrder(observer, "B", deliverAt: 10, orderId: "o1");
+        for (var minute = 10; minute < 30; minute++)
+            Assert.Null(resolver.ResolveRecon(observer, state, minute));
 
-        var observation = Assert.Single(observations);
-        Assert.True(observation.FirstContact);
-        Assert.Equal(Faction.Blue, observation.Report.SourceFaction);
-        Assert.Equal("Red", observation.Report.Facts["value"]);
-        Assert.Equal(2, observation.Report.Confidence);
+        SetReconOrder(observer, "B", deliverAt: 30, orderId: "o2");
+        for (var minute = 30; minute < 40; minute++)
+            Assert.Null(resolver.ResolveRecon(observer, state, minute));
 
-        var friend = NewUnit("FRIEND", Faction.Blue, UnitType.Infantry);
-        Assert.Empty(resolver.ObserveMutual(first, friend, zone, 100, 110));
+        Assert.Null(resolver.ResolveRecon(observer, state, 40));
+
+        var report = resolver.ResolveRecon(observer, state, 60);
+        Assert.NotNull(report);
+        Assert.Equal(1, report.Confidence);
     }
 
     [Fact]
-    public void Recon_DetectionProbabilityUsesCoverAndCamouflage()
+    public void Recon_OffroadObservationAppliesEdgePenalty()
     {
-        var resolver = new ReconResolver(new FrictionTable(), new SequenceRandomSource());
+        var roadObserver = Unit("SCOUT", Faction.Blue, "A");
+        var roadState = ReconState(ReconZones(targetObservability: 1, EdgeType.Road), roadObserver);
+        SetReconOrder(roadObserver, "B", deliverAt: 10);
 
-        Assert.Equal(0.35, resolver.DetectionProbability(1, false, 0), 5);
-        Assert.Equal(0.05, resolver.DetectionProbability(3, true, 1), 5);
-        Assert.Equal(0.65, resolver.DetectionProbability(3, false, 0), 5);
+        var offroadObserver = Unit("SCOUT", Faction.Blue, "A");
+        var offroadState = ReconState(ReconZones(targetObservability: 1, EdgeType.Offroad), offroadObserver);
+        SetReconOrder(offroadObserver, "B", deliverAt: 10);
+
+        Assert.NotNull(Reconary(new SequenceRandomSource(0.30)).ResolveRecon(roadObserver, roadState, 10));
+        Assert.Null(Reconary(new SequenceRandomSource(0.30)).ResolveRecon(offroadObserver, offroadState, 10));
     }
 
-    private static Unit NewUnit(string id, Faction faction, UnitType type) => new()
+    [Fact]
+    public void Recon_RequiresReconIntentAndTarget()
+    {
+        var zones = ReconZones(targetObservability: 3, EdgeType.Road);
+        var observer = Unit("SCOUT", Faction.Blue, "A");
+        var state = ReconState(zones, observer, Unit("E1", Faction.Red, "B"));
+
+        observer.EffectiveOrder = new EffectiveOrder
+        {
+            SourceOrderId = "o1",
+            ToUnitId = observer.Id,
+            Intent = OrderIntent.Move,
+            TargetZoneId = "B",
+            DeliverAt = 10
+        };
+        Assert.Null(Reconary(new SequenceRandomSource(0.0)).ResolveRecon(observer, state, 10));
+
+        SetReconOrder(observer, null, deliverAt: 10, orderId: "o2");
+        var resolver = Reconary(new SequenceRandomSource(0.0));
+        Assert.Null(resolver.ResolveRecon(observer, state, 10));
+        Assert.Null(resolver.ResolveRecon(observer, state, 100));
+    }
+
+    [Fact]
+    public void Recon_FromAdjacentZoneDoesNotJoinCombat()
+    {
+        var zones = ReconZones(targetObservability: 3, EdgeType.Road);
+        var observer = Unit("SCOUT", Faction.Blue, "A");
+        var state = ReconState(zones, observer, Unit("E1", Faction.Red, "B", strength: 60));
+        SetReconOrder(observer, "B", deliverAt: 10);
+        var resolver = Reconary(new SequenceRandomSource(0.0));
+
+        Assert.NotNull(resolver.ResolveRecon(observer, state, 10));
+
+        Assert.Equal("A", observer.LocationZoneId);
+        Assert.Contains("E1", zones["B"].PresentUnitIds);
+        Assert.DoesNotContain("SCOUT", zones["B"].PresentUnitIds);
+        Assert.Null(resolver.ResolveContact(observer, state, 10));
+    }
+
+    [Fact]
+    public void Contact_ProducesConfidenceTwoWithSectionSixStrength()
+    {
+        var zones = ReconZones(targetObservability: 1, EdgeType.Road);
+        var player = Unit("P", Faction.Blue, "B", honesty: 3);
+        var state = ReconState(zones, player, Unit("E1", Faction.Red, "B", strength: 60));
+
+        var report = Reconary(new SequenceRandomSource()).ResolveContact(player, state, 100);
+
+        Assert.NotNull(report);
+        Assert.Equal(ReportKind.Contact, report.Kind);
+        Assert.Equal(2, report.Confidence);
+        Assert.Equal("B", report.ObservedZoneId);
+        Assert.Equal(100, report.ReportedOwnStrength);
+        Assert.Equal(60, report.ReportedEnemyStrength);
+    }
+
+    [Fact]
+    public void Contact_HonestyDistortsReportedStrength()
+    {
+        var zones = ReconZones(targetObservability: 1, EdgeType.Road);
+        var player = Unit("P", Faction.Blue, "B", honesty: 1);
+        var state = ReconState(zones, player, Unit("E1", Faction.Red, "B", strength: 60));
+
+        var report = Reconary(new SequenceRandomSource()).ResolveContact(player, state, 100);
+
+        Assert.NotNull(report);
+        Assert.Equal(124, report.ReportedOwnStrength);
+        Assert.Equal(46, report.ReportedEnemyStrength);
+    }
+
+    [Fact]
+    public void Contact_RequiresEnemyInSameZone()
+    {
+        var zones = ReconZones(targetObservability: 1, EdgeType.Road);
+        var player = Unit("P", Faction.Blue, "B");
+        var state = ReconState(zones, player, Unit("E1", Faction.Red, "A"));
+
+        Assert.Null(Reconary(new SequenceRandomSource()).ResolveContact(player, state, 100));
+    }
+
+    private static ReconResolver Reconary(IRandomSource random) =>
+        new(new ReportFactory(new FrictionTable(), new Random(1)), random);
+
+    private static void SetReconOrder(Unit unit, string? targetZoneId, int deliverAt, string orderId = "o1") =>
+        unit.EffectiveOrder = new EffectiveOrder
+        {
+            SourceOrderId = orderId,
+            ToUnitId = unit.Id,
+            Intent = OrderIntent.Recon,
+            TargetZoneId = targetZoneId,
+            DeliverAt = deliverAt
+        };
+
+    private static Dictionary<string, Zone> ReconZones(int targetObservability, EdgeType edgeType)
+    {
+        var observerZone = new Zone { Id = "A", Name = "A", Terrain = TerrainType.Open };
+        var targetZone = new Zone
+        {
+            Id = "B",
+            Name = "B",
+            Terrain = TerrainType.Open,
+            Observation = targetObservability
+        };
+        observerZone.TravelMinutes["B"] = 10;
+        observerZone.EdgeTypes["B"] = edgeType;
+        targetZone.TravelMinutes["A"] = 10;
+        targetZone.EdgeTypes["A"] = edgeType;
+        return new Dictionary<string, Zone> { ["A"] = observerZone, ["B"] = targetZone };
+    }
+
+    private static GameState ReconState(Dictionary<string, Zone> zones, params Unit[] units)
+    {
+        var map = units.ToDictionary(unit => unit.Id);
+        foreach (var unit in units)
+        {
+            if (!zones.TryGetValue(unit.LocationZoneId, out var zone)) continue;
+            if (!zone.PresentUnitIds.Contains(unit.Id))
+                zone.PresentUnitIds.Add(unit.Id);
+        }
+
+        return new GameState
+        {
+            ScenarioId = "t",
+            Clock = new Clock(0),
+            Zones = zones,
+            Units = map,
+            Knowledge = new PlayerKnowledge(),
+            Seed = 1
+        };
+    }
+
+    private static Unit Unit(string id, Faction faction, string zone, int honesty = 3, int strength = 100) => new()
     {
         Id = id,
         Name = id,
         Faction = faction,
-        Type = type,
-        LocationZoneId = "B",
-        Traits = new CommanderTraits(1, 1, 1, 3)
+        Type = faction == Faction.Blue ? UnitType.Recon : UnitType.Infantry,
+        LocationZoneId = zone,
+        Strength = strength,
+        InitialStrengthSnapshot = strength,
+        Readiness = 100,
+        Ammo = 100,
+        Traits = new CommanderTraits(1, 1, 1, honesty)
     };
 }
 
