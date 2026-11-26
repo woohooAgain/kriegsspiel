@@ -1,26 +1,34 @@
 ---
 name: code-navigation-lsp
-description: Use before navigating Kriegsspiel C# code/symbols when LSP tools are available; defines LSP-first lookup order, fallback for docs/config, sufficient-result evidence and the no-guessing rule.
+description: Use before navigating Kriegsspiel C# code/symbols when LSP tools are available; enforces LSP-first lookup (goToDefinition/findReferences/goToImplementation/documentSymbol/hover), one-shot grep entry point, fresh-worktree restore prerequisite, and grep/glob fallback. LSP is navigation, not evidence (PI-027).
 ---
 
 # Code navigation: LSP-first
 
-Применяется к навигации по коду и символам (C#/проект), когда в харнессе доступны LSP-инструменты. Обратной силы нет: правило действует для новых запусков, старые артефакты не переделываются.
+Применяется к навигации по C#-коду/символам, когда в харнессе доступен инструмент `lsp` (`csharp-ls`). Обратной силы нет: правило действует для новых запусков, старые артефакты не переделываются.
 
 ## Порядок
-1. Для кода/символов сначала LSP: go-to-definition, find-references, document/workspace symbols, diagnostics, hover/signature.
-2. Затем `read` найденных файлов по точному `file:line` из результата LSP.
-3. `grep`/`glob`/`read` — fallback, если LSP не дал результата/неприменим, и по умолчанию для документации, конфигов, markdown, сценариев/данных. Не использовать их для навигации по коду, когда доступен LSP.
+1. **LSP-first:** для C#-символов используй инструмент `lsp`: `goToDefinition`, `findReferences`, `goToImplementation`, `documentSymbol`, `hover` (по необходимости — diagnostics).
+2. `grep`/`glob` — **только один раз** для поиска первой точки входа (`file:line`). Все дальнейшие переходы по C#-коду — строго через `lsp`, затем `read` по точному `file:line` из результата LSP.
+3. `grep`/`glob`/`read` — по умолчанию для документации, конфигов, markdown, сценариев/данных; не использовать их для навигации по C#-коду, когда доступен LSP.
+
+## Prerequisite: свежий worktree
+В новом git worktree часто нет `bin/`/`obj/` (они в `.gitignore`). Без этого `csharp-ls` не поднимет MSBuild-граф и вернёт пустые результаты. Перед запуском LSP в новом worktree:
+- выполни `dotnet restore` в этом worktree, **или**
+- прочитай один `.cs` через `read`, чтобы инициализировать `csharp-ls` в контексте worktree.
+
+## Fallback
+Если `lsp` дважды вернул пустой результат — переходи на `grep`/`glob`/`read`. LSP — навигация, **не evidence** (согласовано с PI-027): вердикты и constraint-проверки по-прежнему опираются на воспроизводимые команды (`git diff` pathspec, build/test, runtime-пробы).
 
 ## Достаточный результат
-- Символ подтверждён LSP: определение и/или использования с `file:line`; при правках — diagnostics по затронутым файлам.
-- Перед правкой символа найти его определение и все использования (find-references); после — проверить diagnostics.
+- Символ подтверждён LSP: определение и/или использования с `file:line`.
+- Перед правкой символа найти определение и все использования (`findReferences`); после — проверить diagnostics.
 - В handoff/отчёте указывать refs: символ → `file:line`; если применимо — итог diagnostics.
 
 ## Запреты
 - Не угадывать расположение символа и не «перебирать» файлы/каталоги через `glob`/`grep`/`git ls-files`, когда доступен LSP.
-- Не выдавать чтение файла/каталога за LSP-подтверждение.
-- Если LSP недоступен/не отвечает — зафиксировать это как ограничение и использовать fallback (`grep`/`glob`/`read`); не маскировать догадку под LSP-результат.
+- Не выдавать чтение файла/каталога за LSP-подтверждение и не маскировать догадку под LSP-результат.
+- Не заменять LSP-результатом воспроизводимые evidence-проверки (PI-027).
 
 ## Границы
 - Правило не меняет ownership, ветвление, формат Status Envelope и ролевые статусы; процессные инварианты — в `process-contract`.
