@@ -19,13 +19,8 @@ public sealed record AmbiguityBreakdown(
 
 public static class AmbiguityScorer
 {
-    private static readonly FrictionTable DefaultFriction = new();
-
-    private static readonly string[] VagueMarkers =
-    [
-        "как-нибудь", "при возможности", "если получится", "на усмотрение",
-        "по обстановке", "потом", "maybe", "asap", "somehow"
-    ];
+    private const double MissingTargetWeight = 0.70;
+    private const double MissingDeadlineWeight = 0.15;
 
     public static double Score(Order order) => Breakdown(order, null, null).Total;
 
@@ -43,46 +38,19 @@ public static class AmbiguityScorer
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        var settings = friction ?? DefaultFriction;
-        var weights = settings.Orders.Ambiguity;
-        var missingTarget = HasMissingTarget(order, context) ? weights.MissingTarget : 0.0;
-        var vague = IsVague(order) ? weights.VagueFormulation : 0.0;
-        var missingDeadline = order.NotLaterThan is null ? weights.MissingDeadline : 0.0;
-        var missingReportBy = order.ReportBy is null ? weights.MissingReportTime : 0.0;
-        var branches = Math.Min(order.Branches.Count, settings.Orders.MaxBranches) * weights.PerBranch;
-        var total = Math.Clamp(missingTarget + vague + missingDeadline + missingReportBy + branches, 0.0, 1.0);
+        var missingTarget = IsMissingTarget(order) ? MissingTargetWeight : 0.0;
+        var missingDeadline = order.Deadline is null && order.Intent == OrderIntent.Move ? MissingDeadlineWeight : 0.0;
+        var total = Math.Clamp(missingTarget + missingDeadline, 0.0, 1.0);
 
-        return new AmbiguityBreakdown(missingTarget, vague, missingDeadline, missingReportBy, branches, total);
+        return new AmbiguityBreakdown(missingTarget, 0.0, missingDeadline, 0.0, 0.0, total);
     }
 
     public static bool HasTarget(Order order)
     {
         ArgumentNullException.ThrowIfNull(order);
-        return HasTargetSlots(order.TargetZoneId, order.TargetObjectId, order.TargetUnitId, order.TargetEdgeId);
+        return !string.IsNullOrWhiteSpace(order.TargetZoneId);
     }
 
-    private static bool HasTargetSlots(string? zone, string? obj, string? unit, string? edge) =>
-        !string.IsNullOrWhiteSpace(zone) ||
-        !string.IsNullOrWhiteSpace(obj) ||
-        !string.IsNullOrWhiteSpace(unit) ||
-        !string.IsNullOrWhiteSpace(edge);
-
-    private static bool HasMissingTarget(Order order, OrderScoringContext? context)
-    {
-        if (HasTarget(order) || !string.IsNullOrWhiteSpace(context?.ResolvedTargetId)) return false;
-
-        return order.Intent switch
-        {
-            OrderIntent.Hold => false,
-            OrderIntent.Reserve => string.IsNullOrWhiteSpace(context?.ReserveZoneId),
-            OrderIntent.Guard => string.IsNullOrWhiteSpace(context?.GuardObjectId) &&
-                                 string.IsNullOrWhiteSpace(context?.CurrentZoneId),
-            _ => true
-        };
-    }
-
-    private static bool IsVague(Order order) =>
-        order.VaguePatterns.Count > 0 ||
-        (order.OriginalText is { } text &&
-         VagueMarkers.Any(marker => text.Contains(marker, StringComparison.OrdinalIgnoreCase)));
+    private static bool IsMissingTarget(Order order) =>
+        string.IsNullOrWhiteSpace(order.TargetZoneId) && order.Intent != OrderIntent.Hold;
 }

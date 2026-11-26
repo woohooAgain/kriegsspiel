@@ -1,6 +1,8 @@
 ﻿using Kriegsspiel.Core.Content;
+using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
 using Kriegsspiel.Core.Orders;
+using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Arbitration;
 
@@ -12,6 +14,27 @@ public sealed record UnderstandingOptions(
 
 public sealed class UnderstandingResolver : IUnderstandingResolver
 {
+    private const string ExecutedOutcome = "Executed";
+    private const string DistortedOutcome = "Distorted";
+    private const string FailedOutcome = "FailedRejected";
+
+    private const double BaseProbability = 0.03;
+    private const double MinProbability = 0.03;
+    private const double MaxProbability = 0.90;
+    private const double PedantryCoefficient = 0.15;
+    private const double InitiativeCoefficient = 0.10;
+
+    private readonly IReportFactory _reports;
+
+    public UnderstandingResolver() : this(new ReportFactory(new FrictionTable()))
+    {
+    }
+
+    public UnderstandingResolver(IReportFactory reports)
+    {
+        _reports = reports ?? throw new ArgumentNullException(nameof(reports));
+    }
+
     public IEnumerable<Report> Resolve(OrderDelivered e, GameState s, FrictionTable f, Random rng) =>
         Resolve(e, s, f, rng, new UnderstandingOptions());
 
@@ -31,361 +54,195 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
         if (s.Orders.FirstOrDefault(order => order.Id == e.OrderId) is not { } order) yield break;
         if (!s.Units.TryGetValue(order.ToUnitId, out var unit)) yield break;
 
-        var scoringContext = BuildScoringContext(s, order, unit, options);
-        var ambiguity = AmbiguityScorer.Breakdown(order, scoringContext, f);
-        var conflict = ConflictResolver.Resolve(order, unit.Traits, OrderConflictContext.From(s, order, unit));
-
+        var ambiguity = AmbiguityScorer.Score(order);
         var effective = EffectiveOrder.From(order);
-        effective.AmbiguityScore = ambiguity.Total;
+        effective.SourceOrderId = order.Id;
+        effective.AmbiguityScore = ambiguity;
         effective.EffectiveAtMinute = e.Minute;
         effective.Note = string.Empty;
-        ConflictResolver.Apply(effective, conflict);
-        CorrectTarget(effective, scoringContext);
 
-        var branches = OrderBranchRules.Select(order.Branches, BranchEvaluationContext.From(s, order, unit, e.Minute), f.Orders.MaxBranches);
-        effective.SelectedBranch = branches;
-        var shiftCandidates = ShiftCandidates(s, unit, order);
-        var needsTarget = !HasAnyTarget(effective);
-
-        var probability = Probability(ambiguity.Total, unit.Traits, f, ResolvePMinModifier(s, f, options));
-        var triggered = rng.NextDouble() < probability;
-
-        if (conflict.Outcome == ConflictOutcome.Query)
+        var conflict = ConflictResolver.Resolve(s, order, unit);
+        if (conflict.Outcome == ConflictOutcome.Impossible)
         {
-            yield return EmitQuery(s, unit, order, effective, e.Minute, f,
-                "остановка и запрос по конфликту цели и ограничения");
+            Reject(order, effective, unit);
+            yield return BuildReport(s, unit, e.Minute, ReportKind.Impossible,
+                $"{unit.Name}: не может выполнить приказ {order.Id} ({conflict.Note}).",
+                "impossible:" + order.Id);
             yield break;
         }
 
-        var outcome = triggered
-            ? ChooseDistortion(ambiguity, unit.Traits, needsTarget, shiftCandidates.Count > 0,
-                conflict.Outcome == ConflictOutcome.Literal)
-            : Misinterpretation.None;
-
-        if (needsTarget)
+        if (conflict.Outcome == ConflictOutcome.DropForbidden)
         {
-            if (outcome == Misinterpretation.ShiftZone && shiftCandidates.Count > 0)
+            effective.ForbiddenZoneId = null;
+            effective.Note = AppendNote(effective.Note, conflict.Note);
+        }
+
+        var probability = Probability(ambiguity, unit.Traits);
+        var roll = rng.NextDouble();
+        var triggered = ambiguity > 0 && roll < probability;
+
+        if (triggered && unit.Traits.Pedantry >= 2)
+        {
+            effective.IsClarification = true;
+            Reject(order, effective, unit);
+            yield return BuildReport(s, unit, e.Minute, ReportKind.Request,
+                $"{unit.Name}: уточните приказ {order.Id}.", "clarify:" + order.Id);
+            yield break;
+        }
+
+        if (triggered)
+        {
+            if (string.IsNullOrWhiteSpace(effective.TargetZoneId))
             {
-                effective.TargetZoneId = shiftCandidates[0];
-                effective.Misinterpretation = Misinterpretation.ShiftZone;
-                effective.Note = ConflictResolver.AppendNote(effective.Note, "сдвиг цели к соседней известной зоне");
-                Commit(s, unit, order, effective, e.Minute);
-                yield break;
+                var candidates = DistortionTargets(s, unit, effective.Intent);
+                if (candidates.Count > 0)
+                {
+                    var index = Math.Min((int)(roll * candidates.Count), candidates.Count - 1);
+                    effective.TargetZoneId = candidates[index];
+                    effective.Misinterpretation = Misinterpretation.ShiftZone;
+                    effective.Note = AppendNote(effective.Note, "сдвиг цели к смежному узлу");
+                }
             }
+            else if (effective.Intent is OrderIntent.Move or OrderIntent.Hold)
+            {
+                effective.Intent = effective.Intent == OrderIntent.Move ? OrderIntent.Hold : OrderIntent.Move;
+                effective.Misinterpretation = Misinterpretation.ChangeIntent;
+                effective.Note = AppendNote(effective.Note, "подмена намерения move/hold");
+            }
+        }
 
-            yield return EmitQuery(s, unit, order, effective, e.Minute, f,
-                "нет однозначной цели и известной соседней зоны — запрос уточнения");
+        if (DeadlineExpired(order, effective, unit, e.Minute))
+        {
+            Reject(order, effective, unit);
+            yield return BuildReport(s, unit, e.Minute, ReportKind.Impossible,
+                $"{unit.Name}: срок приказа {order.Id} истёк.", "impossible:" + order.Id);
             yield break;
         }
 
-        switch (outcome)
-        {
-            case Misinterpretation.ShiftZone when shiftCandidates.Count > 0:
-                effective.TargetZoneId = shiftCandidates[0];
-                effective.Misinterpretation = Misinterpretation.ShiftZone;
-                effective.Note = ConflictResolver.AppendNote(effective.Note, "сдвиг цели к соседней известной зоне");
-                break;
-            case Misinterpretation.ChangeIntent:
-                effective.Intent = DistortIntent(effective.Intent);
-                effective.Misinterpretation = Misinterpretation.ChangeIntent;
-                effective.Note = ConflictResolver.AppendNote(effective.Note, "подмена намерения");
-                if (order.Branches.Count > 0)
-                {
-                    effective.SelectedBranch = OrderBranchRules.SelectWrong(
-                        order.Branches, BranchEvaluationContext.From(s, order, unit, e.Minute), f.Orders.MaxBranches);
-                    effective.Note = ConflictResolver.AppendNote(effective.Note, "ошибка выбора ветви по знанию");
-                }
-                break;
-            case Misinterpretation.DelayExecution:
-                effective.Misinterpretation = Misinterpretation.DelayExecution;
-                effective.Note = ConflictResolver.AppendNote(effective.Note,
-                    $"задержка {ConflictResolver.QueryDelayMinutes(unit.Traits)} мин");
-                break;
-        }
-
+        var outcome = effective.Misinterpretation == Misinterpretation.None ? ExecutedOutcome : DistortedOutcome;
+        order.Outcome = outcome;
+        effective.Outcome = outcome;
         Commit(s, unit, order, effective, e.Minute);
 
-        if (effective.Misinterpretation == Misinterpretation.DelayExecution)
-        {
-            yield return Report.Create(
-                e.Minute,
-                e.Minute + Math.Max(1, f.Hq.DefaultDeliveryTimeMinutes),
-                unit.Id,
-                1,
-                ReportKind.Request,
-                $"{unit.Name}: уточните задачу, без этого действовать не могу.",
-                "delay:" + order.Id,
-                unit.Faction);
-        }
-
-        if (order.Branches.Count > 0 && effective.Note.Contains("ошибка выбора ветви", StringComparison.Ordinal))
-            s.Clock.Schedule(new OrderMisinterpreted(e.Minute, order.Id, Misinterpretation.BranchError), e.Minute);
-
-        if (conflict.Outcome == ConflictOutcome.OwnAssessment && conflict.ConcealViolation)
-        {
-            yield return Report.Create(
-                e.Minute,
-                e.Minute + Math.Max(1, f.Hq.DefaultDeliveryTimeMinutes),
-                unit.Id,
-                1,
-                ReportKind.Status,
-                $"{unit.Name}: действую по обстановке, приказ {order.Id}.",
-                "status:" + order.Id,
-                unit.Faction);
-        }
+        if (outcome == DistortedOutcome)
+            yield return BuildReport(s, unit, e.Minute, ReportKind.Status,
+                $"{unit.Name}: приказ {order.Id} понят с искажением.", "distorted:" + order.Id);
     }
 
-    public static double Probability(
-        double ambiguity,
-        CommanderTraits traits,
-        FrictionTable friction,
-        double pMinModifier = 0)
+    public static double Probability(double ambiguity, CommanderTraits traits)
     {
         ArgumentNullException.ThrowIfNull(traits);
-        ArgumentNullException.ThrowIfNull(friction);
 
-        var settings = friction.Orders;
-        var pMin = EffectivePMin(settings, pMinModifier);
-        var baseProbability = Math.Max(settings.P0, pMin);
         var factor = 1.0
-            + settings.Traits.Literalism * traits.Literalism
-            + settings.Traits.Caution * traits.Caution
-            - settings.Traits.Initiative * traits.Initiative;
-        return Math.Clamp(baseProbability + ambiguity * factor, pMin, settings.PMax);
+            + PedantryCoefficient * traits.Pedantry
+            - InitiativeCoefficient * traits.Init;
+        return Math.Clamp(BaseProbability + ambiguity * factor, MinProbability, MaxProbability);
     }
 
-    public static double EffectivePMin(FrictionTable.OrderParameters settings, double modifier)
+    private static void Reject(Order order, EffectiveOrder effective, Unit unit)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        var modified = settings.PMinModifierType.Equals("Multiplicative", StringComparison.OrdinalIgnoreCase)
-            ? settings.PMin * (1.0 + modifier)
-            : settings.PMin + modifier;
-        return Math.Clamp(modified, 0.0, settings.PMax);
+        order.Outcome = FailedOutcome;
+        effective.Outcome = FailedOutcome;
+        unit.EffectiveOrder = null;
+        unit.PendingOrder = null;
+        unit.Posture = Posture.Defend;
     }
 
-    private static double ResolvePMinModifier(GameState state, FrictionTable friction, UnderstandingOptions options)
+    private static bool DeadlineExpired(Order order, EffectiveOrder effective, Unit unit, int minute)
     {
-        if (options.PMinModifier != 0) return options.PMinModifier;
-        var profile = options.ProfileId is null
-            ? friction.DifficultyProfiles.FirstOrDefault(p => p.Id == state.ScenarioId) ?? friction.DifficultyProfiles.FirstOrDefault()
-            : friction.DifficultyProfiles.FirstOrDefault(p => p.Id == options.ProfileId);
-        if (profile is null) return 0;
+        if (order.Deadline is not int deadline || minute <= deadline) return false;
+        if (unit.Traits.Pedantry < 2 || unit.Traits.Init > 1) return false;
 
-        foreach (var key in new[] { "pMinModifier", "ordersPMinModifier", "orders.pMinModifier" })
-            if (profile.Modifiers.TryGetValue(key, out var modifier)) return modifier;
-        return 0;
+        var target = effective.TargetZoneId;
+        if (string.IsNullOrWhiteSpace(target)) return false;
+        return !string.Equals(ConflictResolver.CurrentZone(unit), target, StringComparison.Ordinal);
     }
 
-    private static OrderScoringContext BuildScoringContext(
-        GameState state,
-        Order order,
+    private static List<string> DistortionTargets(GameState s, Unit unit, OrderIntent intent)
+    {
+        var start = ConflictResolver.CurrentZone(unit);
+        if (!s.Zones.TryGetValue(start, out var zone)) return [];
+
+        var adjacent = zone.TravelMinutes.Keys
+            .Where(zoneId => zoneId != start && s.Zones.ContainsKey(zoneId))
+            .OrderBy(zoneId => zoneId, StringComparer.Ordinal)
+            .ToList();
+        if (intent != OrderIntent.Recon)
+            return adjacent;
+
+        var candidates = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var via in adjacent)
+        {
+            if (!s.Zones.TryGetValue(via, out var viaZone)) continue;
+            foreach (var target in viaZone.TravelMinutes.Keys)
+                if (target != start) candidates.Add(target);
+        }
+        return candidates.Count > 0 ? candidates.ToList() : adjacent;
+    }
+
+    private static void Commit(GameState s, Unit unit, Order order, EffectiveOrder effective, int minute)
+    {
+        s.EffectiveOrders[order.Id] = effective;
+        unit.EffectiveOrder = effective;
+
+        if (effective.Misinterpretation != Misinterpretation.None)
+            s.Clock.Schedule(new OrderMisinterpreted(minute, order.Id, effective.Misinterpretation), minute, EventPhase.Understanding);
+
+        if (unit.IsOnEdge)
+        {
+            unit.PendingOrder = order;
+            return;
+        }
+
+        s.Clock.Schedule(new OrderAccepted(minute, order.Id), minute, EventPhase.Understanding);
+    }
+
+    private Report BuildReport(
+        GameState s,
         Unit unit,
-        UnderstandingOptions options)
+        int minute,
+        ReportKind kind,
+        string text,
+        string factKey)
     {
-        var reserveZone = options.ReserveZoneId ?? KnownSetting(state, "reserveZone", "reserveZoneId");
-        return new OrderScoringContext(
-            unit.LocationZoneId,
-            reserveZone,
-            unit.GuardOfObjectId,
-            options.ResolvedTargetId,
-            state.Knowledge.Zones.Where(entry => entry.Value.HasData).Select(entry => entry.Key).ToArray());
+        var delivery = minute + ReportDeliveryResolver.ResolveLegBackMinutes(s, unit);
+        return _reports.CreateWithHonesty(
+            minute,
+            delivery,
+            unit,
+            ConfidenceFor(kind),
+            kind,
+            text,
+            factKey,
+            honesty: unit.Traits.ReportHonesty,
+            observedZoneId: ConflictResolver.CurrentZone(unit),
+            observedEnemies: EnemiesInZone(s, unit));
     }
 
-    private static string? KnownSetting(GameState state, params string[] keys)
+    private static int ConfidenceFor(ReportKind kind) => kind switch
     {
-        foreach (var key in keys)
-        {
-            if (!state.Knowledge.Facts.TryGetValue(key, out var claims)) continue;
-            var claim = claims.OrderByDescending(item => item.DeliveryMinute).FirstOrDefault();
-            if (claim is not null && !string.IsNullOrWhiteSpace(claim.Value)) return claim.Value;
-        }
-        return null;
-    }
-
-    private static void CorrectTarget(EffectiveOrder effective, OrderScoringContext context)
-    {
-        if (HasAnyTarget(effective)) return;
-
-        switch (effective.Intent)
-        {
-            case OrderIntent.Hold when !string.IsNullOrWhiteSpace(context.CurrentZoneId):
-                effective.TargetZoneId = context.CurrentZoneId;
-                effective.Note = ConflictResolver.AppendNote(effective.Note, "correct: цель — текущий район");
-                break;
-            case OrderIntent.Reserve when !string.IsNullOrWhiteSpace(context.ReserveZoneId):
-                effective.TargetZoneId = context.ReserveZoneId;
-                effective.Note = ConflictResolver.AppendNote(effective.Note, "correct: цель — зона резерва");
-                break;
-            case OrderIntent.Guard when !string.IsNullOrWhiteSpace(context.GuardObjectId):
-                effective.TargetObjectId = context.GuardObjectId;
-                effective.Note = ConflictResolver.AppendNote(effective.Note, "correct: цель — объект охранения");
-                break;
-            case OrderIntent.Guard when !string.IsNullOrWhiteSpace(context.CurrentZoneId):
-                effective.TargetZoneId = context.CurrentZoneId;
-                effective.Note = ConflictResolver.AppendNote(effective.Note, "correct: цель — текущая позиция");
-                break;
-            case not OrderIntent.Hold when !string.IsNullOrWhiteSpace(context.ResolvedTargetId):
-                effective.TargetZoneId = context.ResolvedTargetId;
-                effective.Note = ConflictResolver.AppendNote(effective.Note, "correct: цель восстановлена по контексту");
-                break;
-        }
-    }
-
-    private static bool HasAnyTarget(EffectiveOrder effective) =>
-        !string.IsNullOrWhiteSpace(effective.TargetZoneId) ||
-        !string.IsNullOrWhiteSpace(effective.TargetObjectId) ||
-        !string.IsNullOrWhiteSpace(effective.TargetUnitId) ||
-        !string.IsNullOrWhiteSpace(effective.TargetEdgeId);
-
-    private static Misinterpretation ChooseDistortion(
-        AmbiguityBreakdown ambiguity,
-        CommanderTraits traits,
-        bool needsTarget,
-        bool hasShift,
-        bool conflictLiteral)
-    {
-        if (conflictLiteral) return Misinterpretation.LiteralExecution;
-        if (needsTarget) return hasShift ? Misinterpretation.ShiftZone : Misinterpretation.None;
-        if (ambiguity.Vague > 0 && traits.Literalism >= 2) return Misinterpretation.ChangeIntent;
-        if (traits.Caution >= 2 && ambiguity.Total > 0) return Misinterpretation.DelayExecution;
-        if (ambiguity.MissingTarget > 0 && hasShift) return Misinterpretation.ShiftZone;
-        return ambiguity.Vague > 0 ? Misinterpretation.ChangeIntent : Misinterpretation.DelayExecution;
-    }
-
-    private static OrderIntent DistortIntent(OrderIntent intent) => intent switch
-    {
-        OrderIntent.Seize or OrderIntent.Occupy or OrderIntent.Advance or OrderIntent.Move => OrderIntent.Hold,
-        OrderIntent.Hold or OrderIntent.Reserve or OrderIntent.Support or OrderIntent.Delay => OrderIntent.Occupy,
-        OrderIntent.Recon or OrderIntent.Check => OrderIntent.Recon == intent ? OrderIntent.Check : OrderIntent.Recon,
-        OrderIntent.Withdraw => OrderIntent.Reserve,
-        _ => OrderIntent.Hold
+        ReportKind.Impossible or ReportKind.Request => 3,
+        _ => 2
     };
 
-    private static List<string> ShiftCandidates(GameState state, Unit unit, Order order)
+    private static IReadOnlyCollection<Unit> EnemiesInZone(GameState s, Unit unit)
     {
-        if (!state.Zones.TryGetValue(unit.LocationZoneId, out var currentZone)) return [];
-        var objectiveZone = KnownZoneForObject(state, order.TargetObjectId);
-        var known = currentZone.TravelMinutes.Keys
-            .Where(zoneId => zoneId != unit.LocationZoneId && state.Knowledge.HasZoneData(zoneId))
-            .ToList();
+        var zoneId = ConflictResolver.CurrentZone(unit);
+        if (!s.Zones.TryGetValue(zoneId, out var zone)) return Array.Empty<Unit>();
 
-        if (objectiveZone is null)
-            return known.OrderBy(zoneId => zoneId, StringComparer.Ordinal).ToList();
-
-        return known
-            .OrderBy(zoneId => zoneId == objectiveZone ? 0 : 1)
-            .ThenBy(zoneId => Distance(state, unit.LocationZoneId, zoneId, objectiveZone))
-            .ThenBy(zoneId => zoneId, StringComparer.Ordinal)
-            .ToList();
-    }
-
-    private static string? KnownZoneForObject(GameState state, string? objectId)
-    {
-        if (string.IsNullOrWhiteSpace(objectId)) return null;
-        foreach (var (key, claims) in state.Knowledge.Facts)
+        var enemies = new List<Unit>();
+        foreach (var id in zone.PresentUnitIds)
         {
-            if (!key.Contains(objectId, StringComparison.OrdinalIgnoreCase)) continue;
-            var claim = claims.OrderByDescending(item => item.DeliveryMinute).FirstOrDefault();
-            if (claim is null) continue;
-            if (state.Knowledge.HasZoneData(claim.Value)) return claim.Value;
-            var separator = key.IndexOf(':');
-            if (separator < 0) continue;
-            var zoneId = key[(separator + 1)..];
-            if (state.Knowledge.HasZoneData(zoneId)) return zoneId;
+            if (id == unit.Id) continue;
+            if (!s.Units.TryGetValue(id, out var other)) continue;
+            if (other.Strength > 0 && !other.Captured && unit.IsEnemyOf(other.Faction))
+                enemies.Add(other);
         }
-        return null;
+        return enemies;
     }
 
-    private static int Distance(GameState state, string from, string to, string target)
-    {
-        if (to == target) return 0;
-        var visited = new HashSet<string> { from, to };
-        var frontier = new List<(string ZoneId, int Steps)> { (to, 1) };
-        while (frontier.Count > 0)
-        {
-            var (zoneId, steps) = frontier[0];
-            frontier.RemoveAt(0);
-            if (!state.Zones.TryGetValue(zoneId, out var zone)) continue;
-            foreach (var neighbor in zone.TravelMinutes.Keys)
-            {
-                if (!visited.Add(neighbor)) continue;
-                if (neighbor == target) return steps + 1;
-                frontier.Add((neighbor, steps + 1));
-            }
-        }
-        return int.MaxValue / 4;
-    }
-
-    private static Report EmitQuery(
-        GameState state,
-        Unit unit,
-        Order order,
-        EffectiveOrder effective,
-        int minute,
-        FrictionTable friction,
-        string reason)
-    {
-        effective.IsClarification = true;
-        effective.Misinterpretation = Misinterpretation.None;
-        effective.Note = ConflictResolver.AppendNote(effective.Note, reason);
-        state.EffectiveOrders[order.Id] = effective;
-        unit.EffectiveOrder = effective;
-
-        state.Clock.Schedule(new QuerySent(minute, "HQ", unit.Id), minute);
-        return Report.Create(
-            minute,
-            minute + Math.Max(1, friction.Hq.DefaultDeliveryTimeMinutes),
-            unit.Id,
-            1,
-            ReportKind.Request,
-            $"{unit.Name}: {reason}. Приказ {order.Id}.",
-            "clarify:" + order.Id,
-            unit.Faction);
-    }
-
-    private static void Commit(GameState state, Unit unit, Order order, EffectiveOrder effective, int minute)
-    {
-        state.EffectiveOrders[order.Id] = effective;
-        unit.EffectiveOrder = effective;
-        if (effective.IsClarification) return;
-
-        var executionOrder = CreateExecutionOrder(order, effective);
-        state.Orders.Add(executionOrder);
-        unit.CurrentOrderId = executionOrder.Id;
-
-        var acceptanceMinute = effective.Misinterpretation == Misinterpretation.DelayExecution
-            ? minute + ConflictResolver.QueryDelayMinutes(unit.Traits)
-            : minute;
-        state.Clock.Schedule(new OrderAccepted(acceptanceMinute, executionOrder.Id), acceptanceMinute);
-        if (effective.Misinterpretation != Misinterpretation.None)
-            state.Clock.Schedule(new OrderMisinterpreted(minute, order.Id, effective.Misinterpretation), minute);
-    }
-
-    private static Order CreateExecutionOrder(Order source, EffectiveOrder effective)
-    {
-        var literal = effective.Misinterpretation == Misinterpretation.LiteralExecution;
-        return new Order
-        {
-            Id = effective.Id,
-            ToUnitId = effective.ToUnitId,
-            Intent = literal ? OrderIntent.Hold : effective.Intent,
-            TargetZoneId = literal ? null : effective.TargetZoneId,
-            TargetObjectId = literal ? null : effective.TargetObjectId,
-            TargetUnitId = literal ? null : effective.TargetUnitId,
-            TargetEdgeId = literal ? null : effective.TargetEdgeId,
-            NotLaterThan = effective.NotLaterThan,
-            ReportBy = effective.ReportBy,
-            MovementMode = effective.MovementMode,
-            AmbiguityScore = effective.AmbiguityScore,
-            OrderVersion = effective.OrderVersion,
-            IssuedAt = source.IssuedAt,
-            DeliveredMinute = effective.EffectiveAtMinute,
-            OriginalText = source.OriginalText,
-            Explanation = source.Explanation,
-            IssuerId = source.IssuerId,
-            Constraints = new List<OrderConstraint>(effective.Constraints),
-            Branches = new List<OrderBranch>(effective.Branches),
-            VaguePatterns = new List<string>(source.VaguePatterns)
-        };
-    }
+    private static string AppendNote(string? current, string? addition) =>
+        string.IsNullOrWhiteSpace(addition)
+            ? current ?? string.Empty
+            : string.IsNullOrWhiteSpace(current) ? addition : current + "; " + addition;
 }
