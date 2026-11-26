@@ -1,15 +1,15 @@
-# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r4 (triage Wave 5)
+# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r5 (актуализация Wave 6)
 
 Источник требований: `docs/gameDocs/rules.md` (редакция «Ядро движка v0.4», упрощённый MVP-scope). `docs/gameDocs/rules_extended.md` — только архив/справка, **не** целевые требования.
 
 ## База плана и границы
 
-- **База плана (r4):** `wave/5-v04-foundation` @ `85573dc` (база `master` @ `90acbe6`; содержит `rules.md` v0.4, архив `rules_extended.md` и актуальный `structure.md`). Канон-предок: `docs/rules-simplified-mvp` @ `adb8ba4`.
-- **Ветка плана r4 (triage Wave 5):** `docs/arch-wave5-fix-plan` от `wave/5-v04-foundation` @ `85573dc`. Работа — в отдельном linked worktree `/tmp/opencode/ks-arch-wave5-fix-plan`; коммиты только в эту ветку. Правка r4 добавляет `T-54a` и явные §6-проверки unit-aware strength на resolver-пути.
+- **База плана (Wave 6, r5):** `master` @ `9d01004` — содержит влитую Wave 5 (`T-50`–`T-54a`, включая unit-aware `IReportFactory.CreateWithHonesty`), PI-023/024/025/027 и обновлённые скиллы. Историческая база r4 (`wave/5-v04-foundation` @ `85573dc`) — предок `master`; канон-предок: `docs/rules-simplified-mvp` @ `adb8ba4`.
+- **Ветка плана r5 (актуализация Wave 6):** `docs/arch-wave6-plan` от `master` @ `9d01004`. Работа — в отдельном linked worktree `/tmp/opencode/ks-arch-wave6-plan`; коммиты только в эту ветку. Правка r5 синхронизирует базу Wave 6 и вносит PI-023/024/025/027 в сценарий/constraint-проверки и seam-ограничения карточек `T-55`–`T-60`.
 - **Предыдущий план r2** (`docs/arch-mvp-refactor-plan-r2` @ `13f197a`) **заменён полностью**: он сохранял совместимость, legacy-fallback и выносил удаление extended-кода за пределы плана. Эти требования отменены. Исторические отчёты не переписываются; `T-30`–`T-47` из r2 не выполняются.
 - **FS-*:** `N/A` — это миграция действующего канона `rules.md` на упрощённый MVP, а не новая фича/механика. Трассировка — напрямую к `rules.md §1–§7`.
 - **Техдолг:** не планируется; записи по переходу не создаются, задачи плана на них не ссылаются. §6-разрыв на resolver-пути закрывается задачами `T-54a`/`T-56`/`T-57`/`T-58`, а не `TD-*`.
-- **Окружение:** `dotnet 10.0.404`; `script` (util-linux) для TTY-прогонов Spectre; CI/gh-пайплайна нет. Отсутствие среды фиксировать доказательствами, не выдавать за успех.
+- **Окружение:** `dotnet 10.0.404`; `script` (util-linux) для TTY-прогонов Spectre; CI/gh-пайплайна нет. **LSP (PI-027):** `opencode.json` — `"lsp": true` (встроенный `csharp` LSP); доступность — информация профиля, не блокер gate; fallback `grep`/`glob`/`read` обязателен; LSP — навигация, не evidence. Отсутствие среды фиксировать доказательствами, не выдавать за успех.
 
 ## Приоритетные требования перехода
 
@@ -101,8 +101,9 @@
 - Выполнять **на ветке волны** после merge всех задач волны, до merge в `main`.
 - `dotnet build Kriegsspiel.slnx` — успех, 0 ошибок; `dotnet test Kriegsspiel.slnx` — все тесты зелёные. В окружении без `dotnet` — ограничение с доказательствами, не успех.
 - «Дублировать `Как проверить` `T-XX`» = выполнить команды/шаги задачи и подтвердить её утверждения на состоянии ветки волны.
-- **Проверка ограничений:** `git diff --name-only <base>..<wave-branch>` не содержит новых `*.csproj`/проектов в `Kriegsspiel.slnx`; в diff нет новых объявлений `class|record|struct|interface|enum` (допустимы только изменения/удаление существующих); нет путей `*/Mvp/*`.
+- **Проверка ограничений (pathspec, PI-025):** `git diff --name-only <base>..<wave-branch> -- '*.slnx' '*.csproj'` не содержит новых проектов/`*.csproj`; `git diff <base>..<wave-branch> -- '*.cs'` не содержит новых объявлений `class|record|struct|interface|enum` (допустимы только изменения/удаление существующих); нет путей `*/Mvp/*`. Несфильтрованный diff для утверждений «нет новых типов» не использовать; LSP не заменяет pathspec-проверку (PI-027).
 - Старые тесты не сохраняются «пакетом»: каждый затронутый тестовый класс переписан на v0.4-инвариант или удалён вместе с проверяемой extended-механикой.
+- **Сборка на швах ownership:** изменение публичных конструкторов/интерфейсов резолверов не должно ломать компиляцию тестовых файлов чужого ownership (сохранять перегрузки/опциональные параметры; см. Wave 6 compile seam).
 
 ### Wave 5 — сценарий проверок волны
 
@@ -119,6 +120,8 @@
 ### Wave 6 — сценарий проверок волны
 
 - **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`; `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~TransmissionResolverTests|FullyQualifiedName~AmbiguityScorerTests|FullyQualifiedName~UnderstandingResolverTests|FullyQualifiedName~CombatResolverTests|FullyQualifiedName~FogOfWarTests|FullyQualifiedName~ObjectiveEvaluatorTests|FullyQualifiedName~EnemyDoctrineTests"`.
+- **Integration seam (PI-023, cross-ownership):** production-путь резолверов Wave 6 → `IReportFactory.CreateWithHonesty` (контракт влит в `T-54a`, вне ownership Wave 6) подтверждается ≥1 воспроизводимой assertion через реальную фабрику: минимум один прогон, где донесение `T-55`/`T-56`/`T-57`/`T-58` создаётся unit-aware фабрикой с §6-полями; агрегированный `grep` по ownership-файлам (вместе с pathspec-проверкой `git diff -- '*.cs'`) подтверждает отсутствие `Report.Create`/legacy `_factory.Create`/`new Report` в production-путях. LSP find-references — помощь, не evidence.
+- **Compile seam (cross-task ownership):** `T-55`/`T-56`/`T-57` меняют конструкторы/интерфейсы резолверов и обязаны сохранять публичную совместимость, чтобы тестовые файлы чужого ownership (`EnemyDoctrineTests`@`T-60`, `ArbiterIntegrationTests`@`T-61`) компилировались без правок вне ownership: перегрузки/опциональные параметры по умолчанию; не менять форму `ITransmissionResolver`/`IUnderstandingResolver`/`ICombatResolver` так, чтобы требовались правки `ServiceRegistration`/`Arbiter` (Wave 7).
 - **Проверки переделанных механик (дублировать из задач):**
   - `T-55` (курьеры/запросы/тишина): `TransmissionResolverTests`. Утверждения: приоритет Query>Order, далее FIFO; ETA от фактической отправки; `T_leg` min 5, `deliverAt=t+T_leg`, `returnAt=t+2*T_leg`; потеря на `sentMinute`; возврат `sentMinute+2*T_leg+60`; `QueryReply` в `deliverAt`; `deliveryMinute=deliverAt+T_leg_back`, `expectedReplyAt=deliverAt+T_leg_back+15`; `SilenceDetected`; потерянный курьер — `sentMinute+2*T_leg+30`; `QueryReply` формируется через unit-aware `IReportFactory.CreateWithHonesty` с §6-полями (`ReportedOwnStrength` не `null`, `ReportedEnemyStrength` 0/сумма), прямого `Report.Create` в `TransmissionResolver`/`CourierPool` нет.
   - `T-56` (понимание приказа): `AmbiguityScorerTests`, `UnderstandingResolverTests`. Утверждения: A=0; +0.70 при target==null и intent!=hold; +0.15 при deadline==null и intent==move; P по §5; forbidden-конфликт по pedantry/init; искажение при A>0 и pedantry<2 (target null → случайный смежный; recon — узел через ребро от смежного; target != null → swap move/hold); pedantry>=2 → ClarificationRequest; deadline expiry; pendingOrder перезаписывается и применяется на завершении ребра; Request/Status донесения формируются через unit-aware `IReportFactory.CreateWithHonesty` с `ReportedOwnStrength` по §6 и `ReportedEnemyStrength` 0/сумма, прямого `Report.Create` в `UnderstandingResolver` нет.
@@ -126,7 +129,7 @@
   - `T-58` (разведка/контакт): recon-часть `FogOfWarTests`. Утверждения: `p_detect=clamp(0.25+0.15*observability-edgePenalty,0.10,0.95)`; edgePenalty 0.15 при входе/offroad recon, 0 при периодической проверке в узле; каденция каждый 1-мин тик с deliverAt; успех → один ReconResult confidence 3 и остановка; 30-мин окно → один ReconResult confidence 1; смена приказа сбрасывает окно; Contact confidence 2; recon из соседнего узла не участвует в бою; Contact — `ReportedOwnStrength` по §6 и `ReportedEnemyStrength` = сумма enemy в узле; ReconResult — `ReportedOwnStrength == null`, `ReportedEnemyStrength` 0/сумма; используется unit-aware `CreateWithHonesty`, legacy `_factory.Create` отсутствует.
   - `T-59` (победа/разбор): `ObjectiveEvaluatorTests`. Утверждения: Score=Σ W_v*StateScore; Achieved/Contested/Failed по §7; победа при Score>=WinThreshold; для приказа фиксируются createdMinute/sentMinute/deliverAt/original/effective/status; ровно 3 метрики §7; расширенных метрик нет.
   - `T-60` (противник): `EnemyDoctrineTests`. Утверждения: скриптовый контроллер подаёт enemy-приказы в том же `Order`-формате на CommandPhase; полный прогон до endMinute детерминирован; победа/поражение считается; нет скрытой истины в MVP-событиях.
-- **Критерий:** общие команды успешны, проверки `T-55`–`T-60` подтверждены, новых проектов/типов нет.
+- **Критерий (PI-024):** общие команды успешны, проверки `T-55`–`T-60` и integration/compile seam подтверждены, новых проектов/типов нет (pathspec `-- '*.cs'`). Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия.
 
 ### Wave 7 — сценарий проверок волны
 
@@ -360,6 +363,7 @@
   - [ ] Query/Reply/Silence и потеря курьера покрыты тестами.
   - [ ] ETA от фактической отправки; Report-доставка не занимает пул штаба.
   - [ ] `QueryReply` создаётся через unit-aware фабрику с §6-strength; прямого `Report.Create` нет.
+  - [ ] Публичная форма `ITransmissionResolver` и `new TransmissionResolver()` (перегрузки/опциональные параметры) сохранены — тестовые файлы чужого ownership (`EnemyDoctrineTests`@`T-60`, `ArbiterIntegrationTests`@`T-61`) компилируются без правок вне ownership (compile seam, PI-023).
   - [ ] Тесты зелёные; новых типов/проектов нет.
 
 ### T-56 — Интерпретация приказа: `AmbiguityScorer`/`ConflictResolver`/`UnderstandingResolver`
@@ -394,6 +398,7 @@
   - [ ] pendingOrder и deadline обработаны; recon-окно сбрасывается.
   - [ ] Request/Status донесения используют unit-aware фабрику и §6-strength; прямого `Report.Create` нет.
   - [ ] Нет новых типов событий/приказов; extended-поля не используются MVP-путём.
+  - [ ] Публичная форма `IUnderstandingResolver` и `new UnderstandingResolver()` (перегрузки/опциональные параметры) сохранены — тестовые файлы чужого ownership (`EnemyDoctrineTests`@`T-60`, `ArbiterIntegrationTests`@`T-61`) компилируются без правок вне ownership (compile seam, PI-023).
   - [ ] Тесты зелёные.
 
 ### T-57 — Бой и отступление
@@ -422,6 +427,7 @@
   - [ ] Потери/ammo/readiness/удаление по §7.
   - [ ] Отступление/уничтожение по §7.
   - [ ] Contact идёт через unit-aware фабрику с §6-strength; новых типов нет.
+  - [ ] `CombatResolver` остаётся DI-совместимым с текущим `ServiceRegistration` (Wave 7, вне ownership), а форма `ICombatResolver` — совместимой со stub-резолверами в `ArbiterIntegrationTests`@`T-61`; правки вне ownership не требуются (compile seam, PI-023).
   - [ ] Тесты зелёные.
 
 ### T-58 — Разведка и контакт
@@ -718,10 +724,10 @@
 ## Launch-план (машиночитаемая часть для orchestrator)
 
 ```yaml
-base: wave/5-v04-foundation@85573dc
-plan_revision: r4
-plan_branch: docs/arch-wave5-fix-plan
-plan_worktree: /tmp/opencode/ks-arch-wave5-fix-plan
+base: master@9d01004
+plan_revision: r5
+plan_branch: docs/arch-wave6-plan
+plan_worktree: /tmp/opencode/ks-arch-wave6-plan
 wave_branch_pattern: "wave/<N>-<slug>"
 task_branch_pattern: "task/T-XX-<kebab-slug>"
 merge_policy: per-task-after-verified (no batch)
@@ -745,10 +751,13 @@ waves:
   - id: 6
     slug: v04-core-mechanics
     depends: [5]
+    base: master@9d01004
     groups:
       - [T-55, T-56, T-57, T-58, T-59]
       - [T-60]
-    merge: "G1 any order after all verified (including T-54a); T-60 after T-56/T-59; no new types"
+    merge: "G1 any order after all verified (including T-54a); T-60 after T-56/T-59; no new types; preserve cross-task public ctor/interface compat (compile seam)"
+    seam_ref: "PI-023 resolver -> IReportFactory.CreateWithHonesty cross-ownership assertion; PI-025 pathspec '*.cs'; compile seam T-55/T-56/T-57 vs EnemyDoctrineTests@T-60/ArbiterIntegrationTests@T-61"
+    branch_pattern: "wave/6-v04-core-mechanics"
     gate_ref: "docs/projectDocs/todo.md#wave-6--сценарий-проверок-волны"
   - id: 7
     slug: v04-integration-console-persistence
