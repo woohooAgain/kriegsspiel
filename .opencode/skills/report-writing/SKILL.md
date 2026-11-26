@@ -18,6 +18,11 @@ description: Use when finalizing or contributing Kriegsspiel task and wave repor
 ## Анти-контекст-bloat
 В ответах — Status Envelope + refs; подробности (логи, замечания, причины, фрикции, меры) — в отчётах/handoff/`process-improvement-log.md`. На доработках — дельта.
 
+## Evidence, seam и вердикт
+- **Seam-проверка (PI-023):** если волна пересекает границу ownership (интерфейс/фабрика и её потребители), в `## Проверки (evidence refs)`/`## Wave-проверка` фиксировать assertion на production-путь через шов (команда + результат).
+- **LSP (PI-027):** LSP `file:line`/diagnostics допустимы как вспомогательные refs; вердикт и constraint-проверки опираются на воспроизводимые команды. LSP не единственный источник evidence.
+- **Критерий вердикта (PI-024):** известное нарушение `rules.md` на production-пути нельзя закрывать неблокирующей заметкой или `passed`; оно либо получает owning `T-*`/требование с ref, либо эскалируется `architect` как блокер. Раздел «Утверждения (закрытие)» не шире фактического покрытия; вердикты `scenario-tester` и `verifier` по одному состоянию совпадают.
+
 ## Входы
 - **Task-report:** handoff `implementer`, MR/diff refs, факты `verifier`, сценарий/DoD задачи.
 - **Wave-report:** task-отчёты, сценарий проверок волны, ввод `scenario-tester`, итоги merge/post-merge, вклад `process-master`, refs на `PI-*`.
@@ -34,7 +39,7 @@ description: Use when finalizing or contributing Kriegsspiel task and wave repor
 
 ## Выполнено (по пунктам «Что сделать»)
 ## Изменённые/созданные файлы (только ownership)
-## Проверки (evidence refs)
+## Проверки (evidence refs; seam-assertion при пересечении ownership)
 ## Верификация (verifier)
 - Вердикт: verified / changes requested / blocked / ready to merge
 - Замечания/раунды (дельта)
@@ -58,7 +63,7 @@ description: Use when finalizing or contributing Kriegsspiel task and wave repor
 
 ## Параллелизм и ownership
 ## Post-merge проверки по задачам (в контексте ветки волны)
-## Wave-проверка (по сценарию architect, на ветке волны)
+## Wave-проверка (по сценарию architect, на ветке волны; seam-assertion + pathspec/constraint где применимо)
 ## Merge ветки волны в основную
 ## Ретро процесса (вклад process-master / факты участников)
 ## Итоги
