@@ -1,4 +1,5 @@
 ﻿using Kriegsspiel.Core.Content;
+using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
 using Kriegsspiel.Core.Orders;
 
@@ -6,7 +7,22 @@ namespace Kriegsspiel.Core.Arbitration;
 
 public sealed class TransmissionResolver : ITransmissionResolver
 {
-    private readonly CourierPool _pool = new();
+    private readonly CourierPool _pool;
+
+    public TransmissionResolver()
+        : this(new CourierPool())
+    {
+    }
+
+    public TransmissionResolver(IReportFactory reports)
+        : this(new CourierPool(reports))
+    {
+    }
+
+    private TransmissionResolver(CourierPool pool)
+    {
+        _pool = pool;
+    }
 
     public CourierPool Pool => _pool;
 
