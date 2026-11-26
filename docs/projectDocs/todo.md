@@ -1,4 +1,4 @@
-# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r5 (актуализация Wave 6)
+# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r6 (A1: хранение A в T-56/T-59)
 
 Источник требований: `docs/gameDocs/rules.md` (редакция «Ядро движка v0.4», упрощённый MVP-scope). `docs/gameDocs/rules_extended.md` — только архив/справка, **не** целевые требования.
 
@@ -6,6 +6,7 @@
 
 - **База плана (Wave 6, r5):** `master` @ `9d01004` — содержит влитую Wave 5 (`T-50`–`T-54a`, включая unit-aware `IReportFactory.CreateWithHonesty`), PI-023/024/025/027 и обновлённые скиллы. Историческая база r4 (`wave/5-v04-foundation` @ `85573dc`) — предок `master`; канон-предок: `docs/rules-simplified-mvp` @ `adb8ba4`.
 - **Ветка плана r5 (актуализация Wave 6):** `docs/arch-wave6-plan` от `master` @ `9d01004`. Работа — в отдельном linked worktree `/tmp/opencode/ks-arch-wave6-plan`; коммиты только в эту ветку. Правка r5 синхронизирует базу Wave 6 и вносит PI-023/024/025/027 в сценарий/constraint-проверки и seam-ограничения карточек `T-55`–`T-60`.
+- **Правка плана r6 (A1, только `T-56`/`T-59`):** `arch/a1-t56-t59-todo-r1` от `wave/6-v04-core-mechanics` @ `a07552b`; устраняет невыполнимое «A сохранять в `Order`»: `Order.AmbiguityScore` — `init`-only и `Order.cs` вне ownership `T-56`; `A` хранится снимком в `EffectiveOrder.AmbiguityScore`, а `T-59` считает метрику `A>0` через публичный `AmbiguityScorer.Score(Order)` (включая недоставленные/отклонённые приказы) и поэтому зависит от `T-56`.
 - **Предыдущий план r2** (`docs/arch-mvp-refactor-plan-r2` @ `13f197a`) **заменён полностью**: он сохранял совместимость, legacy-fallback и выносил удаление extended-кода за пределы плана. Эти требования отменены. Исторические отчёты не переписываются; `T-30`–`T-47` из r2 не выполняются.
 - **FS-*:** `N/A` — это миграция действующего канона `rules.md` на упрощённый MVP, а не новая фича/механика. Трассировка — напрямую к `rules.md §1–§7`.
 - **Техдолг:** не планируется; записи по переходу не создаются, задачи плана на них не ссылаются. §6-разрыв на resolver-пути закрывается задачами `T-54a`/`T-56`/`T-57`/`T-58`, а не `TD-*`.
@@ -91,7 +92,7 @@
 | Волна | Задачи | Зависимости | Launch-план (группы) | Сценарий проверок волны |
 |---|---|---|---|---|
 | Wave 5 — фундамент v0.4 | `T-50`–`T-54`, `T-54a` | нет; `T-51`–`T-53` после `T-50`; `T-54` после `T-53`; `T-54a` после `T-53`/`T-54` | G1=`T-50`; G2=`T-51`,`T-52`,`T-53`; G3=`T-54`; G4=`T-54a` | См. «Wave 5 — сценарий». Build + полный test + фильтры домена/часов/PRNG/контента/движения/донесений; unit-aware §6-strength на resolver-пути; нет новых проектов/типов. |
-| Wave 6 — механики ядра | `T-55`–`T-60` | Wave 5 (включая `T-54a`); `T-55`–`T-58` после `T-54a`; `T-60` после `T-56`/`T-59` | G1=`T-55`,`T-56`,`T-57`,`T-58`,`T-59`; G2=`T-60` | См. «Wave 6 — сценарий». Build + полный test + фильтры transmission/understanding/combat/recon/objective/doctrine; проверки формул §4–§7 и unit-aware §6-strength. |
+| Wave 6 — механики ядра | `T-55`–`T-60` | Wave 5 (включая `T-54a`); `T-55`–`T-58` после `T-54a`; `T-59` после `T-56` (A/`AmbiguityScorer.Score`); `T-60` после `T-56`/`T-59` | G1=`T-55`,`T-56`,`T-57`,`T-58`; G2=`T-59`; G3=`T-60` | См. «Wave 6 — сценарий». Build + полный test + фильтры transmission/understanding/combat/recon/objective/doctrine; проверки формул §4–§7 и unit-aware §6-strength. |
 | Wave 7 — интеграция, консоль, persistence, удаление LLM | `T-61`–`T-64` | Wave 6; `T-63` после `T-61`; `T-62` после `T-61`/`T-63`; `T-64` после `T-62` | G1=`T-61`; G2=`T-63`; G3=`T-62`; G4=`T-64` | См. «Wave 7 — сценарий». Build + полный test + TTY `test_01`/`crossing_01` + save/load + отсутствие LLM/новых типов. |
 | Wave 8 — удаление scaffolding и документация | `T-65`, `T-66` | Wave 7; `T-66` после `T-65` | G1=`T-65`; G2=`T-66` (роль `docs-maintainer`) | См. «Wave 8 — сценарий». Build/test зелёные; extended-члены/типы удалены; docs соответствуют v0.4; `AGENTS.md`/`rules.md` не изменены. |
 
@@ -124,10 +125,10 @@
 - **Compile seam (cross-task ownership):** `T-55`/`T-56`/`T-57` меняют конструкторы/интерфейсы резолверов и обязаны сохранять публичную совместимость, чтобы тестовые файлы чужого ownership (`EnemyDoctrineTests`@`T-60`, `ArbiterIntegrationTests`@`T-61`) компилировались без правок вне ownership: перегрузки/опциональные параметры по умолчанию; не менять форму `ITransmissionResolver`/`IUnderstandingResolver`/`ICombatResolver` так, чтобы требовались правки `ServiceRegistration`/`Arbiter` (Wave 7).
 - **Проверки переделанных механик (дублировать из задач):**
   - `T-55` (курьеры/запросы/тишина): `TransmissionResolverTests`. Утверждения: приоритет Query>Order, далее FIFO; ETA от фактической отправки; `T_leg` min 5, `deliverAt=t+T_leg`, `returnAt=t+2*T_leg`; потеря на `sentMinute`; возврат `sentMinute+2*T_leg+60`; `QueryReply` в `deliverAt`; `deliveryMinute=deliverAt+T_leg_back`, `expectedReplyAt=deliverAt+T_leg_back+15`; `SilenceDetected`; потерянный курьер — `sentMinute+2*T_leg+30`; `QueryReply` формируется через unit-aware `IReportFactory.CreateWithHonesty` с §6-полями (`ReportedOwnStrength` не `null`, `ReportedEnemyStrength` 0/сумма), прямого `Report.Create` в `TransmissionResolver`/`CourierPool` нет.
-  - `T-56` (понимание приказа): `AmbiguityScorerTests`, `UnderstandingResolverTests`. Утверждения: A=0; +0.70 при target==null и intent!=hold; +0.15 при deadline==null и intent==move; P по §5; forbidden-конфликт по pedantry/init; искажение при A>0 и pedantry<2 (target null → случайный смежный; recon — узел через ребро от смежного; target != null → swap move/hold); pedantry>=2 → ClarificationRequest; deadline expiry; pendingOrder перезаписывается и применяется на завершении ребра; Request/Status донесения формируются через unit-aware `IReportFactory.CreateWithHonesty` с `ReportedOwnStrength` по §6 и `ReportedEnemyStrength` 0/сумма, прямого `Report.Create` в `UnderstandingResolver` нет.
+  - `T-56` (понимание приказа): `AmbiguityScorerTests`, `UnderstandingResolverTests`. Утверждения: A=0; +0.70 при target==null и intent!=hold; +0.15 при deadline==null и intent==move; P по §5; A сохраняется снимком в `EffectiveOrder.AmbiguityScore`, `Order.AmbiguityScore`/структурные поля `Order` не мутируются; forbidden-конфликт по pedantry/init; искажение при A>0 и pedantry<2 (target null → случайный смежный; recon — узел через ребро от смежного; target != null → swap move/hold); pedantry>=2 → ClarificationRequest; deadline expiry; pendingOrder перезаписывается и применяется на завершении ребра; Request/Status донесения формируются через unit-aware `IReportFactory.CreateWithHonesty` с `ReportedOwnStrength` по §6 и `ReportedEnemyStrength` 0/сумма, прямого `Report.Create` в `UnderstandingResolver` нет.
   - `T-57` (бой/отход): `CombatResolverTests`. Утверждения: бой на `t%30==0`; Power по §7 (posture march/attack/defense, terrain только defense, ammo 0→0.5); одновременные потери `0.25*Power_enemy/(sum)*strength`; ammo−1, readiness−10; strength 0 → удаление; отход при strength<0.30*initial в смежный узел без противника с min travelTime; иначе уничтожение; contact geometry/morale/capture не участвуют; Contact при начале боя — через unit-aware `IReportFactory.CreateWithHonesty` с §6-strength, прямого `new Report`/legacy `Report.Create` в `CombatResolver` нет.
   - `T-58` (разведка/контакт): recon-часть `FogOfWarTests`. Утверждения: `p_detect=clamp(0.25+0.15*observability-edgePenalty,0.10,0.95)`; edgePenalty 0.15 при входе/offroad recon, 0 при периодической проверке в узле; каденция каждый 1-мин тик с deliverAt; успех → один ReconResult confidence 3 и остановка; 30-мин окно → один ReconResult confidence 1; смена приказа сбрасывает окно; Contact confidence 2; recon из соседнего узла не участвует в бою; Contact — `ReportedOwnStrength` по §6 и `ReportedEnemyStrength` = сумма enemy в узле; ReconResult — `ReportedOwnStrength == null`, `ReportedEnemyStrength` 0/сумма; используется unit-aware `CreateWithHonesty`, legacy `_factory.Create` отсутствует.
-  - `T-59` (победа/разбор): `ObjectiveEvaluatorTests`. Утверждения: Score=Σ W_v*StateScore; Achieved/Contested/Failed по §7; победа при Score>=WinThreshold; для приказа фиксируются createdMinute/sentMinute/deliverAt/original/effective/status; ровно 3 метрики §7; расширенных метрик нет.
+  - `T-59` (победа/разбор): `ObjectiveEvaluatorTests`. Утверждения: Score=Σ W_v*StateScore; Achieved/Contested/Failed по §7; победа при Score>=WinThreshold; для приказа фиксируются createdMinute/sentMinute/deliverAt/original/effective/status; доля `A>0` считается по `AmbiguityScorer.Score(Order)` (включая недоставленные/отклонённые приказы), не по кэшу `Order.AmbiguityScore`; ровно 3 метрики §7; расширенных метрик нет.
   - `T-60` (противник): `EnemyDoctrineTests`. Утверждения: скриптовый контроллер подаёт enemy-приказы в том же `Order`-формате на CommandPhase; полный прогон до endMinute детерминирован; победа/поражение считается; нет скрытой истины в MVP-событиях.
 - **Критерий (PI-024):** общие команды успешны, проверки `T-55`–`T-60` и integration/compile seam подтверждены, новых проектов/типов нет (pathspec `-- '*.cs'`). Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия.
 
@@ -381,20 +382,21 @@
   - Не трогать другие файлы; не создавать новые типы/проекты.
 - **Зависимости:** `T-50`, `T-51`, `T-54`, `T-54a`.
 - **Что сделать:**
-  1. Переделать `AmbiguityScorer`: A=0; `+0.70` при target==null и intent!=hold; `+0.15` при deadline==null и intent==move; `P=clamp(0.03+A*(1+0.15*pedantry-0.10*init),0.03,0.90)`.
+  1. Переделать `AmbiguityScorer`: A=0; `+0.70` при target==null и intent!=hold; `+0.15` при deadline==null и intent==move; `P=clamp(0.03+A*(1+0.15*pedantry-0.10*init),0.03,0.90)`. Публичный `Score(Order)` сохранить как каноническую точку вычисления A для `T-59`.
   2. Переделать `ConflictResolver`/`UnderstandingResolver`: Шаг 1 forbidden (target==forbidden или путь с фильтрацией не существует): `Pedantry>=Init` → `EffectiveOrder=null`, defense, ImpossibleOrder; иначе forbidden=null и Шаг 2. Шаг 2: один бросок `rand()<P`; `Pedantry>=2` → `EffectiveOrder=null`, defense, ClarificationRequest; иначе target==null → случайный смежный (recon — узел через ребро от смежного), target!=null → swap move/hold.
   3. Просрочка deadline: `t > Deadline` и цель не достигнута; `Pedantry>=2 && Init<=1` → `EffectiveOrder=null`, defense, ImpossibleOrder; иначе продолжать.
   4. `PendingOrder`: приказ на ребре не исполняется сразу, новый перезаписывает; применяется по завершении ребра; смена приказа сбрасывает recon-окно.
-  5. Обновлять `Order.Outcome`: Distorted при искажении, FailedRejected при Impossible/Clarification/deadline; A сохранять в Order; использовать существующие `Misinterpretation`/`OrderMisinterpreted`, не добавлять новые event/record-типы; ветви/ограничения/режимы не использовать.
+  5. Обновлять `Order.Outcome`: Distorted при искажении, FailedRejected при Impossible/Clarification/deadline. `A` вычислять `AmbiguityScorer.Score(order)` (§5) и сохранять снимок в `EffectiveOrder.AmbiguityScore`; `Order.AmbiguityScore` не мутировать (`init`-only, `Order.cs` вне ownership `T-56`), структурные поля исходного `Order` (intent/target/deadline/forbidden) не менять; допустимо менять только `Order.Outcome`. Использовать существующие `Misinterpretation`/`OrderMisinterpreted`, не добавлять новые event/record-типы; ветви/ограничения/режимы не использовать.
   6. Все донесения, которые формирует `UnderstandingResolver` (ClarificationRequest/Request, Status), создавать через unit-aware `IReportFactory.CreateWithHonesty` с `honesty = unit.Traits.ReportHonesty`; `ReportedOwnStrength` — strength юнита с искажением, `ReportedEnemyStrength` — 0/сумма в наблюдаемом узле; не использовать `Report.Create` напрямую.
   7. Переписать `AmbiguityScorerTests`/`UnderstandingResolverTests` под v0.4; удалить проверки extended-ветвей/ограничений/режимов; добавить §6-проверки для Request/Status.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~AmbiguityScorerTests|FullyQualifiedName~UnderstandingResolverTests"`
-  - Утверждения: A/P совпадают с §5; forbidden start; pedantry>=init; pedantry>=2 → Clarification; target null → смежный; target != null → swap; deadline-исход; pendingOrder применяется на ребре; ровно один roll; Request/Status имеют `ReportedOwnStrength != null` и `ReportedEnemyStrength` по §6; прямого `Report.Create` нет.
+  - Утверждения: A/P совпадают с §5; `EffectiveOrder.AmbiguityScore` равен `AmbiguityScorer.Score(order)`, а `Order.AmbiguityScore` и структурные поля `Order` не мутируются; forbidden start; pedantry>=init; pedantry>=2 → Clarification; target null → смежный; target != null → swap; deadline-исход; pendingOrder применяется на ребре; ровно один roll; Request/Status имеют `ReportedOwnStrength != null` и `ReportedEnemyStrength` по §6; прямого `Report.Create` нет.
 - **Готово, если:**
   - [ ] A/P и Шаги 1–2 соответствуют §5; ровно один roll.
   - [ ] `EffectiveOrder` формируется/искажается отдельно от исходного `Order`; `Outcome` обновляется.
+  - [ ] `A` сохранён в `EffectiveOrder.AmbiguityScore`; `Order.AmbiguityScore` и структурные поля `Order` не мутируются; `AmbiguityScorer.Score(Order)` публичен (контракт для `T-59`).
   - [ ] pendingOrder и deadline обработаны; recon-окно сбрасывается.
   - [ ] Request/Status донесения используют unit-aware фабрику и §6-strength; прямого `Report.Create` нет.
   - [ ] Нет новых типов событий/приказов; extended-поля не используются MVP-путём.
@@ -467,20 +469,21 @@
   - `Kriegsspiel.Core/Assessment/MetricCalculator.cs`
   - `Kriegsspiel.Core.Tests/ObjectiveEvaluatorTests.cs`
   - Не трогать другие файлы; не создавать новые типы/проекты.
-- **Зависимости:** `T-50`, `T-51`, `T-52`.
+- **Зависимости:** `T-50`, `T-51`, `T-52`, `T-56` (A/`AmbiguityScorer.Score`; `T-56` мержится до `T-59`).
 - **Что сделать:**
   1. Переделать `ObjectiveEvaluator`: в `EndMinute` `Score=Σ W_v*StateScore(v)`; Achieved=1.0, если в v есть player-юниты с `IsCombatEffective==true` и нет enemy-боеспособных; Contested=0.5, если боеспособные есть у обеих; Failed=0.0, если player-боеспособных нет; победа при `Score>=WinThreshold`.
-  2. Переделать `AfterActionReport`: для каждого приказа — CreatedMinute, SentMinute (null, если не отправлен до EndMinute), DeliverAt (null, если потерян/не отправлен), исходный Order, EffectiveOrder, Outcome (Executed/Distorted/FailedRejected).
-  3. Переделать `MetricCalculator`: ровно 3 метрики §7 — avg(DeliverAt-CreatedMinute) по доставленным; доля приказов с `A>0`; доля Distorted или FailedRejected. Расширенные метрики не использовать; лишние record-типы удаляются в `T-65`.
+  2. Переделать `AfterActionReport`: для каждого приказа — CreatedMinute, SentMinute (null, если не отправлен до EndMinute), DeliverAt (null, если потерян/не отправлен), исходный Order, EffectiveOrder, Outcome (Executed/Distorted/FailedRejected). Если A выводится в разборе — вычислять `AmbiguityScorer.Score(order)` (не мутировать `Order`).
+  3. Переделать `MetricCalculator`: ровно 3 метрики §7 — avg(deliverAt - createdMinute) по доставленным; доля приказов с `A>0`; доля Distorted или FailedRejected. Долю `A>0` считать из исходных `Order`: `state.Orders.Count(o => AmbiguityScorer.Score(o) > 0) / state.Orders.Count` (A по §5 из полей `Order`, включая недоставленные/отклонённые; не читать кэш `Order.AmbiguityScore` и не требовать наличия `EffectiveOrder`). `AmbiguityScorer` вне ownership — только вызывать публичный `Score(Order)`. Расширенные метрики не использовать; лишние record-типы удаляются в `T-65`.
   4. Переписать `ObjectiveEvaluatorTests` под v0.4-состояния/Score/порог/null-поля/3 метрики.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ObjectiveEvaluatorTests"`
-  - Утверждения: Achieved/Contested/Failed по §7; Score/порог; null-поля для потерянных/неотправленных; ровно 3 метрики; расширенных метрик нет.
+  - Утверждения: Achieved/Contested/Failed по §7; Score/порог; null-поля для потерянных/неотправленных; доля `A>0` совпадает с `AmbiguityScorer.Score(Order)` и включает приказы без `EffectiveOrder` (недоставленные/отклонённые), а не читает кэш `Order.AmbiguityScore`; ровно 3 метрики; расширенных метрик нет.
 - **Готово, если:**
   - [ ] Score/StateScore/победа по §7.
   - [ ] AAR-поля приказа фиксируются.
   - [ ] Ровно 3 метрики §7 в MVP-пути.
+  - [ ] Доля `A>0` вычисляется из исходного `Order` через `AmbiguityScorer.Score` и не зависит от `EffectiveOrders`/кэша `Order.AmbiguityScore`.
   - [ ] Нет новых типов; extended-метрики не используются.
   - [ ] Тесты зелёные.
 
@@ -725,9 +728,11 @@
 
 ```yaml
 base: master@9d01004
-plan_revision: r5
+plan_revision: r6
 plan_branch: docs/arch-wave6-plan
 plan_worktree: /tmp/opencode/ks-arch-wave6-plan
+plan_fix_r6_branch: arch/a1-t56-t59-todo-r1
+plan_fix_r6_scope: "A1 only (T-56 A storage; T-59 A metric/dependency/order); merge before T-56 round 2 and T-59"
 wave_branch_pattern: "wave/<N>-<slug>"
 task_branch_pattern: "task/T-XX-<kebab-slug>"
 merge_policy: per-task-after-verified (no batch)
@@ -753,9 +758,10 @@ waves:
     depends: [5]
     base: master@9d01004
     groups:
-      - [T-55, T-56, T-57, T-58, T-59]
+      - [T-55, T-56, T-57, T-58]
+      - [T-59]
       - [T-60]
-    merge: "G1 any order after all verified (including T-54a); T-60 after T-56/T-59; no new types; preserve cross-task public ctor/interface compat (compile seam)"
+    merge: "G1 (T-55/T-56/T-57/T-58) any order after all verified (including T-54a); T-59 after T-56 merged (A/AmbiguityScorer.Score); T-60 after T-56/T-59; no new types; preserve cross-task public ctor/interface compat (compile seam)"
     seam_ref: "PI-023 resolver -> IReportFactory.CreateWithHonesty cross-ownership assertion; PI-025 pathspec '*.cs'; compile seam T-55/T-56/T-57 vs EnemyDoctrineTests@T-60/ArbiterIntegrationTests@T-61"
     branch_pattern: "wave/6-v04-core-mechanics"
     gate_ref: "docs/projectDocs/todo.md#wave-6--сценарий-проверок-волны"
