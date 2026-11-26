@@ -1,173 +1,214 @@
+using Kriegsspiel.Core.Ai;
 using Kriegsspiel.Core.Arbitration;
-using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Content;
+using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
 using Kriegsspiel.Core.Orders;
+using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Tests;
 
 public class EnemyDoctrineTests
 {
     [Fact]
-    public void Author_FixedSeedAndInput_ProducesIdenticalOrders()
+    public void Author_OnCommandPhase_ProducesOnlyV04IntentsWithValidTargets()
     {
         var state = BuildState();
         var input = BuildInput(state);
-        var first = new EnemyDoctrine(new RulesStub(), new SeededRandom(1234)).Author(input);
-        var second = new EnemyDoctrine(new RulesStub(), new SeededRandom(1234)).Author(input);
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(77));
+
+        var orders = doctrine.Author(input);
+
+        Assert.Equal(4, orders.Count);
+        foreach (var order in orders)
+        {
+            Assert.True(doctrine.IsValidOrder(order, input));
+            Assert.Contains(order.Intent, new[] { OrderIntent.Move, OrderIntent.Hold, OrderIntent.Recon });
+            Assert.True(order.HasValidStructure);
+            Assert.True(order.VaguePatterns.Count == 0);
+            Assert.Equal(360, order.CreatedMinute);
+            Assert.Equal(360, order.IssuedAt);
+            Assert.Equal(420, order.Deadline);
+        }
+
+        var e1 = orders.Single(o => o.ToUnitId == "E1");
+        Assert.Equal(OrderIntent.Move, e1.Intent);
+        Assert.Equal("C", e1.TargetZoneId);
+        Assert.Equal("B", e1.ForbiddenZoneId);
+
+        var e2 = orders.Single(o => o.ToUnitId == "E2");
+        Assert.Equal(OrderIntent.Recon, e2.Intent);
+        Assert.Equal("C", e2.TargetZoneId);
+        Assert.Null(e2.ForbiddenZoneId);
+
+        var e3 = orders.Single(o => o.ToUnitId == "E3");
+        Assert.Equal(OrderIntent.Hold, e3.Intent);
+        Assert.Equal("A", e3.TargetZoneId);
+
+        var e4 = orders.Single(o => o.ToUnitId == "E4");
+        Assert.Equal(OrderIntent.Hold, e4.Intent);
+        Assert.Equal("C", e4.TargetZoneId);
+    }
+
+    [Fact]
+    public void Author_SameSeed_IsDeterministic()
+    {
+        var first = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(1234))
+            .Author(BuildInput(BuildState()));
+        var second = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(1234))
+            .Author(BuildInput(BuildState()));
 
         Assert.Equal(first.Select(Shape), second.Select(Shape));
     }
 
     [Fact]
-    public void Author_ProducesOrdersWithinClosedSlotSchema()
+    public void Author_DoesNotDependOnHiddenTruth()
     {
-        var state = BuildState();
-        var input = BuildInput(state);
-        var doctrine = new EnemyDoctrine(new RulesStub(), new SeededRandom(77));
-        var orders = doctrine.Author(input);
+        var firstState = BuildState();
+        var secondState = BuildState();
+        secondState.Units["B1"].LocationZoneId = "B";
+        secondState.Zones["C"].PresentUnitIds.Remove("B1");
+        secondState.Zones["B"].PresentUnitIds.Add("B1");
 
-        Assert.Equal(3, orders.Count);
-        foreach (var order in orders)
-        {
-            Assert.True(doctrine.IsValidOrder(order, input));
-            Assert.True(Enum.IsDefined(typeof(OrderIntent), order.Intent));
-            Assert.True(Enum.IsDefined(typeof(MovementMode), order.MovementMode));
-            Assert.All(order.Constraints, c => Assert.True(Enum.IsDefined(typeof(OrderConstraint), c)));
-            Assert.All(order.Branches, b =>
-            {
-                Assert.True(Enum.IsDefined(typeof(BranchCondition), b.Condition));
-                Assert.True(Enum.IsDefined(typeof(BranchAction), b.Then));
-            });
-            Assert.True(order.Branches.Count <= input.Friction.Orders.MaxBranches);
-            Assert.NotNull(order.TargetZoneId);
-            Assert.NotNull(order.NotLaterThan);
-            Assert.NotNull(order.ReportBy);
-            Assert.True(order.ReportBy <= order.NotLaterThan);
-            Assert.InRange(order.AmbiguityScore, 0, 1);
-            Assert.True(order.HasValidStructure);
-        }
+        var first = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(61))
+            .Author(BuildInput(firstState));
+        var second = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(61))
+            .Author(BuildInput(secondState));
+
+        Assert.Equal(first.Select(Shape), second.Select(Shape));
     }
 
     [Fact]
-    public void Resolve_LlmDisabled_UsesDoctrineWithoutCallingCompiler()
+    public void Author_RejectsNonCommandPhase()
     {
-        var state = BuildState();
-        var friction = new FrictionTable { Llm = new FrictionTable.LlmParameters { Enabled = false } };
-        var input = BuildInput(state, friction);
-        var compiler = new ThrowingCompiler();
-        var doctrine = new EnemyDoctrine(new RulesStub(), new SeededRandom(31));
+        var input = BuildInput(BuildState(), minute: 365);
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(1));
 
-        Assert.True(doctrine.UsesDoctrine(friction, true));
-        var resolved = doctrine.Resolve(input, true, compiler);
-        var expected = new EnemyDoctrine(new RulesStub(), new SeededRandom(31)).Author(input);
-
-        Assert.False(compiler.Called);
-        Assert.Equal(expected.Select(Shape), resolved.Select(Shape));
+        Assert.Throws<ArgumentException>(() => doctrine.Author(input));
     }
 
     [Fact]
-    public void Resolve_CompilerThrows_FallsBackToDoctrine()
+    public void EnemyObservation_FromReport_ExposesOnlyReportedKnowledge()
     {
-        var state = BuildState();
-        var friction = new FrictionTable { Llm = new FrictionTable.LlmParameters { Enabled = true } };
-        var input = BuildInput(state, friction);
-        var compiler = new ThrowingCompiler();
-        var doctrine = new EnemyDoctrine(new RulesStub(), new SeededRandom(19));
+        var report = Report.Create(
+            eventMinute: 360,
+            deliveryMinute: 370,
+            sourceId: "E2",
+            confidence: 2,
+            kind: ReportKind.Contact,
+            text: "контакт",
+            sourceFaction: Faction.Red,
+            observedZoneId: "B",
+            reportedEnemyStrength: 42);
 
-        Assert.False(doctrine.UsesDoctrine(friction, true));
-        var resolved = doctrine.Resolve(input, true, compiler);
-        var expected = new EnemyDoctrine(new RulesStub(), new SeededRandom(19)).Author(input);
+        var observation = EnemyObservation.FromReport(report, Faction.Red);
 
-        Assert.True(compiler.Called);
-        Assert.Equal(expected.Select(Shape), resolved.Select(Shape));
+        Assert.NotNull(observation);
+        Assert.Equal("B", observation!.ZoneId);
+        Assert.Equal(Faction.Blue, observation.ObservedFaction);
+        Assert.Equal(42, observation.EstimatedStrength);
+        Assert.Equal(2, observation.Confidence);
+        Assert.Equal("E2", observation.SourceId);
     }
 
     [Fact]
-    public void Resolve_InvalidCompiledOrder_FallsBackToDoctrine()
+    public void Input_DoesNotExposeHiddenTruthTypes()
     {
-        var state = BuildState();
-        var friction = new FrictionTable { Llm = new FrictionTable.LlmParameters { Enabled = true } };
-        var input = BuildInput(state, friction);
-        var compiler = new FixedCompiler([
-            new Order { ToUnitId = "UNKNOWN", Intent = OrderIntent.Advance, IssuedAt = input.Minute }
-        ]);
-        var doctrine = new EnemyDoctrine(new RulesStub(), new SeededRandom(5));
-
-        var resolved = doctrine.Resolve(input, true, compiler);
-        var expected = new EnemyDoctrine(new RulesStub(), new SeededRandom(5)).Author(input);
-
-        Assert.Equal(expected.Select(Shape), resolved.Select(Shape));
-    }
-
-    [Fact]
-    public void Resolve_ValidCompiledOrder_PassesThroughUnchanged()
-    {
-        var state = BuildState();
-        var friction = new FrictionTable { Llm = new FrictionTable.LlmParameters { Enabled = true } };
-        var input = BuildInput(state, friction);
-        var compiled = new EnemyDoctrine(new RulesStub(), new SeededRandom(44)).Author(input);
-        var compiler = new FixedCompiler(compiled);
-        var random = new SeededRandom(8);
-        var doctrine = new EnemyDoctrine(new RulesStub(), random);
-        var checkpoint = random.State;
-
-        var resolved = doctrine.Resolve(input, true, compiler);
-
-        Assert.Same(compiled, resolved);
-        Assert.Equal(checkpoint, random.State);
-    }
-
-    [Fact]
-    public void Input_DoesNotExposeHiddenPlayerTruth()
-    {
-        var noTruthLeakProperties = typeof(EnemyDoctrineInput).GetProperties().Where(p =>
+        var leaking = typeof(EnemyDoctrineInput).GetProperties().Where(p =>
             p.PropertyType == typeof(GameState) ||
             p.PropertyType == typeof(Unit) ||
             p.PropertyType == typeof(Zone) ||
             typeof(GameState).IsAssignableFrom(p.PropertyType));
-        Assert.Empty(noTruthLeakProperties);
 
-        var firstState = BuildState();
-        var secondState = BuildState();
-        secondState.Units["BLUE_1"].LocationZoneId = "A";
-        secondState.Zones["C"].PresentUnitIds.Clear();
-        secondState.Zones["A"].PresentUnitIds.Add("BLUE_1");
-
-        var firstOrders = new EnemyDoctrine(new RulesStub(), new SeededRandom(61)).Author(BuildInput(firstState));
-        var secondOrders = new EnemyDoctrine(new RulesStub(), new SeededRandom(61)).Author(BuildInput(secondState));
-
-        Assert.Equal(firstOrders.Select(Shape), secondOrders.Select(Shape));
+        Assert.Empty(leaking);
     }
 
     [Fact]
-    public void Orders_PassThroughPipelineContractsWithoutEnemyExceptions()
+    public void FullRun_Test01_IsDeterministic_AndVictoryIsEvaluated()
     {
-        var state = BuildState();
-        var input = BuildInput(state);
-        var orders = new EnemyDoctrine(new RulesStub(), new SeededRandom(101)).Author(input);
-        state.Orders.AddRange(orders);
-        var order = orders[0];
+        var first = RunTest01();
+        var second = RunTest01();
 
-        var transmission = new TransmissionResolver().Transmit(order, state, input.Friction, new Random(7));
-        Assert.True(transmission.DelayMinutes > 0);
+        Assert.True(first.ReachedEndMinute);
+        Assert.Equal(first.Summary, second.Summary);
+        Assert.Equal(first.Score, second.Score, 6);
+        Assert.Equal(first.IsVictory, second.IsVictory);
+        Assert.True(first.WeightsValid);
+        Assert.InRange(first.Score, 0.0, 1.0);
+        Assert.True(first.EnemyOrderCount > 0);
+        Assert.True(first.DeliveredReportCount > 0);
+    }
 
-        var deliveryMinute = state.Clock.Now + transmission.DelayMinutes;
-        var understanding = new UnderstandingResolver()
-            .Resolve(new OrderDelivered(deliveryMinute, order.Id), state, input.Friction, new Random(7));
-        var execution = new ExecutionResolver();
-        var reports = understanding
-            .Concat(execution.Start(new OrderAccepted(deliveryMinute, order.Id), state, input.Friction, new Random(7)))
-            .Concat(execution.GenerateReport(
-                new ReportDue(deliveryMinute + 30, order.ToUnitId, ReportKind.Status),
-                state,
-                input.Friction,
-                new Random(7)))
-            .ToList();
+    private static (string Summary, double Score, bool IsVictory, bool WeightsValid, bool ReachedEndMinute, int EnemyOrderCount, int DeliveredReportCount) RunTest01()
+    {
+        var root = FindRepoRoot();
+        var bundle = new ContentLoader().Load(
+            Path.Combine(root, "Content", "scenarios", "test_01.json"),
+            Path.Combine(root, "Content", "friction.json"),
+            Path.Combine(root, "Content", "reports.json"));
+        var state = GameStateFactory.FromBundle(bundle);
+        var seed = bundle.Scenario.Seed ?? 0;
 
-        Assert.NotEmpty(reports);
-        Assert.All(reports, r => Assert.True(r.HasRequiredFields));
-        Assert.All(reports, r => Assert.Equal(order.ToUnitId, r.SourceId));
+        var reports = new ReportFactory(bundle.Friction, new Random(seed));
+        var arbiter = new Arbiter(bundle.Friction, new Random(seed),
+            new TransmissionResolver(reports),
+            new UnderstandingResolver(reports),
+            new ExecutionResolver(new RulesStub(), reports),
+            new CombatResolver(reports));
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(seed));
+
+        bool playerOrderIssued = false;
+        while (state.Clock.Now < state.EndMinute!.Value)
+        {
+            var orders = new List<Order>();
+            if (!playerOrderIssued)
+            {
+                orders.Add(new Order
+                {
+                    Id = "player:360:1IR",
+                    ToUnitId = "1IR",
+                    Intent = OrderIntent.Move,
+                    TargetZoneId = "OBJ",
+                    Deadline = state.EndMinute,
+                    CreatedMinute = state.Clock.Now,
+                    IssuedAt = state.Clock.Now
+                });
+                playerOrderIssued = true;
+            }
+
+            orders.AddRange(doctrine.Author(BuildInput(bundle.Scenario, state, Faction.Red)));
+            var target = Math.Min(state.Clock.Now + 30, state.EndMinute.Value);
+            arbiter.AdvanceTo(target, state, orders);
+        }
+
+        var evaluation = new ObjectiveEvaluator(Faction.Blue).Evaluate(bundle.Scenario, state);
+        return (
+            BuildSummary(state),
+            evaluation.Score,
+            evaluation.IsVictory,
+            evaluation.WeightsValid,
+            state.Clock.Now == state.EndMinute,
+            state.EventLog.Count(e => e is OrderDelivered d && d.OrderId.StartsWith("enemy:", StringComparison.Ordinal)),
+            state.DeliveredReports.Count);
+    }
+
+    private static string BuildSummary(GameState state)
+    {
+        var units = state.Units.Values
+            .OrderBy(u => u.Id, StringComparer.Ordinal)
+            .Select(u => $"{u.Id}:{u.LocationZoneId}:{u.IsOnEdge}:{u.Strength}:{u.Readiness}:{u.Ammo}");
+
+        var reports = state.DeliveredReports
+            .Select(r => $"{r.Kind}:{r.Minute}:{r.ArrivesAt}:{r.FromUnitId}:{r.ObservedZoneId}:{r.ReportedOwnStrength}:{r.ReportedEnemyStrength}")
+            .OrderBy(s => s, StringComparer.Ordinal);
+
+        var events = state.EventLog
+            .GroupBy(e => (Name: e.GetType().Name, e.Minute))
+            .OrderBy(g => g.Key.Minute)
+            .ThenBy(g => g.Key.Name, StringComparer.Ordinal)
+            .Select(g => $"{g.Key.Name}@{g.Key.Minute}x{g.Count()}");
+
+        return string.Join("|", units) + "||" + string.Join("|", reports) + "||" + string.Join(",", events);
     }
 
     private static GameState BuildState()
@@ -179,7 +220,8 @@ public class EnemyDoctrineTests
                 Id = "A",
                 Name = "A",
                 Terrain = TerrainType.Open,
-                TravelMinutes = { ["B"] = 30, ["C"] = 45 },
+                Observation = 2,
+                TravelMinutes = { ["B"] = 20, ["C"] = 40 },
                 EdgeTypes = { ["B"] = EdgeType.Road, ["C"] = EdgeType.Road }
             },
             new Zone
@@ -187,81 +229,30 @@ public class EnemyDoctrineTests
                 Id = "B",
                 Name = "B",
                 Terrain = TerrainType.Forest,
-                DefenseBonus = 2,
-                TravelMinutes = { ["A"] = 30, ["C"] = 30 },
-                EdgeTypes = { ["A"] = EdgeType.Road, ["C"] = EdgeType.Crossing },
-                Objects = [new ZoneObject { Id = "BR1", Kind = ZoneObjectKind.Bridge }]
+                DefenseBonus = 1,
+                Observation = 1,
+                TravelMinutes = { ["A"] = 20, ["C"] = 20 },
+                EdgeTypes = { ["A"] = EdgeType.Road, ["C"] = EdgeType.Road }
             },
             new Zone
             {
                 Id = "C",
                 Name = "C",
                 Terrain = TerrainType.Village,
-                DefenseBonus = 1,
-                TravelMinutes = { ["A"] = 45, ["B"] = 30 },
-                EdgeTypes = { ["A"] = EdgeType.Road, ["B"] = EdgeType.Crossing }
+                DefenseBonus = 2,
+                Observation = 3,
+                TravelMinutes = { ["A"] = 40, ["B"] = 20 },
+                EdgeTypes = { ["A"] = EdgeType.Road, ["B"] = EdgeType.Road }
             }
         };
 
         var units = new[]
         {
-            new Unit
-            {
-                Id = "E1",
-                Name = "E1",
-                Type = UnitType.Infantry,
-                Faction = Faction.Red,
-                Strength = 100,
-                InitialStrengthSnapshot = 100,
-                Readiness = 80,
-                Morale = 80,
-                Ammo = 50,
-                LocationZoneId = "A",
-                Traits = new CommanderTraits(1, 1, 1, 1)
-            },
-            new Unit
-            {
-                Id = "E2",
-                Name = "E2",
-                Type = UnitType.Recon,
-                Faction = Faction.Red,
-                Concealed = true,
-                Strength = 40,
-                InitialStrengthSnapshot = 40,
-                Readiness = 80,
-                Morale = 80,
-                Ammo = 40,
-                LocationZoneId = "B",
-                Traits = new CommanderTraits(2, 0, 0, 2)
-            },
-            new Unit
-            {
-                Id = "E3",
-                Name = "E3",
-                Type = UnitType.HQ,
-                Faction = Faction.Red,
-                Strength = 20,
-                InitialStrengthSnapshot = 20,
-                Readiness = 80,
-                Morale = 80,
-                Ammo = 20,
-                LocationZoneId = "A",
-                Traits = new CommanderTraits(0, 2, 1, 2)
-            },
-            new Unit
-            {
-                Id = "BLUE_1",
-                Name = "BLUE_1",
-                Type = UnitType.Infantry,
-                Faction = Faction.Blue,
-                Strength = 120,
-                InitialStrengthSnapshot = 120,
-                Readiness = 90,
-                Morale = 90,
-                Ammo = 60,
-                LocationZoneId = "C",
-                Traits = new CommanderTraits(2, 1, 0, 3)
-            }
+            Unit("E1", UnitType.Infantry, "A", 100),
+            Unit("E2", UnitType.Recon, "A", 40),
+            Unit("E3", UnitType.HQ, "A", 20),
+            Unit("E4", UnitType.Infantry, "C", 60),
+            Unit("B1", UnitType.Infantry, "C", 80, Faction.Blue)
         };
 
         var state = new GameState
@@ -275,20 +266,59 @@ public class EnemyDoctrineTests
         };
         foreach (var unit in state.Units.Values)
             state.Zones[unit.LocationZoneId].PresentUnitIds.Add(unit.Id);
+
+        state.DeliveredReports.Add(Report.Create(
+            eventMinute: 360,
+            deliveryMinute: 360,
+            sourceId: "E2",
+            confidence: 2,
+            kind: ReportKind.Contact,
+            text: "контакт в B",
+            sourceFaction: Faction.Red,
+            observedZoneId: "B",
+            reportedEnemyStrength: 50));
+
         return state;
     }
 
-    private static EnemyDoctrineInput BuildInput(GameState state, FrictionTable? friction = null)
+    private static Unit Unit(string id, UnitType type, string zone, int strength, Faction faction = Faction.Red) => new()
+    {
+        Id = id,
+        Name = id,
+        Type = type,
+        Faction = faction,
+        Strength = strength,
+        InitialStrengthSnapshot = strength,
+        Readiness = 80,
+        Ammo = 50,
+        LocationZoneId = zone,
+        Traits = new CommanderTraits(1, 1, 1, 2)
+    };
+
+    private static EnemyDoctrineInput BuildInput(GameState state, int? minute = null) =>
+        BuildInput(SyntheticScenario(), state, Faction.Red, minute);
+
+    private static EnemyDoctrineInput BuildInput(
+        Scenario scenario,
+        GameState state,
+        Faction faction,
+        int? minute = null)
     {
         var rules = new RulesStub();
+        var observations = state.DeliveredReports
+            .Where(r => r.SourceFaction == faction)
+            .Select(r => EnemyObservation.FromReport(r, faction))
+            .Where(o => o is not null)
+            .Select(o => o!)
+            .ToArray();
+
         return new EnemyDoctrineInput
         {
-            Faction = Faction.Red,
-            Minute = state.Clock.Now,
+            Faction = faction,
+            Minute = minute ?? state.Clock.Now,
             EndMinute = state.EndMinute,
-            Friction = friction ?? new FrictionTable(),
             Units = state.Units.Values
-                .Where(u => u.Faction == Faction.Red)
+                .Where(u => u.Faction == faction)
                 .OrderBy(u => u.Id, StringComparer.Ordinal)
                 .Select(u => EnemyUnitView.From(u, rules))
                 .ToArray(),
@@ -296,93 +326,62 @@ public class EnemyDoctrineTests
                 .OrderBy(z => z.Id, StringComparer.Ordinal)
                 .Select(EnemyZoneView.From)
                 .ToArray(),
-            Observations = [new EnemyObservation("B", Faction.Blue, "BLUE_1", 60, 350, 2, "E2")],
-            Objectives = [new EnemyObjectiveView(ObjectiveType.HoldZone, "C", null, "Blue", 480, 1.0)]
+            Observations = observations,
+            Objectives = scenario.Objectives.Select(EnemyObjectiveView.From).ToArray()
         };
     }
 
+    private static Scenario SyntheticScenario() => new()
+    {
+        Id = "enemy-doctrine-tests",
+        Name = "Enemy Doctrine Tests",
+        StartMinute = 360,
+        EndMinute = 480,
+        Seed = 1,
+        HqZoneId = "A",
+        Zones = [],
+        Units = [],
+        Objectives =
+        [
+            new Objective { Type = ObjectiveType.HoldZone, Zone = "C", Weight = 1.0 }
+        ]
+    };
+
     private static OrderShape Shape(Order order) => new(
+        order.Id,
         order.ToUnitId,
         order.Intent,
         order.TargetZoneId,
-        order.TargetObjectId,
-        order.TargetUnitId,
-        order.TargetEdgeId,
-        order.NotLaterThan,
-        order.ReportBy,
-        order.MovementMode,
-        string.Join(",", order.Constraints),
-        string.Join(",", order.Branches.Select(b => $"{b.Condition}:{b.Then}:{b.Else}")),
-        order.AmbiguityScore);
+        order.ForbiddenZoneId,
+        order.Deadline,
+        order.CreatedMinute,
+        order.IssuedAt);
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "Content", "scenarios", "test_01.json");
+            if (File.Exists(candidate))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("Could not locate repository root containing Content/scenarios/test_01.json");
+    }
 
     private sealed record OrderShape(
+        string Id,
         string ToUnitId,
         OrderIntent Intent,
         string? TargetZoneId,
-        string? TargetObjectId,
-        string? TargetUnitId,
-        string? TargetEdgeId,
+        string? ForbiddenZoneId,
         int? Deadline,
-        int? ReportBy,
-        MovementMode MovementMode,
-        string Constraints,
-        string Branches,
-        double Ambiguity);
+        int? CreatedMinute,
+        int IssuedAt);
 
     private sealed class RulesStub : IGameRules
     {
         public bool IsCombatEffective(Unit unit) => unit.IsCombatEffective;
-    }
-
-    private sealed class ThrowingCompiler : IEnemyOrderCompiler
-    {
-        public bool Called { get; private set; }
-
-        public IReadOnlyList<Order>? TryCompile(EnemyDoctrineInput input)
-        {
-            Called = true;
-            throw new InvalidOperationException("LLM unavailable.");
-        }
-    }
-
-    private sealed class FixedCompiler(IReadOnlyList<Order> orders) : IEnemyOrderCompiler
-    {
-        public IReadOnlyList<Order>? TryCompile(EnemyDoctrineInput input) => orders;
-    }
-
-    private sealed class SeededRandom : IRandomSource
-    {
-        private const long Multiplier = 6364136223846793005L;
-        private const long Increment = 1442695040888963407L;
-        private readonly long _initial;
-
-        public SeededRandom(int seed)
-        {
-            Seed = seed;
-            _initial = unchecked(seed * Multiplier + Increment);
-            State = _initial;
-        }
-
-        public int Seed { get; }
-        public long State { get; private set; }
-
-        public double NextDouble()
-        {
-            Step();
-            return (State & long.MaxValue) / (double)long.MaxValue;
-        }
-
-        public int NextInt(int minInclusive, int maxExclusive)
-        {
-            if (maxExclusive <= minInclusive)
-                throw new ArgumentOutOfRangeException(nameof(maxExclusive));
-            return minInclusive + (int)(NextDouble() * (maxExclusive - minInclusive));
-        }
-
-        public void Restore(long state) => State = state;
-
-        public void Reset() => State = _initial;
-
-        private void Step() => State = unchecked(State * Multiplier + Increment);
     }
 }
