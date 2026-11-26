@@ -1,320 +1,204 @@
 using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
+using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Arbitration;
 
 public sealed class CombatResolver : ICombatResolver
 {
-    private readonly ContactGeometryResolver _contactGeometry;
-    private readonly IGameRules _rules;
+    private const int CombatIntervalMinutes = 30;
+    private const int ContactConfidence = 2;
+    private const double RetreatStrengthRatio = 0.30;
+    private const double LossCoefficient = 0.25;
+    private const int AmmoCostPerCombat = 1;
+    private const int ReadinessCostPerCombat = 10;
 
-    public CombatResolver()
-        : this(new ContactGeometryResolver(), new DefaultGameRules())
-    {
-    }
+    private readonly IReportFactory _reports;
 
-    public CombatResolver(ContactGeometryResolver contactGeometry)
-        : this(contactGeometry, new DefaultGameRules())
+    public CombatResolver(IReportFactory reports)
     {
-    }
-
-    public CombatResolver(ContactGeometryResolver contactGeometry, IGameRules rules)
-    {
-        _contactGeometry = contactGeometry ?? throw new ArgumentNullException(nameof(contactGeometry));
-        _rules = rules ?? throw new ArgumentNullException(nameof(rules));
+        _reports = reports ?? throw new ArgumentNullException(nameof(reports));
     }
 
     public IEnumerable<Report> Resolve(CombatTick e, GameState s, FrictionTable f, Random rng)
     {
+        if (e.Minute % CombatIntervalMinutes != 0) yield break;
         if (!s.Zones.TryGetValue(e.ZoneId, out var zone)) yield break;
 
         var present = zone.PresentUnitIds
             .Where(s.Units.ContainsKey)
             .Select(id => s.Units[id])
-            .Where(u => !u.Captured && u.Strength > 0)
+            .Where(u => u.LocationZoneId == zone.Id && !u.IsOnEdge)
             .ToList();
 
-        var blue = present.Where(u => u.Faction == Faction.Blue).ToList();
-        var red = present.Where(u => u.Faction == Faction.Red).ToList();
-        if (blue.Count == 0 || red.Count == 0) yield break;
+        foreach (var destroyed in present.Where(u => u.Strength <= 0).ToList())
+            RemoveUnit(destroyed, zone, s);
 
-        var attackerSide = DetermineAttackerSide(blue, red);
-        var attackers = attackerSide == Faction.Blue ? blue : red;
-        var defenders = attackerSide == Faction.Blue ? red : blue;
+        var combatants = present
+            .Where(u => u.Strength > 0 && !u.Captured)
+            .ToList();
 
-        var geometryByDefender = defenders.ToDictionary(
-            d => d.Id,
-            d => _contactGeometry.Resolve(SelectPrimaryAttacker(attackers), d, zone, s.Zones));
-        var geometryByAttacker = attackers.ToDictionary(
-            a => a.Id,
-            _ => geometryByDefender.Count == 1
-                ? geometryByDefender.Values.First()
-                : geometryByDefender.Values.OrderByDescending(g => g.CollisionMultiplier).First());
+        var player = combatants.Where(u => u.Faction == Faction.Blue).ToList();
+        var enemy = combatants.Where(u => u.Faction == Faction.Red).ToList();
+        if (player.Count == 0 || enemy.Count == 0) yield break;
 
-        ApplyContactMoralePenalties(defenders, geometryByDefender);
+        var contacts = BuildContactReports(player, enemy, zone, e.Minute, s).ToList();
 
-        double attackersPower = attackers.Sum(u => ComputePower(u, zone, geometryByAttacker[u.Id], true, f));
-        double defendersPower = defenders.Sum(u => ComputePower(u, zone, geometryByDefender[u.Id], false, f));
-        double total = attackersPower + defendersPower;
-        if (total <= 0) yield break;
+        double playerPower = player.Sum(u => ComputePower(u, zone, f));
+        double enemyPower = enemy.Sum(u => ComputePower(u, zone, f));
+        double totalPower = playerPower + enemyPower;
 
-        int attackerLossTotal = ComputeLossTotal(attackers.Sum(u => u.Strength), defendersPower, total, attackers.Count, f.Combat.LethalitySelf);
-        int defenderLossTotal = ComputeLossTotal(defenders.Sum(u => u.Strength), attackersPower, total, defenders.Count, f.Combat.LethalityEnemy);
+        if (totalPower > 0)
+        {
+            ApplySideLosses(player, enemyPower, totalPower, e.Minute);
+            ApplySideLosses(enemy, playerPower, totalPower, e.Minute);
 
-        ApplyCombatEffects(attackers, attackerLossTotal, f, e.Minute, e.ZoneId, s);
-        ApplyCombatEffects(defenders, defenderLossTotal, f, e.Minute, e.ZoneId, s);
+            foreach (var destroyed in combatants.Where(u => u.Strength <= 0).ToList())
+                RemoveUnit(destroyed, zone, s);
 
-        EvaluateOutcomes(attackers, defenders, zone, s, f);
+            foreach (var survivor in combatants.Where(u => u.Strength > 0 && IsBelowRetreatThreshold(u)).ToList())
+            {
+                Retreat(survivor, zone, s);
+                if (survivor.Strength <= 0)
+                    RemoveUnit(survivor, zone, s);
+            }
+        }
 
-        foreach (var report in BuildReports(blue, red, zone, attackerSide == Faction.Blue ? attackerLossTotal : defenderLossTotal, geometryByDefender.Values, e.Minute, f))
+        foreach (var report in contacts)
             yield return report;
     }
 
-    private static Unit SelectPrimaryAttacker(IReadOnlyList<Unit> attackers) => attackers[0];
-
-    private static Faction DetermineAttackerSide(IReadOnlyList<Unit> blue, IReadOnlyList<Unit> red)
+    private static double ComputePower(Unit unit, Zone zone, FrictionTable f)
     {
-        bool blueAttacking = blue.Any(u => u.MoveEdgeId != null && u.Posture != Posture.Defend);
-        bool redAttacking = red.Any(u => u.MoveEdgeId != null && u.Posture != Posture.Defend);
-
-        if (blueAttacking == redAttacking)
-            return blue[0].Traits.Initiative >= red[0].Traits.Initiative ? Faction.Blue : Faction.Red;
-        return blueAttacking ? Faction.Blue : Faction.Red;
-    }
-
-    private static double ComputePower(Unit unit, Zone zone, ContactGeometry geometry, bool isAttacker, FrictionTable f)
-    {
-        if (unit.Strength <= 0) return 0;
-
-        double position = unit.Posture switch
+        double posture = unit.Posture switch
         {
             Posture.March => f.Combat.Position.March,
+            Posture.Attack => f.Combat.Position.Attack,
             Posture.Defend => f.Combat.Position.Defense,
             _ => f.Combat.Position.Attack
         };
 
-        double terrain = isAttacker ? 1.0 : 1.0 + f.Combat.TerrainDefenseFactor * zone.DefenseBonus;
-        double collision = isAttacker ? geometry.CollisionMultiplier : 1.0;
+        double terrain = unit.Posture == Posture.Defend
+            ? 1.0 + f.Combat.TerrainDefenseFactor * zone.DefenseBonus
+            : 1.0;
 
-        if (unit.PoorControl)
-        {
-            position *= f.Combat.PoorControl.PositionMultiplier;
-            if (isAttacker)
-                collision *= f.Combat.PoorControl.CollisionMultiplier;
-        }
+        double ammo = unit.Ammo > 0 ? 1.0 : 0.5;
 
-        double ammoMultiplier = unit.Ammo <= 0 ? 0.5 : 1.0;
-
-        return unit.Strength
-            * (unit.Readiness / 100.0)
-            * (unit.Morale / 100.0)
-            * position
-            * terrain
-            * collision
-            * ammoMultiplier;
+        return unit.Strength * (unit.Readiness / 100.0) * posture * terrain * ammo;
     }
 
-    private static void ApplyContactMoralePenalties(IReadOnlyList<Unit> defenders, IReadOnlyDictionary<string, ContactGeometry> geometryByDefender)
-    {
-        foreach (var defender in defenders)
-        {
-            if (!geometryByDefender.TryGetValue(defender.Id, out var geometry)) continue;
-            if (geometry.MoralePenalty > 0)
-                defender.Morale = Math.Max(0, defender.Morale - geometry.MoralePenalty);
-        }
-    }
-
-    private static int ComputeLossTotal(int selfStrength, double opposingPower, double totalPower, int unitCount, double lethality)
-    {
-        if (unitCount <= 0 || selfStrength <= 0 || totalPower <= 0) return 0;
-        double raw = lethality * (opposingPower / totalPower) * selfStrength;
-        return Math.Max(0, (int)Math.Round(raw, MidpointRounding.AwayFromZero));
-    }
-
-    private void ApplyCombatEffects(
-        IReadOnlyList<Unit> units,
-        int totalLoss,
-        FrictionTable f,
-        int minute,
-        string zoneId,
-        GameState state)
-    {
-        if (units.Count == 0) return;
-
-        var losses = Distribute(totalLoss, units.Count);
-        for (int i = 0; i < units.Count; i++)
-        {
-            var unit = units[i];
-            int unitLoss = losses[i];
-            if (unit.PoorControl)
-                unitLoss = (int)Math.Round(unitLoss * f.Combat.PoorControl.LossMultiplier, MidpointRounding.AwayFromZero);
-
-            int deferred = unitLoss / 2;
-            int immediate = unitLoss - deferred;
-
-            unit.Strength = Math.Max(0, unit.Strength - immediate);
-
-            int moraleDelta = (int)Math.Round((unitLoss / 10.0) * f.Combat.MoraleLossPerTenPercentStrength, MidpointRounding.AwayFromZero);
-            if (unit.PoorControl)
-                moraleDelta = (int)Math.Round(moraleDelta / Math.Max(0.01, f.Combat.PoorControl.MoraleStabilityMultiplier), MidpointRounding.AwayFromZero);
-            unit.Morale = Math.Max(0, unit.Morale - moraleDelta);
-
-            unit.Fatigue = Math.Min(100, unit.Fatigue + 5);
-            unit.Readiness = Math.Max(0, unit.Readiness - 5);
-            if (unit.Ammo > 0)
-                unit.Ammo = Math.Max(0, unit.Ammo - (int)Math.Ceiling(f.Combat.AmmoConsumptionPerTick));
-
-            if (deferred > 0)
-            {
-                state.PendingCasualties.Add(new PendingCasualty(minute + 30, unit.Id, deferred)
-                {
-                    ZoneId = zoneId,
-                    CombatTickMinute = minute
-                });
-                state.Clock.Schedule(new Domain.PendingCasualties(minute + 30, unit.Id, deferred), minute + 30, EventPhase.Combat);
-            }
-
-            unit.PoorControl = unit.PoorControl || ShouldEnterPoorControl(unit);
-        }
-    }
-
-    private static bool ShouldEnterPoorControl(Unit unit)
-    {
-        return unit.CommanderLost || unit.EffectiveOrder is { PoorControlInducing: true };
-    }
-
-    private void EvaluateOutcomes(
-        IReadOnlyList<Unit> attackers,
-        IReadOnlyList<Unit> defenders,
-        Zone zone,
-        GameState state,
-        FrictionTable f)
-    {
-        bool enemyCapablePresent = defenders.Any(IsCapable) || attackers.Any(IsCapable);
-        EvaluateSide(attackers, defenders, enemyCapablePresent, zone, state, f);
-        EvaluateSide(defenders, attackers, enemyCapablePresent, zone, state, f);
-    }
-
-    private void EvaluateSide(
+    private static void ApplySideLosses(
         IReadOnlyList<Unit> side,
-        IReadOnlyList<Unit> opposing,
-        bool enemyCapablePresent,
-        Zone zone,
-        GameState state,
-        FrictionTable f)
+        double opposingPower,
+        double totalPower,
+        int minute)
     {
         foreach (var unit in side)
         {
-            bool canWithdraw = CanWithdraw(unit, zone, state.Zones);
-            bool combatEffective = _rules.IsCombatEffective(unit);
-            bool panic = unit.Morale < f.Combat.CombatEffective.PanicMorale;
+            double rawLoss = LossCoefficient * (opposingPower / totalPower) * unit.Strength;
+            int loss = (int)Math.Round(rawLoss, MidpointRounding.AwayFromZero);
 
-            if (panic && canWithdraw)
-            {
-                ApplyAutoWithdraw(unit, zone, state.Zones);
-                continue;
-            }
-
-            if (!panic && unit.Morale >= f.Combat.CombatEffective.PanicMorale && HasHeavyLoss(unit) && combatEffective && unit.Traits.Initiative >= 2)
-            {
-                if (canWithdraw)
-                {
-                    ApplyAutoWithdraw(unit, zone, state.Zones);
-                    continue;
-                }
-            }
-
-            if (!canWithdraw && !combatEffective && opposing.Any(IsCapable) && enemyCapablePresent)
-            {
-                unit.Captured = true;
-                unit.Posture = Posture.Reserve;
-            }
+            unit.Strength = Math.Max(0, unit.Strength - loss);
+            unit.Ammo = Math.Max(0, unit.Ammo - AmmoCostPerCombat);
+            unit.Readiness = Math.Max(0, unit.Readiness - ReadinessCostPerCombat);
+            unit.LastFoughtMinute = minute;
         }
     }
 
-    private static bool HasHeavyLoss(Unit unit)
+    private static bool IsBelowRetreatThreshold(Unit unit)
     {
-        int snapshot = Math.Max(1, unit.StrengthSnapshot);
-        return unit.Strength < snapshot * (2.0 / 3.0);
+        int initial = unit.InitialStrengthSnapshot;
+        return initial > 0 && unit.Strength < RetreatStrengthRatio * initial;
     }
 
-    private static bool IsCapable(Unit unit) => !unit.Captured && unit.Strength > 0;
-
-    private static bool CanWithdraw(Unit unit, Zone zone, IReadOnlyDictionary<string, Zone> zones)
+    private static void Retreat(Unit unit, Zone zone, GameState state)
     {
-        if (unit.Captured) return false;
-        foreach (var neighborId in zone.TravelMinutes.Keys)
+        var destination = FindRetreatZone(unit, zone, state);
+        if (destination is null)
         {
-            if (!zones.TryGetValue(neighborId, out _)) continue;
-            return true;
+            unit.Strength = 0;
+            return;
         }
-        return false;
+
+        zone.PresentUnitIds.Remove(unit.Id);
+        if (state.Zones.TryGetValue(destination, out var target) && !target.PresentUnitIds.Contains(unit.Id))
+            target.PresentUnitIds.Add(unit.Id);
+
+        unit.LocationZoneId = destination;
+        unit.IsOnEdge = false;
+        unit.EdgeFromZoneId = null;
+        unit.EdgeToZoneId = null;
+        unit.RemainingMinutes = 0;
+        unit.MoveEdgeId = null;
+        unit.AttentionEdgeId = null;
+        unit.EffectiveOrder = null;
+        unit.Posture = Posture.Defend;
     }
 
-    private static void ApplyAutoWithdraw(Unit unit, Zone zone, IReadOnlyDictionary<string, Zone> zones)
+    private static string? FindRetreatZone(Unit unit, Zone zone, GameState state)
     {
-        var target = zone.TravelMinutes.Keys.FirstOrDefault(id => zones.ContainsKey(id));
-        if (target is null) return;
-        unit.MoveEdgeId = target;
-        unit.AttentionEdgeId = target;
-        unit.Posture = Posture.Withdraw;
-        unit.LocationZoneId = target;
-        if (zones.TryGetValue(target, out var z) && !z.PresentUnitIds.Contains(unit.Id))
-            z.PresentUnitIds.Add(unit.Id);
-        if (zone.PresentUnitIds.Contains(unit.Id))
-            zone.PresentUnitIds.Remove(unit.Id);
+        string? best = null;
+        int bestTravelTime = int.MaxValue;
+
+        foreach (var (neighborId, travelTime) in zone.TravelMinutes)
+        {
+            if (!state.Zones.TryGetValue(neighborId, out var neighbor)) continue;
+            if (HasEnemy(unit, neighbor, state)) continue;
+
+            if (travelTime < bestTravelTime ||
+                (travelTime == bestTravelTime && string.CompareOrdinal(neighborId, best) < 0))
+            {
+                best = neighborId;
+                bestTravelTime = travelTime;
+            }
+        }
+
+        return best;
     }
 
-    private static int[] Distribute(int total, int count)
+    private static bool HasEnemy(Unit unit, Zone zone, GameState state) =>
+        zone.PresentUnitIds.Any(id =>
+            id != unit.Id &&
+            state.Units.TryGetValue(id, out var other) &&
+            other.Strength > 0 &&
+            !other.Captured &&
+            unit.IsEnemyOf(other.Faction));
+
+    private static void RemoveUnit(Unit unit, Zone zone, GameState state)
     {
-        var result = new int[count];
-        if (count <= 0 || total <= 0) return result;
-        int per = total / count;
-        int rem = total % count;
-        for (int i = 0; i < count; i++)
-            result[i] = per + (i < rem ? 1 : 0);
-        return result;
+        zone.PresentUnitIds.Remove(unit.Id);
+        state.Units.Remove(unit.Id);
     }
 
-    private IEnumerable<Report> BuildReports(
-        IReadOnlyList<Unit> blue,
-        IReadOnlyList<Unit> red,
+    private IEnumerable<Report> BuildContactReports(
+        IReadOnlyList<Unit> player,
+        IReadOnlyList<Unit> enemy,
         Zone zone,
-        int blueLossTotal,
-        IEnumerable<ContactGeometry> geometries,
         int minute,
-        FrictionTable f)
+        GameState state)
     {
-        var geometry = geometries.OrderByDescending(g => g.CollisionMultiplier).FirstOrDefault();
-        string geometryText = geometry is null ? "front" : geometry.Classification.ToString().ToLowerInvariant();
-
-        foreach (var unit in blue)
-        {
-            int share = blue.Count == 0 ? 0 : blueLossTotal / blue.Count;
-            yield return new Report
-            {
-                Minute = minute,
-                ArrivesAt = minute + f.ReportBaseDelayMinutes,
-                FromUnitId = unit.Id,
-                Kind = ReportKind.CombatResult,
-                Confidence = 2,
-                Text = $"{unit.Name}: бой в {zone.Id} ({geometryText}), потери ~{share}."
-            };
-        }
-
-        _ = red;
+        foreach (var unit in player)
+            yield return BuildContactReport(unit, enemy, zone, minute, state);
     }
 
-    private sealed class DefaultGameRules : IGameRules
+    private Report BuildContactReport(
+        Unit unit,
+        IReadOnlyList<Unit> opponents,
+        Zone zone,
+        int minute,
+        GameState state)
     {
-        public bool IsCombatEffective(Unit unit)
-        {
-            var snapshot = unit.InitialStrengthSnapshot > 0 ? unit.InitialStrengthSnapshot : unit.Strength;
-            return unit.Strength >= 0.4 * snapshot &&
-                   unit.Morale >= 30 &&
-                   unit.Readiness >= 20 &&
-                   unit.Ammo > 0;
-        }
+        int delivery = minute + ReportDeliveryResolver.ResolveLegBackMinutes(state, unit);
+        return _reports.CreateWithHonesty(
+            minute,
+            delivery,
+            unit,
+            ContactConfidence,
+            ReportKind.Contact,
+            text: "",
+            honesty: unit.Traits.ReportHonesty,
+            observedZoneId: zone.Id,
+            observedEnemies: opponents);
     }
 }
