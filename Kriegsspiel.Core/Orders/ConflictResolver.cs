@@ -34,8 +34,7 @@ public static class ConflictResolver
 
         var startZone = CurrentZone(unit);
         var blocked = string.Equals(target, forbidden, StringComparison.Ordinal) ||
-                      !PathPlanner.TryPlan(state, startZone, target, order.Deadline, forbidden, out var plan) ||
-                      plan.IsEmpty;
+                      !PathPlanner.TryPlan(state, startZone, target, order.Deadline, forbidden, out _);
         if (!blocked)
             return new ConflictResolution(ConflictOutcome.None, null, false, null);
 

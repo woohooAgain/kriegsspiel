@@ -16,7 +16,7 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
 {
     private const string ExecutedOutcome = "Executed";
     private const string DistortedOutcome = "Distorted";
-    private const string FailedOutcome = "Failed/Rejected";
+    private const string FailedOutcome = "FailedRejected";
 
     private const double BaseProbability = 0.03;
     private const double MinProbability = 0.03;

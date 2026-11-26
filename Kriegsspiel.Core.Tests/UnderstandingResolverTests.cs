@@ -26,7 +26,55 @@ public class UnderstandingResolverTests
 
         var effective = state.EffectiveOrders[order.Id];
         Assert.Equal(0.85, effective.AmbiguityScore, 6);
+        Assert.Equal(AmbiguityScorer.Score(order), effective.AmbiguityScore, 6);
         Assert.Equal(OrderIntent.Move, effective.Intent);
+        Assert.Equal("Executed", order.Outcome);
+    }
+
+    [Fact]
+    public void Ambiguity_IsSnapshotOnEffectiveOrder_SourceOrderNotMutated()
+    {
+        var (state, order, _) = Scenario(
+            new CommanderTraits(0, 0, 0, 3), target: null, deadline: 450, ambiguityScore: 0.42);
+
+        _ = Resolve(state, order, new CountingRandom(0.0));
+
+        var effective = state.EffectiveOrders[order.Id];
+        Assert.Equal(0.70, effective.AmbiguityScore, 6);
+        Assert.Equal(AmbiguityScorer.Score(order), effective.AmbiguityScore, 6);
+        Assert.Equal(0.42, order.AmbiguityScore, 6);
+    }
+
+    [Fact]
+    public void Resolve_LeavesSourceOrderStructureIntact_OnlyOutcomeChanges()
+    {
+        var (state, order, _) = Scenario(new CommanderTraits(0, 0, 0, 2), target: "B", deadline: null);
+        var intent = order.Intent;
+        var target = order.TargetZoneId;
+        var deadline = order.Deadline;
+        var forbidden = order.ForbiddenZoneId;
+
+        _ = Resolve(state, order, new CountingRandom(0.0));
+
+        Assert.Equal(intent, order.Intent);
+        Assert.Equal(target, order.TargetZoneId);
+        Assert.Equal(deadline, order.Deadline);
+        Assert.Equal(forbidden, order.ForbiddenZoneId);
+        Assert.Equal("Distorted", order.Outcome);
+    }
+
+    [Fact]
+    public void ForbiddenConflict_StartEqualsTarget_IsNotConflict()
+    {
+        var (state, order, unit) = Scenario(
+            new CommanderTraits(0, 0, 2, 3), intent: OrderIntent.Hold,
+            target: "B", deadline: 450, forbidden: "C", startZone: "B");
+
+        var reports = Resolve(state, order, new CountingRandom(0.99));
+
+        Assert.DoesNotContain(reports, report => report.Kind == ReportKind.Impossible);
+        Assert.NotNull(unit.EffectiveOrder);
+        Assert.Equal("B", state.EffectiveOrders[order.Id].TargetZoneId);
         Assert.Equal("Executed", order.Outcome);
     }
 
@@ -41,7 +89,7 @@ public class UnderstandingResolverTests
         Assert.Single(reports, report => report.Kind == ReportKind.Impossible);
         Assert.Null(unit.EffectiveOrder);
         Assert.Equal(Posture.Defend, unit.Posture);
-        Assert.Equal("Failed/Rejected", order.Outcome);
+        Assert.Equal("FailedRejected", order.Outcome);
         Assert.DoesNotContain(order.Id, state.EffectiveOrders.Keys);
         Assert.All(reports, report => Assert.Equal(100, report.ReportedOwnStrength));
         Assert.All(reports, report => Assert.Equal(0, report.ReportedEnemyStrength));
@@ -72,7 +120,7 @@ public class UnderstandingResolverTests
         Assert.Single(reports, report => report.Kind == ReportKind.Request);
         Assert.Null(unit.EffectiveOrder);
         Assert.Equal(Posture.Defend, unit.Posture);
-        Assert.Equal("Failed/Rejected", order.Outcome);
+        Assert.Equal("FailedRejected", order.Outcome);
         Assert.All(reports, report => Assert.Equal(100, report.ReportedOwnStrength));
         Assert.All(reports, report => Assert.Equal(0, report.ReportedEnemyStrength));
     }
@@ -144,7 +192,7 @@ public class UnderstandingResolverTests
         Assert.Single(reports, report => report.Kind == ReportKind.Impossible);
         Assert.Null(unit.EffectiveOrder);
         Assert.Equal(Posture.Defend, unit.Posture);
-        Assert.Equal("Failed/Rejected", order.Outcome);
+        Assert.Equal("FailedRejected", order.Outcome);
     }
 
     [Fact]
@@ -212,14 +260,16 @@ public class UnderstandingResolverTests
         int? deadline = 450,
         string? forbidden = null,
         bool onEdge = false,
-        Unit? enemy = null)
+        Unit? enemy = null,
+        string startZone = "A",
+        double ambiguityScore = 0)
     {
         var unit = new Unit
         {
             Id = "U1",
             Name = "U1",
             Traits = traits,
-            LocationZoneId = "A",
+            LocationZoneId = startZone,
             Faction = Faction.Blue,
             Strength = 100,
             InitialStrengthSnapshot = 100,
@@ -241,7 +291,7 @@ public class UnderstandingResolverTests
             Units = new Dictionary<string, Unit> { [unit.Id] = unit },
             Knowledge = new PlayerKnowledge()
         };
-        state.Zones["A"].PresentUnitIds.Add(unit.Id);
+        state.Zones[startZone].PresentUnitIds.Add(unit.Id);
         if (enemy is not null)
         {
             state.Units[enemy.Id] = enemy;
@@ -264,7 +314,8 @@ public class UnderstandingResolverTests
             NotLaterThan = deadline,
             ForbiddenZoneId = forbidden,
             IssuedAt = 360,
-            DeliveredMinute = 380
+            DeliveredMinute = 380,
+            AmbiguityScore = ambiguityScore
         };
         state.Orders.Add(order);
         return (state, order, unit);

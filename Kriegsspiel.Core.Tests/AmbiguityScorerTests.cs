@@ -82,6 +82,17 @@ public class AmbiguityScorerTests
         Assert.Equal(0.0, AmbiguityScorer.Score(order, new OrderScoringContext(ReserveZoneId: "R")), 6);
     }
 
+    [Fact]
+    public void Score_IsPublicContract_MatchingBreakdownTotal()
+    {
+        var order = Order(OrderIntent.Move, target: null, deadline: null);
+
+        var score = AmbiguityScorer.Score(order);
+
+        Assert.Equal(0.85, score, 6);
+        Assert.Equal(AmbiguityScorer.Breakdown(order).Total, score, 6);
+    }
+
     private static Order Order(OrderIntent intent, string? target, int? deadline) => new()
     {
         ToUnitId = "U1",
