@@ -301,7 +301,7 @@ public sealed class ExecutionResolver : IExecutionResolver
         string reason)
     {
         StateFor(s).Routes.Remove(unit.Id);
-        order.Outcome = "Failed/Rejected";
+        order.Outcome = "FailedRejected";
         unit.EffectiveOrder = null;
         unit.EffectiveOrderId = null;
         unit.CurrentOrderId = null;

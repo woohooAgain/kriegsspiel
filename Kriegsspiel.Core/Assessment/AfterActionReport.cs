@@ -1,6 +1,7 @@
 using Kriegsspiel.Core.Arbitration;
 using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Domain;
+using Kriegsspiel.Core.Orders;
 
 namespace Kriegsspiel.Core.Assessment;
 
@@ -9,6 +10,8 @@ public sealed class AfterActionReport
     public required ScenarioObjectiveEvaluation Objectives { get; init; }
     public required MetricSnapshot Metrics { get; init; }
     public required int EndMinute { get; init; }
+    public required IReadOnlyList<Order> Orders { get; init; }
+    public required IReadOnlyDictionary<string, EffectiveOrder> EffectiveOrders { get; init; }
 
     public double Score => Objectives.Score;
     public bool IsVictory => Objectives.IsVictory;
@@ -31,7 +34,9 @@ public sealed class AfterActionReport
             Metrics = metrics,
             EndMinute = scenario.EndMinute > 0
                 ? scenario.EndMinute
-                : state.EndMinute ?? state.Clock.Now
+                : state.EndMinute ?? state.Clock.Now,
+            Orders = state.Orders.ToList(),
+            EffectiveOrders = new Dictionary<string, EffectiveOrder>(state.EffectiveOrders, StringComparer.Ordinal)
         };
     }
 }
