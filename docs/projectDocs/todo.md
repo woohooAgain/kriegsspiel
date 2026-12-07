@@ -104,7 +104,7 @@
 |---|---|---|---|---|
 | Wave 5 — фундамент v0.4 | `T-50`–`T-54`, `T-54a` | нет; `T-51`–`T-53` после `T-50`; `T-54` после `T-53`; `T-54a` после `T-53`/`T-54` | G1=`T-50`; G2=`T-51`,`T-52`,`T-53`; G3=`T-54`; G4=`T-54a` | См. «Wave 5 — сценарий». Build + полный test + фильтры домена/часов/PRNG/контента/движения/донесений; unit-aware §6-strength на resolver-пути; нет новых проектов/типов. |
 | Wave 6 — механики ядра | `T-55`–`T-60`, `T-56a` | Wave 5 (включая `T-54a`); `T-55`–`T-58` после `T-54a`; `T-56a` после `T-55`/`T-56`, до `T-59`; `T-59` после `T-56` (A/`AmbiguityScorer.Score`) и `T-56a` (единый токен `FailedRejected`); `T-60` после `T-56`/`T-59` | G1=`T-55`,`T-56`,`T-57`,`T-58`; G1b=`T-56a`; G2=`T-59`; G3=`T-60` | См. «Wave 6 — сценарий». Build + полный test + фильтры transmission/understanding/execution/combat/recon/objective/doctrine; проверки формул §4–§7, unit-aware §6-strength и единого статус-токена `FailedRejected`. |
-| Wave 7 — интеграция, консоль, persistence, удаление LLM | `T-61`–`T-64` | Wave 6; `T-63` после `T-61`; `T-62` после `T-61`/`T-63`; `T-64` после `T-62` | G1=`T-61`; G2=`T-63`; G3=`T-62`; G4=`T-64` | См. «Wave 7 — сценарий». Build + полный test + TTY `test_01`/`crossing_01` + save/load + отсутствие LLM/новых типов. |
+| Wave 7 — интеграция, консоль, persistence, удаление LLM | `T-61`–`T-64` | Wave 6; `T-63` после `T-61`; `T-62` после `T-61`/`T-63`; `T-64` после `T-62` | G1=`T-61`; G2=`T-63`; G3=`T-62`; G4=`T-64` | См. «Wave 7 — сценарий». Build + полный test + TTY `test_01`/`crossing_01` из keystroke-fixture + console save/load + отсутствие LLM (`appsettings.json`/repo-wide) и новых типов + PI-024-критерий. |
 | Wave 8 — удаление scaffolding и документация | `T-65`, `T-66` | Wave 7; `T-66` после `T-65` | G1=`T-65`; G2=`T-66` (роль `docs-maintainer`) | См. «Wave 8 — сценарий». Build/test зелёные; extended-члены/типы удалены; docs соответствуют v0.4; `AGENTS.md`/`rules.md` не изменены. |
 
 ## Сценарии проверок волн (для verifier)
@@ -147,16 +147,20 @@
 ### Wave 7 — сценарий проверок волны
 
 - **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`; `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ArbiterIntegrationTests|FullyQualifiedName~PersistenceTests"`.
+- **Compile/integration seam (cross-task ownership):** `T-61` меняет публичный конструктор `Arbiter` (владелец `Kriegsspiel.Core/Arbitration/Arbiter.cs`), а его потребитель — `ServiceRegistration.cs` (`T-62`). При merge-порядке `T-61`→`T-63`→`T-62` `T-61` обязан сохранить компилируемую форму конструктора (перегрузка/опциональные параметры), чтобы решение собиралось после merge `T-61` до переделки DI; `T-62` приводит `ServiceRegistration` к актуальному ctor. Проверка: `dotnet build` зелёный после merge `T-61` и после `T-62`; `new Arbiter(...)` в `ServiceRegistration.cs` соответствует сигнатуре. Дополняет общий compile seam «Сборка на швах ownership» (там покрыты только тестовые файлы) на production-путь Producer(`T-61`)→Consumer(`T-62`).
 - **Проверки переделанных/интегрированных механик (дублировать из задач):**
   - `T-61` (арбитр/тик): `ArbiterIntegrationTests`. Утверждения: порядок шагов §2 (отправка → доставка/интерпретация → движение/обнаружение/deadline → бой+отдых каждые 30 → доставка донесений/возврат курьеров/SilenceDetected); лексикографический порядок id; CommandPhase каждые 30; in-transit донесение не теряется на границе; `TurnResult` содержит только доставленное к target; одинаковый seed → одинаковый EventLog; отдых +5 readiness тем, кто не двигался и не воевал 30 минут.
-  - `T-62` (UI/DI): build + TTY-сценарий. Утверждения: меню ОБСТАНОВКА/КАРТА/ПРИКАЗ/ЗАПРОС/ЖУРНАЛ/ВРЕМЯ/СОХРАНИТЬ/ЗАГРУЗИТЬ/ВЫЙТИ; доступны только move/hold/recon, targetZone, deadline, forbiddenZone; предпросмотр A/P; карта/журнал/обстановка используют только доставленные донесения/лог и топологию; различают `QuerySilence`/`ReportLost`; LLM не вызывается.
+  - `T-62` (UI/DI): build + TTY-сценарий из закоммиченного keystroke-fixture (см. «TTY/детерминизм»). Утверждения: меню ОБСТАНОВКА/КАРТА/ПРИКАЗ/ЗАПРОС/ЖУРНАЛ/ВРЕМЯ/СОХРАНИТЬ/ЗАГРУЗИТЬ/ВЫЙТИ; доступны только move/hold/recon, targetZone, deadline, forbiddenZone; предпросмотр A/P; карта/журнал/обстановка используют только доставленные донесения/лог и топологию; различают `QuerySilence`/`ReportLost`; LLM не вызывается; `grep -nE '"UseLlm"|"Llm"' Kriegsspiel.Console/appsettings.json` пуст (LLM-ключи удалены в `T-62`).
   - `T-63` (persistence): `PersistenceTests`. Утверждения: round-trip сохраняет минуту/очередь часов, RNG state/seed, зоны/рёбра/edge-локации, приказы/effective/pending/outcome, курьеров/ETA, in-transit/delivered отчёты, knowledge/report log, EventLog; после load продолжение детерминировано.
-  - `T-64` (удаление LLM): build/test. Утверждения: `Kriegsspiel.AI` удалён из решения и ссылок Console; LLM-классы/промпты/тесты удалены; `grep -R "Kriegsspiel.AI\|UseLlm\|Llm"` не находит живых ссылок (кроме истории git); `DeterministicRandomSource` остаётся.
-- **TTY/детерминизм:** два прогона `test_01` с одинаковым seed дают одинаковый набор событий/донесений (сравнить хэш/refs); вход подавать через `script`/файл, не интерактивно.
-- **Smoke-команды:**
-  - `script -qec "dotnet run --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01" /tmp/opencode/mvp-smoke-test_01.log`
-  - `script -qec "dotnet run --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/mvp-smoke-crossing_01.log`
-- **Критерий:** общие команды, `T-61`–`T-64`, TTY-прогоны, save/load подтверждены; LLM/dual-engine отсутствуют; новых проектов/типов нет.
+  - `T-64` (удаление LLM): build/test. Утверждения: `Kriegsspiel.AI` удалён из решения и ссылок Console; LLM-классы/промпты/тесты удалены; `grep -R "Kriegsspiel.AI\|UseLlm\|Llm" -n --include='*.cs' --include='*.csproj' --include='*.slnx' --include='*.json' .` не находит живых ссылок (кроме истории git и docs); `DeterministicRandomSource` остаётся; `appsettings.json` проверяется read-only (удаление ключей — ownership `T-62`).
+- **TTY/детерминизм (scripted input):** интерактивный `SelectionPrompt` (`Kriegsspiel.Console/Startup/GameLoop.cs`) требует TTY, поэтому вход подаётся из закоммиченных keystroke-fixture через псевдотерминал `script` (redirect в stdin самого `script`, не в дочерний `dotnet run`).
+  - Fixtures (владелец `T-62`): `Kriegsspiel.Console/Fixtures/test_01.stdin`, `Kriegsspiel.Console/Fixtures/crossing_01.stdin` — байтовые последовательности (стрелка вниз `\x1b[B`, Enter `\r`). `test_01` покрывает `ОБСТАНОВКА` → `КАРТА` → `ПРИКАЗ` (значения по умолчанию) → `ВРЕМЯ` ×2 → `СОХРАНИТЬ` → `ЗАГРУЗИТЬ` → `ВЫЙТИ`; `crossing_01` — `ОБСТАНОВКА` → `ЖУРНАЛ` → `ВЫЙТИ`. Fixture перегенерируется `T-62` после переделки `GameLoop`/`OrderBuilder`; точная последовательность и способ получения фиксируются в handoff.
+- **Smoke-команды (псевдотерминал + fixture в stdin `script`):**
+  - `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01" /tmp/opencode/mvp-smoke-test_01.log < Kriegsspiel.Console/Fixtures/test_01.stdin`
+  - `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/mvp-smoke-crossing_01.log < Kriegsspiel.Console/Fixtures/crossing_01.stdin`
+  - Утверждения: оба прогона доходят до `Сценарий завершён.` и завершаются кодом 0 (без зависания на `SelectionPrompt`); лог содержит все пункты меню и вывод выбранных действий; `СОХРАНИТЬ`→`ЗАГРУЗИТЬ` проходит TTY-путь `SaveCommand`/`LoadCommand` (сообщение `Сохранение загружено.`).
+  - Детерминизм: два прогона `test_01` с одинаковым seed; сравнить содержимое сохранённых `saves/*.json` (нормализовать имя файла) — совпадение.
+- **Критерий (PI-024):** общие команды, `T-61`–`T-64`, TTY-прогоны из keystroke-fixture, console save/load подтверждены; LLM/dual-engine отсутствуют (`appsettings.json` без `UseLlm`/`Llm`; repo-wide grep включая `*.json`); compile seam `Arbiter`(`T-61`)↔`ServiceRegistration`(`T-62`) подтверждён; новых проектов/типов нет (pathspec). Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия.
 
 ### Wave 8 — сценарий проверок волны (cleanup/docs)
 
@@ -567,6 +571,7 @@
   4. Интегрировать существующие резолверы через контракты; не менять LLM (проект удаляется в `T-64`); не добавлять новых event-типов (использовать существующие `GameEvent`).
   5. Вызывать `ReconResolver` после движения/прибытия; бой — `CombatResolver`; победа в `EndMinute` — `ObjectiveEvaluator`.
   6. Переписать `ArbiterIntegrationTests` под v0.4-таймлайн, in-transit, Contact/CombatTick, Silence, OrderLost не как доставка, одинаковый seed → одинаковый лог.
+  7. Сохранить компилируемую форму публичного конструктора `Arbiter` (перегрузка/опциональные параметры), чтобы `ServiceRegistration.cs` (`T-62`) собирался до своей переделки; `T-62` приводит DI к актуальному ctor (compile seam).
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ArbiterIntegrationTests"`
@@ -576,6 +581,7 @@
   - [ ] Лексикографический порядок и seed-детерминизм подтверждены.
   - [ ] In-transit/граница target корректны.
   - [ ] OrderLost/Silence семантически корректны.
+  - [ ] Сборка зелёная после merge `T-61` (совместимый ctor `Arbiter` для `ServiceRegistration` до `T-62`).
   - [ ] Тесты зелёные.
 
 ### T-62 — Консоль, DI и игровой цикл
@@ -599,6 +605,8 @@
   - `Kriegsspiel.Console/Commands/SituationCommand.cs`
   - `Kriegsspiel.Console/Commands/SaveCommand.cs`
   - `Kriegsspiel.Console/Commands/LoadCommand.cs`
+  - `Kriegsspiel.Console/Fixtures/test_01.stdin` (новый)
+  - `Kriegsspiel.Console/Fixtures/crossing_01.stdin` (новый)
   - Не трогать другие файлы; не создавать новые типы/проекты.
 - **Зависимости:** `T-61`, `T-63` (save/load-сценарий).
 - **Что сделать:**
@@ -608,18 +616,21 @@
   4. Переделать `QueryCommand`: запросы §4, приоритет/ETA/тишина через `T-55`.
   5. Переделать renderers/commands: карта/журнал/обстановка/донесения только по доставленным донесениям/логу и топологии; различать `QuerySilence`/`ReportLost`/`ReportDelivered`; все версии без слияния; confidence/времена; не читать скрытую истину enemy.
   6. `Program.cs` — только сборка DI и запуск существующего `GameLoop`; новых классов нет.
+  7. Добавить закоммиченные keystroke-fixtures `Kriegsspiel.Console/Fixtures/test_01.stdin`/`crossing_01.stdin` для воспроизводимого TTY-прогона (см. сценарий волны); после переделки `GameLoop`/`OrderBuilder` перегенерировать последовательность и зафиксировать её в handoff. Fixtures — текстовые файлы, новых типов/проектов не добавляют.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.slnx`
-  - `script -qec "dotnet run --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01" /tmp/opencode/mvp-smoke-test_01.log`
-  - `script -qec "dotnet run --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/mvp-smoke-crossing_01.log`
-  - Утверждения: меню 9 действий; оба сценария запускаются; приказ/время/карта/журнал/обстановка работают; LLM/dual-engine отсутствуют.
+  - `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01" /tmp/opencode/mvp-smoke-test_01.log < Kriegsspiel.Console/Fixtures/test_01.stdin`
+  - `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/mvp-smoke-crossing_01.log < Kriegsspiel.Console/Fixtures/crossing_01.stdin`
+  - `grep -nE '"UseLlm"|"Llm"' Kriegsspiel.Console/appsettings.json` — пустой вывод (код 1), LLM-ключей нет.
+  - Утверждения: меню 9 действий; оба прогона доходят до `Сценарий завершён.` с кодом 0 (два fixture вместе покрывают `ОБСТАНОВКА`/`КАРТА`/`ПРИКАЗ`/`ВРЕМЯ`/`СОХРАНИТЬ`/`ЗАГРУЗИТЬ`/`ЖУРНАЛ`); приказ/время/карта/журнал/обстановка работают; LLM/dual-engine отсутствуют; `appsettings.json` без `UseLlm`/`Llm`.
 - **Готово, если:**
   - [ ] DI поднимает v0.4-стек на существующих типах без LLM.
   - [ ] `GameLoop` реализует меню/CommandPhase/время/enemy-приказы.
   - [ ] UI показывает только v0.4-поля и доставленные донесения.
-  - [ ] TTY-прогоны `test_01`/`crossing_01` успешны.
-  - [ ] Новых типов/проектов/`Engine`-ветки нет.
+  - [ ] TTY-прогоны `test_01`/`crossing_01` из закоммиченных keystroke-fixtures успешны (код 0, `Сценарий завершён.`), включая `СОХРАНИТЬ`/`ЗАГРУЗИТЬ`.
+  - [ ] `appsettings.json` не содержит `UseLlm`/`Llm` (`grep` пуст).
+  - [ ] Новых типов/проектов/`Engine`-ветки нет; `ServiceRegistration` использует актуальный ctor `Arbiter` (seam `T-61`→`T-62`).
 
 ### T-63 — Persistence v0.4
 - **ID:** `T-63`
@@ -690,11 +701,12 @@
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.slnx`
-  - `grep -R "Kriegsspiel.AI\|UseLlm\|Llm" -n --include='*.cs' --include='*.csproj' --include='*.slnx' .` не находит живых ссылок (кроме истории git и docs).
-  - Утверждения: проект удалён; Console собирается без AI; тесты зелёные.
+  - `grep -R "Kriegsspiel.AI\|UseLlm\|Llm" -n --include='*.cs' --include='*.csproj' --include='*.slnx' --include='*.json' .` не находит живых ссылок (кроме истории git и docs); `Kriegsspiel.Console/appsettings.json` проверяется здесь read-only, удаление LLM-ключей — ownership `T-62`.
+  - Утверждения: проект удалён; Console собирается без AI; тесты зелёные; `appsettings.json` без `UseLlm`/`Llm`.
 - **Готово, если:**
   - [ ] `Kriegsspiel.AI` удалён из решения и ссылок.
   - [ ] LLM-классы/промпты/тесты удалены; `DeterministicRandomSource` сохранён.
+  - [ ] `appsettings.json` без `UseLlm`/`Llm` (repo-wide grep включая `*.json`).
   - [ ] Сборка/тесты зелёные.
   - [ ] Новых проектов/типов не добавлено.
 
@@ -809,12 +821,14 @@ waves:
   - id: 7
     slug: v04-integration-console-persistence
     depends: [6]
+    base: master@0244e49
     groups:
       - [T-61]
       - [T-63]
       - [T-62]
       - [T-64]
     merge: "T-61 first; then T-63; then T-62; T-64 after T-62"
+    seam_ref: "compile seam T-61 Arbiter ctor -> T-62 ServiceRegistration (T-61 preserves compatible ctor until T-62 updates DI); T-62 owns appsettings.json LLM-key removal verified by grep; TTY scripted-input fixtures owned by T-62"
     gate_ref: "docs/projectDocs/todo.md#wave-7--сценарий-проверок-волны"
   - id: 8
     slug: cleanup-docs
