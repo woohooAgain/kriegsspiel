@@ -21,9 +21,7 @@ public enum Posture
 {
     March,
     Defend,
-    Attack,
-    Reserve,
-    Withdraw
+    Attack
 }
 
 public sealed class Unit
@@ -33,8 +31,6 @@ public sealed class Unit
     public UnitType Type { get; init; }
     public int Strength { get; set; }
     public int Readiness { get; set; }
-    public int Morale { get; set; }
-    public int Fatigue { get; set; }
     public int Ammo { get; set; }
     public required string LocationZoneId { get; set; }
     public Posture Posture { get; set; } = Posture.Defend;
@@ -59,13 +55,9 @@ public sealed class Unit
     public bool CommandLossResilient { get; init; }
     public bool CommanderLost { get; set; }
     public bool Concealed { get; set; }
-    public string? AttentionEdgeId { get; set; }
-    public string? MoveEdgeId { get; set; }
     public string? GuardOfObjectId { get; set; }
-    public bool Captured { get; set; }
     public bool NoPrisonersPolicy { get; set; }
     public string? EffectiveOrderId { get; set; }
-    public bool PoorControl { get; set; }
 
     private EffectiveOrder? _effectiveOrder;
 

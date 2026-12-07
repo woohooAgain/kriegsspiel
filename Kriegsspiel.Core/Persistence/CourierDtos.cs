@@ -70,33 +70,3 @@ public sealed class CourierDto
         LostOnReturn = LostOnReturn
     };
 }
-
-public sealed class PendingCasualtyDto
-{
-    public int Minute { get; init; }
-    public string UnitId { get; init; } = "";
-    public string? ZoneId { get; init; }
-    public int? CombatTickMinute { get; init; }
-    public bool Applied { get; init; }
-    public int Amount { get; init; }
-
-    public static PendingCasualtyDto From(PendingCasualty casualty) => new()
-    {
-        Minute = casualty.Minute,
-        UnitId = casualty.UnitId,
-        ZoneId = casualty.ZoneId,
-        CombatTickMinute = casualty.CombatTickMinute,
-        Applied = casualty.Applied,
-        Amount = casualty.Amount
-    };
-
-    public PendingCasualty ToDomain() => new()
-    {
-        Minute = Minute,
-        UnitId = UnitId,
-        ZoneId = ZoneId,
-        CombatTickMinute = CombatTickMinute,
-        Applied = Applied,
-        Amount = Amount
-    };
-}

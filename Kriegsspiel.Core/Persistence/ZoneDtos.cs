@@ -2,110 +2,6 @@ using Kriegsspiel.Core.Domain;
 
 namespace Kriegsspiel.Core.Persistence;
 
-public abstract class MovableObjectDto
-{
-    public string Id { get; init; } = "";
-    public string Name { get; init; } = "";
-    public string LocationZoneId { get; init; } = "";
-    public Faction Owner { get; init; }
-    public int SpeedKmh { get; init; }
-    public MovableObjectState State { get; init; }
-    public string? EscortUnitId { get; init; }
-    public string? CurrentEdgeId { get; init; }
-    public int? EtaMinute { get; init; }
-    public PrisonerStatus PrisonerStatus { get; init; }
-    public int Quantity { get; init; }
-
-    protected void CopyTo(MovableObject target)
-    {
-        target.LocationZoneId = LocationZoneId;
-        target.Owner = Owner;
-        target.SpeedKmh = SpeedKmh;
-        target.State = State;
-        target.EscortUnitId = EscortUnitId;
-        target.CurrentEdgeId = CurrentEdgeId;
-        target.EtaMinute = EtaMinute;
-        target.PrisonerStatus = PrisonerStatus;
-        target.Quantity = Quantity;
-    }
-}
-
-public sealed class CargoDto : MovableObjectDto
-{
-    public CargoType Type { get; init; }
-
-    public static CargoDto From(Cargo cargo) => new()
-    {
-        Id = cargo.Id,
-        Name = cargo.Name,
-        LocationZoneId = cargo.LocationZoneId,
-        Owner = cargo.Owner,
-        SpeedKmh = cargo.SpeedKmh,
-        State = cargo.State,
-        EscortUnitId = cargo.EscortUnitId,
-        CurrentEdgeId = cargo.CurrentEdgeId,
-        EtaMinute = cargo.EtaMinute,
-        PrisonerStatus = cargo.PrisonerStatus,
-        Quantity = cargo.Quantity,
-        Type = cargo.Type
-    };
-
-    public Cargo ToDomain()
-    {
-        var cargo = new Cargo { Id = Id, Name = Name, Type = Type };
-        CopyTo(cargo);
-        return cargo;
-    }
-}
-
-public sealed class CivilianGroupDto : MovableObjectDto
-{
-    public int Panic { get; init; }
-    public Faction Loyalty { get; init; }
-    public int Casualties { get; init; }
-    public bool Evacuated { get; init; }
-    public string? EvacuationTargetZoneId { get; init; }
-    public int? EvacuationDeadline { get; init; }
-
-    public static CivilianGroupDto From(CivilianGroup group) => new()
-    {
-        Id = group.Id,
-        Name = group.Name,
-        LocationZoneId = group.LocationZoneId,
-        Owner = group.Owner,
-        SpeedKmh = group.SpeedKmh,
-        State = group.State,
-        EscortUnitId = group.EscortUnitId,
-        CurrentEdgeId = group.CurrentEdgeId,
-        EtaMinute = group.EtaMinute,
-        PrisonerStatus = group.PrisonerStatus,
-        Quantity = group.Quantity,
-        Panic = group.Panic,
-        Loyalty = group.Loyalty,
-        Casualties = group.Casualties,
-        Evacuated = group.Evacuated,
-        EvacuationTargetZoneId = group.EvacuationTargetZoneId,
-        EvacuationDeadline = group.EvacuationDeadline
-    };
-
-    public CivilianGroup ToDomain()
-    {
-        var group = new CivilianGroup
-        {
-            Id = Id,
-            Name = Name,
-            Panic = Panic,
-            Loyalty = Loyalty,
-            Casualties = Casualties,
-            Evacuated = Evacuated,
-            EvacuationTargetZoneId = EvacuationTargetZoneId,
-            EvacuationDeadline = EvacuationDeadline
-        };
-        CopyTo(group);
-        return group;
-    }
-}
-
 public sealed class ZoneObjectDto
 {
     public string Id { get; init; } = "";
@@ -165,8 +61,6 @@ public sealed class ZoneDto
     public int FortificationLevel { get; init; }
     public Dictionary<string, EdgeType> EdgeTypes { get; init; } = new();
     public List<ZoneObjectDto> Objects { get; init; } = new();
-    public List<CargoDto> Cargo { get; init; } = new();
-    public List<CivilianGroupDto> Civilians { get; init; } = new();
     public Faction? ControllingFaction { get; init; }
     public double Cover { get; init; }
     public double MoveMultiplier { get; init; }
@@ -186,8 +80,6 @@ public sealed class ZoneDto
         FortificationLevel = zone.FortificationLevel,
         EdgeTypes = new Dictionary<string, EdgeType>(zone.EdgeTypes),
         Objects = zone.Objects.Select(ZoneObjectDto.From).ToList(),
-        Cargo = zone.Cargo.Select(CargoDto.From).ToList(),
-        Civilians = zone.Civilians.Select(CivilianGroupDto.From).ToList(),
         ControllingFaction = zone.ControllingFaction,
         Cover = zone.Cover,
         MoveMultiplier = zone.MoveMultiplier,
@@ -208,8 +100,6 @@ public sealed class ZoneDto
         FortificationLevel = FortificationLevel,
         EdgeTypes = new Dictionary<string, EdgeType>(EdgeTypes),
         Objects = Objects.Select(o => o.ToDomain()).ToList(),
-        Cargo = Cargo.Select(c => c.ToDomain()).ToList(),
-        Civilians = Civilians.Select(c => c.ToDomain()).ToList(),
         ControllingFaction = ControllingFaction,
         Cover = Cover,
         MoveMultiplier = MoveMultiplier,

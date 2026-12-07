@@ -381,12 +381,6 @@ public sealed class ContentLoader
                 break;
             case ObjectiveType.DisableEnemyStrength:
                 break;
-            case ObjectiveType.EvacuateCivilians:
-            case ObjectiveType.BlockEvacuation:
-                RequireZoneRef(scenarioId, objective.Zone, zoneIds, objective.Type.ToString());
-                if (!string.IsNullOrWhiteSpace(objective.SafeZone))
-                    RequireZoneRef(scenarioId, objective.SafeZone, zoneIds, objective.Type.ToString() + ".safeZone");
-                break;
         }
     }
 
@@ -450,8 +444,6 @@ public sealed class ContentLoader
         if (f.Orders.P0 < f.Orders.PMin)
             throw new ContentValidationException("friction.orders.p0 must be >= pMin (consistent with Pmin floor).");
         ValidateEnumString(f.Orders.PMinModifierType, PMinModifierTypes, "friction.orders.pMinModifierType");
-        if (f.Orders.MaxBranches < 0)
-            throw new ContentValidationException("friction.orders.maxBranches must be >= 0.");
 
         ValidateNonNegative(f.Orders.Ambiguity.MissingTarget, "friction.orders.ambiguity.missingTarget");
         ValidateNonNegative(f.Orders.Ambiguity.VagueFormulation, "friction.orders.ambiguity.vagueFormulation");
@@ -462,34 +454,12 @@ public sealed class ContentLoader
         ValidateNonNegative(f.Orders.Traits.Caution, "friction.orders.traits.caution");
         ValidateNonNegative(f.Orders.Traits.Initiative, "friction.orders.traits.initiative");
 
-        ValidateMovementMode(f.Movement.March, "friction.movement.march");
-        ValidateMovementMode(f.Movement.Stealth, "friction.movement.stealth");
-        ValidateMovementMode(f.Movement.ContactReady, "friction.movement.contactReady");
-
         ValidateNonNegative(f.Combat.LethalitySelf, "friction.combat.lethalitySelf");
         ValidateNonNegative(f.Combat.LethalityEnemy, "friction.combat.lethalityEnemy");
         ValidatePositive(f.Combat.Position.March, "friction.combat.position.march");
         ValidatePositive(f.Combat.Position.Attack, "friction.combat.position.attack");
         ValidatePositive(f.Combat.Position.Defense, "friction.combat.position.defense");
-        ValidatePositive(f.Combat.Collision.Front, "friction.combat.collision.front");
-        ValidatePositive(f.Combat.Collision.Flank, "friction.combat.collision.flank");
-        ValidatePositive(f.Combat.Collision.Rear, "friction.combat.collision.rear");
         ValidateNonNegative(f.Combat.TerrainDefenseFactor, "friction.combat.terrainDefenseFactor");
-        ValidateNonNegative(f.Combat.MoraleLossPerTenPercentStrength, "friction.combat.moraleLossPerTenPercentStrength");
-        ValidateProbability(f.Combat.CombatEffective.StrengthRatio, "friction.combat.combatEffective.strengthRatio");
-        ValidateNonNegative(f.Combat.CombatEffective.Morale, "friction.combat.combatEffective.morale");
-        ValidateNonNegative(f.Combat.CombatEffective.Readiness, "friction.combat.combatEffective.readiness");
-        ValidateNonNegative(f.Combat.CombatEffective.Ammo, "friction.combat.combatEffective.ammo");
-        ValidateNonNegative(f.Combat.CombatEffective.PanicMorale, "friction.combat.combatEffective.panicMorale");
-        ValidateProbability(f.Combat.CaptureBaseChance, "friction.combat.captureBaseChance");
-        ValidateProbability(f.Combat.CaptureEncircledBonus, "friction.combat.captureEncircledBonus");
-        ValidateNonNegative(f.Combat.CaptureInitiativePenalty, "friction.combat.captureInitiativePenalty");
-        ValidateNonNegative(f.Combat.EntrenchmentRatePerStep, "friction.combat.entrenchmentRatePerStep");
-        ValidateNonNegative(f.Combat.EntrenchmentCap, "friction.combat.entrenchmentCap");
-        ValidatePositive(f.Combat.PoorControl.PositionMultiplier, "friction.combat.poorControl.positionMultiplier");
-        ValidatePositive(f.Combat.PoorControl.CollisionMultiplier, "friction.combat.poorControl.collisionMultiplier");
-        ValidatePositive(f.Combat.PoorControl.MoraleStabilityMultiplier, "friction.combat.poorControl.moraleStabilityMultiplier");
-        ValidatePositive(f.Combat.PoorControl.LossMultiplier, "friction.combat.poorControl.lossMultiplier");
         ValidateNonNegative(f.Combat.AmmoConsumptionPerTick, "friction.combat.ammoConsumptionPerTick");
 
         ValidateProbability(f.Recon.DetectionBase, "friction.recon.detectionBase");
@@ -512,51 +482,6 @@ public sealed class ContentLoader
         ValidateNonNegative(f.Reports.ObserverError, "friction.reports.observerError");
         ValidatePositive(f.Reports.QuerySilenceMinutes, "friction.reports.querySilenceMinutes");
         ValidateNonNegative(f.Reports.ImpossibleReactionPenaltyMinutes, "friction.reports.impossibleReactionPenaltyMinutes");
-
-        ValidateNonNegative(f.Supply.CargoToAmmoCoefficient, "friction.supply.cargoToAmmoCoefficient");
-        ValidatePositive(f.Supply.ConsumersPerResupply, "friction.supply.consumersPerResupply");
-        ValidateNonNegative(f.Supply.AmmoCeiling, "friction.supply.ammoCeiling");
-
-        ValidatePositive(f.Capture.ConvoySpeedMultiplier, "friction.capture.convoySpeedMultiplier");
-        ValidatePositive(f.Capture.ConvoyOffroadMultiplier, "friction.capture.convoyOffroadMultiplier");
-        ValidateProbability(f.Capture.EscapeChanceBase, "friction.capture.escapeChanceBase");
-        ValidateNonNegative(f.Capture.EscapeChancePerGuardDeficit, "friction.capture.escapeChancePerGuardDeficit");
-        ValidateProbability(f.Capture.NoPrisonersCaptureReduction, "friction.capture.noPrisonersCaptureReduction");
-        ValidateNonNegative(f.Capture.NoPrisonersLoyaltyPenalty, "friction.capture.noPrisonersLoyaltyPenalty");
-        ValidatePositive(f.Capture.InterrogationMinMinutes, "friction.capture.interrogationMinMinutes");
-        ValidatePositive(f.Capture.InterrogationMaxMinutes, "friction.capture.interrogationMaxMinutes");
-        if (f.Capture.InterrogationMinMinutes > f.Capture.InterrogationMaxMinutes)
-            throw new ContentValidationException("friction.capture.interrogationMinMinutes must be <= interrogationMaxMinutes.");
-
-        ValidateNonNegative(f.Civilians.RumorCredibilityMax, "friction.civilians.rumorCredibilityMax");
-        ValidateProbability(f.Civilians.FalseReportBase, "friction.civilians.falseReportBase");
-        ValidatePositive(f.Civilians.PanicRoadMultiplierBase, "friction.civilians.panicRoadMultiplierBase");
-        ValidateNonNegative(f.Civilians.PanicRoadMultiplierPerLevel, "friction.civilians.panicRoadMultiplierPerLevel");
-        ValidateNonNegative(f.Civilians.CoercionLoyaltyPenalty, "friction.civilians.coercionLoyaltyPenalty");
-        ValidateNonNegative(f.Civilians.ProtectionLoyaltyBonus, "friction.civilians.protectionLoyaltyBonus");
-        ValidateNonNegative(f.Civilians.LootingLoyaltyPenalty, "friction.civilians.lootingLoyaltyPenalty");
-        ValidateNonNegative(f.Civilians.PanicIncreaseOnCombat, "friction.civilians.panicIncreaseOnCombat");
-        foreach (var t in f.Civilians.PanicThresholds)
-            ValidateProbability(t, "friction.civilians.panicThresholds");
-        foreach (var t in f.Civilians.LoyaltyThresholds)
-            ValidateProbability(t, "friction.civilians.loyaltyThresholds");
-
-        ValidateEnumString(f.Llm.FallbackMode, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "DoctrineTemplate", "Template", "Deterministic" }, "friction.llm.fallbackMode", allowOther: true);
-
-        foreach (var profile in f.DifficultyProfiles)
-        {
-            if (string.IsNullOrWhiteSpace(profile.Id))
-                throw new ContentValidationException("friction.difficultyProfiles id is required.");
-        }
-        EnsureUniqueIds(f.DifficultyProfiles.Select(p => p.Id), "difficulty profile", "friction");
-    }
-
-    private static void ValidateMovementMode(FrictionTable.MovementMode mode, string path)
-    {
-        ValidatePositive(mode.TimeMultiplier, path + ".timeMultiplier");
-        ValidateNonNegative(mode.FatigueDelta, path + ".fatigueDelta");
-        if (string.IsNullOrWhiteSpace(mode.Position))
-            throw new ContentValidationException(path + ".position is required.");
     }
 
     private static void ValidateReports(ReportTemplates reports)

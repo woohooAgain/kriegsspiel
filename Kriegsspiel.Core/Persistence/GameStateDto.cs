@@ -22,7 +22,6 @@ public sealed class GameStateDto
     public List<ReportDto> InTransitReports { get; init; } = new();
     public List<ReportDto> LostReports { get; init; } = new();
     public List<CourierDto> Couriers { get; init; } = new();
-    public List<PendingCasualtyDto> PendingCasualties { get; init; } = new();
     public List<GameEventDto> PendingEvents { get; init; } = new();
     public List<EffectiveOrderEntryDto> EffectiveOrders { get; init; } = new();
     public List<GameEventDto> EventLog { get; init; } = new();

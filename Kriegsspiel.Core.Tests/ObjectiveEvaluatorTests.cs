@@ -309,7 +309,6 @@ public class ObjectiveEvaluatorTests
         LocationZoneId = zoneId,
         Strength = strength,
         InitialStrengthSnapshot = snapshot,
-        Morale = 80,
         Readiness = 80,
         Ammo = 10,
         Traits = new CommanderTraits(1, 1, 1, 1)

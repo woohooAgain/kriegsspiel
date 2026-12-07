@@ -41,9 +41,6 @@ public class CombatResolverTests
         Assert.Equal(99, state.Units["E"].Ammo);
         Assert.Equal(120, state.Units["P"].LastFoughtMinute);
         Assert.Equal(120, state.Units["E"].LastFoughtMinute);
-        Assert.Equal(80, state.Units["P"].Morale);
-        Assert.Empty(state.PendingCasualties);
-        Assert.False(state.Units["P"].Captured);
     }
 
     [Fact]
@@ -314,7 +311,6 @@ public class CombatResolverTests
             Strength = strength,
             InitialStrengthSnapshot = initialStrength,
             Readiness = readiness,
-            Morale = 80,
             Ammo = ammo,
             IsOnEdge = onEdge,
             Traits = new CommanderTraits(1, 1, 1, honesty)

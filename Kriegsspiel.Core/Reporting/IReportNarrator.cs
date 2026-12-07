@@ -82,22 +82,6 @@ public sealed class ReportFactory : IReportFactory
     {
     }
 
-    public Report Create(
-        int eventMinute,
-        int deliveryMinute,
-        string sourceId,
-        int confidence,
-        ReportKind kind = ReportKind.Status,
-        string text = "",
-        string? factKey = null,
-        Faction sourceFaction = Faction.Blue,
-        string? reportedBy = null,
-        Dictionary<string, string>? facts = null) =>
-        AssignId(Report.Create(
-            eventMinute, deliveryMinute, sourceId, NormalizeConfidence(kind, confidence),
-            kind, text, factKey, sourceFaction, reportedBy, facts,
-            observedZoneId: ZoneIdFromFacts(facts)));
-
     public Report CreateWithHonesty(
         int eventMinute,
         int deliveryMinute,
@@ -173,7 +157,7 @@ public sealed class ReportFactory : IReportFactory
             return 0;
 
         var total = observedEnemies
-            .Where(unit => unit.Strength > 0 && !unit.Captured && source.IsEnemyOf(unit.Faction))
+            .Where(unit => unit.Strength > 0 && source.IsEnemyOf(unit.Faction))
             .Sum(unit => unit.Strength);
         return DistortEnemyStrength(total, honesty);
     }

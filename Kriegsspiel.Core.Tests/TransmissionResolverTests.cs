@@ -287,8 +287,6 @@ public class TransmissionResolverTests
         InitialStrengthSnapshot = strength,
         Readiness = 80,
         Ammo = 100,
-        Morale = 80,
-        Fatigue = 0,
         LocationZoneId = zone,
         Traits = new CommanderTraits(1, 1, 1, honesty)
     };

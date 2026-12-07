@@ -13,9 +13,7 @@ public interface IGameRules
     int ReconWindowMinutes => 30;
     int MinTravelTimeMinutes => 5;
     double CombatStrengthThreshold => 0.30;
-    int CombatMoraleThreshold => 30;
     int CombatReadinessThreshold => 20;
-    int MaxBranches => 3;
     int MaxConfidence => 3;
     int CourierReplacementMinutes => 60;
     int QuerySilenceMinutes => 60;
@@ -53,5 +51,5 @@ public interface IGameRules
         deliveryMinutes > 0 && returnMinutes > 0;
 
     bool IsValidOrder(Order order) =>
-        order.Branches.Count <= MaxBranches && !string.IsNullOrWhiteSpace(order.ToUnitId);
+        !string.IsNullOrWhiteSpace(order.ToUnitId);
 }

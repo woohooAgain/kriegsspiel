@@ -6,9 +6,7 @@ public enum ObjectiveType
     PreserveStrength,
     DelayEnemy,
     DisableEnemyStrength,
-    NoEnemyCombatEffectiveInZone,
-    EvacuateCivilians,
-    BlockEvacuation
+    NoEnemyCombatEffectiveInZone
 }
 
 public enum ControlState
@@ -24,8 +22,6 @@ public sealed class Objective
     public string? Zone { get; init; }
     public string? Unit { get; init; }
     public string? TargetFaction { get; init; }
-    public string? SafeZone { get; init; }
-    public string? CivilianGroupId { get; init; }
     public int? UntilMinute { get; init; }
     public int? MinPercent { get; init; }
     public int? Minutes { get; init; }

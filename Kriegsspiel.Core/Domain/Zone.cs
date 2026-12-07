@@ -32,8 +32,6 @@ public sealed class Zone
 
     public Dictionary<string, EdgeType> EdgeTypes { get; init; } = new();
     public List<ZoneObject> Objects { get; init; } = new();
-    public List<Cargo> Cargo { get; init; } = new();
-    public List<CivilianGroup> Civilians { get; init; } = new();
     public Faction? ControllingFaction { get; set; }
     public double Cover { get; set; }
     public double MoveMultiplier { get; init; } = 1.0;
@@ -51,11 +49,6 @@ public sealed class Zone
             Terrain == TerrainType.Bridge ? EdgeType.Crossing : EdgeType.Road);
 
     public bool IsControlledBy(Faction faction) => ControllingFaction == faction;
-
-    public bool HasCargo(CargoType type) => Cargo.Any(c => c.Type == type && c.Quantity > 0);
-
-    public int CargoAmount(CargoType type) =>
-        Cargo.Where(c => c.Type == type).Sum(c => c.Quantity);
 
     public void SetEdgeType(string neighborZoneId, EdgeType type) =>
         EdgeTypes[neighborZoneId] = type;
