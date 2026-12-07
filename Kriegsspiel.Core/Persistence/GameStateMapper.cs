@@ -1,5 +1,6 @@
 using System.Reflection;
 using Kriegsspiel.Core.Domain;
+using Kriegsspiel.Core.Orders;
 
 namespace Kriegsspiel.Core.Persistence;
 
@@ -7,6 +8,10 @@ public static class GameStateMapper
 {
     private static readonly FieldInfo ScenarioIdField = typeof(GameState).GetField(
         "<ScenarioId>k__BackingField",
+        BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    private static readonly FieldInfo HqZoneIdField = typeof(GameState).GetField(
+        "<HqZoneId>k__BackingField",
         BindingFlags.Instance | BindingFlags.NonPublic)!;
 
     public static GameStateDto ToDto(GameState state)
@@ -21,6 +26,7 @@ public static class GameStateMapper
         {
             SchemaVersion = PersistenceSchema.CurrentVersion,
             ScenarioId = state.ScenarioId,
+            HqZoneId = state.HqZoneId,
             Clock = ClockDto.From(state.Clock),
             Knowledge = PlayerKnowledgeDto.From(state.Knowledge),
             Zones = state.Zones.Values.Select(ZoneDto.From).ToList(),
@@ -58,6 +64,7 @@ public static class GameStateMapper
         var state = new GameState
         {
             ScenarioId = dto.ScenarioId,
+            HqZoneId = dto.HqZoneId,
             Clock = dto.Clock.ToDomain(),
             Zones = new(),
             Units = new(),
@@ -78,16 +85,23 @@ public static class GameStateMapper
         foreach (var entry in dto.EffectiveOrders)
             state.EffectiveOrders[entry.Key] = entry.Value.ToDomain();
 
+        var orders = dto.Orders.Select(o => o.ToDomain()).ToList();
+        var ordersById = new Dictionary<string, Order>(StringComparer.Ordinal);
+        foreach (var order in orders)
+            ordersById[order.Id] = order;
+        state.Orders.AddRange(orders);
+
         foreach (var unit in dto.Units)
         {
             var value = unit.ToDomain();
             if (unit.EffectiveOrderKey is { } key && state.EffectiveOrders.TryGetValue(key, out var effectiveOrder))
                 value.EffectiveOrder = effectiveOrder;
             value.EffectiveOrderId = unit.EffectiveOrderId;
+            if (value.PendingOrder is { } pending && ordersById.TryGetValue(pending.Id, out var linkedOrder))
+                value.PendingOrder = linkedOrder;
             state.Units[value.Id] = value;
         }
 
-        state.Orders.AddRange(dto.Orders.Select(o => o.ToDomain()));
         state.DeliveredReports.AddRange(dto.DeliveredReports.Select(r => r.ToDomain()));
         state.InTransitReports.AddRange(dto.InTransitReports.Select(r => r.ToDomain()));
         state.LostReports.AddRange(dto.LostReports.Select(r => r.ToDomain()));
@@ -105,6 +119,7 @@ public static class GameStateMapper
         var loaded = FromDto(dto);
 
         ScenarioIdField.SetValue(target, loaded.ScenarioId);
+        HqZoneIdField.SetValue(target, loaded.HqZoneId);
         dto.Clock.ApplyTo(target.Clock);
         Replace(target.Zones, loaded.Zones);
         Replace(target.Units, loaded.Units);

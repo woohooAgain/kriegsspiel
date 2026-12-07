@@ -14,6 +14,12 @@ public sealed class CourierDto
     public int? ExpectedDeliveryMinute { get; init; }
     public int? ExpectedReturnMinute { get; init; }
     public int? ReplacementMinute { get; init; }
+    public int? SentMinute { get; init; }
+    public int? DeliverAt { get; init; }
+    public int? ReturnAt { get; init; }
+    public int? LossReturnAt { get; init; }
+    public int TLeg { get; init; }
+    public int TLegBack { get; init; }
     public bool DeliveryConfirmed { get; init; }
     public bool LostOnOutbound { get; init; }
     public bool LostOnReturn { get; init; }
@@ -30,6 +36,12 @@ public sealed class CourierDto
         ExpectedDeliveryMinute = courier.ExpectedDeliveryMinute,
         ExpectedReturnMinute = courier.ExpectedReturnMinute,
         ReplacementMinute = courier.ReplacementMinute,
+        SentMinute = courier.SentMinute,
+        DeliverAt = courier.DeliverAt,
+        ReturnAt = courier.ReturnAt,
+        LossReturnAt = courier.LossReturnAt,
+        TLeg = courier.TLeg,
+        TLegBack = courier.TLegBack,
         DeliveryConfirmed = courier.DeliveryConfirmed,
         LostOnOutbound = courier.LostOnOutbound,
         LostOnReturn = courier.LostOnReturn
@@ -47,6 +59,12 @@ public sealed class CourierDto
         ExpectedDeliveryMinute = ExpectedDeliveryMinute,
         ExpectedReturnMinute = ExpectedReturnMinute,
         ReplacementMinute = ReplacementMinute,
+        SentMinute = SentMinute,
+        DeliverAt = DeliverAt,
+        ReturnAt = ReturnAt,
+        LossReturnAt = LossReturnAt,
+        TLeg = TLeg,
+        TLegBack = TLegBack,
         DeliveryConfirmed = DeliveryConfirmed,
         LostOnOutbound = LostOnOutbound,
         LostOnReturn = LostOnReturn

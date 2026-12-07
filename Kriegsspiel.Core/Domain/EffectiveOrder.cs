@@ -1,10 +1,12 @@
+using System.Globalization;
+
 namespace Kriegsspiel.Core.Domain;
 
 using Kriegsspiel.Core.Orders;
 
 public sealed class EffectiveOrder
 {
-    public string Id { get; init; } = Guid.NewGuid().ToString("N")[..8];
+    public string Id { get; init; } = "";
     public string SourceOrderId { get; set; } = "";
     public int OrderVersion { get; set; } = 1;
     public string ToUnitId { get; set; } = "";
@@ -39,6 +41,7 @@ public sealed class EffectiveOrder
 
     public static EffectiveOrder From(Order order) => new()
     {
+        Id = order.Id + ":v" + order.OrderVersion.ToString(CultureInfo.InvariantCulture),
         SourceOrderId = order.Id,
         OrderVersion = order.OrderVersion,
         ToUnitId = order.ToUnitId,

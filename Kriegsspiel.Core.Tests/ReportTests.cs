@@ -1,7 +1,9 @@
 using Kriegsspiel.Core.Ai;
+using Kriegsspiel.Core.Arbitration;
 using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
+using Kriegsspiel.Core.Orders;
 using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Tests;
@@ -119,6 +121,43 @@ public class ReportTests
         Assert.Equal(88, contact.ReportedEnemyStrength);
         Assert.Equal("B", contact.ObservedZoneId);
         Assert.Equal(2, contact.Confidence);
+    }
+
+    [Fact]
+    public void Factory_ReportIdsAreDeterministicForSameSeedAndOrder()
+    {
+        var first = CreateReportSequence(seed: 42);
+        var second = CreateReportSequence(seed: 42);
+
+        Assert.Equal(first, second);
+        Assert.All(first, id => Assert.False(string.IsNullOrWhiteSpace(id)));
+    }
+
+    [Fact]
+    public void Factory_ReportIdsAreUniqueWithinRun()
+    {
+        var ids = CreateReportSequence(seed: 7);
+
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public void Factory_DerivedFactKeyIsDeterministic()
+    {
+        var firstFactory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(42));
+        var secondFactory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(42));
+
+        var first = firstFactory.Create(100, 120, "U1", 2, ReportKind.Status);
+        var second = secondFactory.Create(100, 120, "U1", 2, ReportKind.Status);
+        var firstKnowledge = new PlayerKnowledge();
+        var secondKnowledge = new PlayerKnowledge();
+        firstKnowledge.Apply(first);
+        secondKnowledge.Apply(second);
+
+        var key = Assert.Single(firstKnowledge.Facts.Keys);
+        Assert.Equal("report:" + first.Id, key);
+        Assert.Equal(first.Id, second.Id);
+        Assert.Equal(firstKnowledge.Facts.Keys, secondKnowledge.Facts.Keys);
     }
 
     [Fact]
@@ -260,6 +299,71 @@ public class ReportTests
         Assert.Equal("B", narrated.ObservedZoneId);
         Assert.Equal(77, narrated.ReportedOwnStrength);
         Assert.Equal(33, narrated.ReportedEnemyStrength);
+    }
+
+    [Fact]
+    public void EffectiveOrder_FromIsDeterministicFromOrderIdAndVersion()
+    {
+        var order = NewOrder("O1", orderVersion: 2);
+
+        var first = EffectiveOrder.From(order);
+        var second = EffectiveOrder.From(order);
+        var bumped = EffectiveOrder.From(NewOrder("O1", orderVersion: 3));
+
+        Assert.Equal("O1:v2", first.Id);
+        Assert.Equal(first.Id, second.Id);
+        Assert.NotEqual(first.Id, bumped.Id);
+    }
+
+    [Fact]
+    public void CourierPool_EnsureCouriersAssignsDeterministicIds()
+    {
+        var friction = new FrictionTable
+        {
+            Hq = new FrictionTable.HqParameters { Couriers = 3 }
+        };
+        var pool = new CourierPool();
+
+        var first = NewState();
+        var second = NewState();
+        pool.EnsureCouriers(first, friction);
+        pool.EnsureCouriers(second, friction);
+
+        Assert.Equal(new[] { "C01", "C02", "C03" }, first.Couriers.Select(courier => courier.Id));
+        Assert.Equal(first.Couriers.Select(courier => courier.Id), second.Couriers.Select(courier => courier.Id));
+    }
+
+    [Fact]
+    public void CourierPool_LostCourierReplacementReusesSlotId()
+    {
+        var pool = new CourierPool();
+        var state = NewState();
+        state.Couriers.Add(new Courier { Id = "C01", State = CourierState.Lost, ReplacementMinute = 10 });
+
+        pool.UpdateTo(state, 20);
+
+        var courier = Assert.Single(state.Couriers);
+        Assert.Equal("C01", courier.Id);
+        Assert.Equal(CourierState.Idle, courier.State);
+    }
+
+    private static Order NewOrder(string id, int orderVersion) => new()
+    {
+        Id = id,
+        ToUnitId = "U1",
+        Intent = OrderIntent.Move,
+        TargetZoneId = "B",
+        OrderVersion = orderVersion,
+        CreatedMinute = 100,
+        IssuedAt = 100
+    };
+
+    private static List<string> CreateReportSequence(int seed)
+    {
+        var factory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(seed));
+        return Enumerable.Range(0, 5)
+            .Select(index => factory.Create(100 + index, 130, "U1", 2, ReportKind.Contact).Id)
+            .ToList();
     }
 
     private static List<bool> RunDelivery(int seed)

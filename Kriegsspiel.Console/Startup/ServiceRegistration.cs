@@ -1,5 +1,4 @@
-﻿using Kriegsspiel.AI;
-using Kriegsspiel.Console.Commands;
+﻿using Kriegsspiel.Console.Commands;
 using Kriegsspiel.Console.Persistence;
 using Kriegsspiel.Console.Rendering;
 using Kriegsspiel.Core.Ai;
@@ -30,42 +29,12 @@ public static class ServiceRegistration
             $"{contentRoot}/friction.json",
             $"{contentRoot}/reports.json");
 
-        var useLlm = config.GetValue<bool?>("UseLlm") ?? false;
-        var llm = new FrictionTable.LlmParameters
-        {
-            Enabled = useLlm,
-            SchemaVersion = config["Llm:SchemaVersion"] ?? bundle.Friction.Llm.SchemaVersion,
-            FallbackMode = config["Llm:FallbackMode"] ?? bundle.Friction.Llm.FallbackMode,
-            LogPrompts = config.GetValue<bool?>("Llm:LogPrompts") ?? bundle.Friction.Llm.LogPrompts
-        };
-        var friction = new FrictionTable
-        {
-            Hq = bundle.Friction.Hq,
-            Orders = bundle.Friction.Orders,
-            Movement = bundle.Friction.Movement,
-            Combat = bundle.Friction.Combat,
-            Recon = bundle.Friction.Recon,
-            Reports = bundle.Friction.Reports,
-            Supply = bundle.Friction.Supply,
-            Capture = bundle.Friction.Capture,
-            Civilians = bundle.Friction.Civilians,
-            Llm = llm,
-            DifficultyProfiles = bundle.Friction.DifficultyProfiles
-        };
-        var effectiveBundle = new ScenarioBundle
-        {
-            Scenario = bundle.Scenario,
-            Friction = friction,
-            Reports = bundle.Reports,
-            ScenarioRaw = bundle.ScenarioRaw,
-            FrictionRaw = bundle.FrictionRaw,
-            ReportsRaw = bundle.ReportsRaw
-        };
+        var friction = bundle.Friction;
         var seed = config.GetValue<int?>("Seed") ?? bundle.Scenario.Seed ?? 1;
 
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(config);
-        services.AddSingleton(effectiveBundle);
+        services.AddSingleton(bundle);
         services.AddSingleton(friction);
         services.AddSingleton(bundle.Reports);
         services.AddSingleton<ContentLoader>();
@@ -76,26 +45,23 @@ public static class ServiceRegistration
         services.AddSingleton<IReportFactory>(sp => new ReportFactory(
             sp.GetRequiredService<FrictionTable>(),
             sp.GetRequiredService<IRandomSource>()));
-        services.AddSingleton(sp => new ReportDeliveryResolver(
-            sp.GetRequiredService<FrictionTable>(),
+        services.AddSingleton<ITransmissionResolver>(sp => new TransmissionResolver(
+            sp.GetRequiredService<IReportFactory>()));
+        services.AddSingleton<IUnderstandingResolver>(sp => new UnderstandingResolver(
+            sp.GetRequiredService<IReportFactory>()));
+        services.AddSingleton<IExecutionResolver>(sp => new ExecutionResolver(
+            sp.GetRequiredService<IGameRules>(),
+            sp.GetRequiredService<IReportFactory>()));
+        services.AddSingleton<ICombatResolver>(sp => new CombatResolver(
+            sp.GetRequiredService<IReportFactory>()));
+        services.AddSingleton(sp => new ReconResolver(
+            sp.GetRequiredService<IReportFactory>(),
             sp.GetRequiredService<IRandomSource>()));
-        services.AddSingleton<IAmbiguityInterpreter, DeterministicAmbiguityInterpreter>();
-        services.AddSingleton<AiReplayLog>();
-        services.AddSingleton<ILlmClient>(new DelegateLlmClient(_ => null));
-        services.AddSingleton<IDoctrineOrderFallback, TemplateDoctrineOrderFallback>();
-        services.AddSingleton<TemplateReportNarrator>();
-        services.AddSingleton<LlmReportNarrator>();
-        services.AddSingleton<IReportNarrator>(sp => useLlm
-            ? sp.GetRequiredService<LlmReportNarrator>()
-            : sp.GetRequiredService<TemplateReportNarrator>());
-        services.AddSingleton<LlmOrderCompiler>();
-
-        services.AddSingleton<ITransmissionResolver, TransmissionResolver>();
-        services.AddSingleton<IUnderstandingResolver, UnderstandingResolver>();
-        services.AddSingleton<IExecutionResolver, ExecutionResolver>();
-        services.AddSingleton<ContactGeometryResolver>();
-        services.AddSingleton<ICombatResolver, CombatResolver>();
-        services.AddSingleton<Arbiter>(sp => new Arbiter(
+        services.AddSingleton(_ => new ObjectiveEvaluator(Faction.Blue));
+        services.AddSingleton(sp => new EnemyDoctrine(
+            sp.GetRequiredService<IGameRules>(),
+            sp.GetRequiredService<IRandomSource>()));
+        services.AddSingleton(sp => new Arbiter(
             sp.GetRequiredService<FrictionTable>(),
             sp.GetRequiredService<Random>(),
             sp.GetRequiredService<ITransmissionResolver>(),
@@ -103,7 +69,8 @@ public static class ServiceRegistration
             sp.GetRequiredService<IExecutionResolver>(),
             sp.GetRequiredService<ICombatResolver>(),
             sp.GetRequiredService<IKnowledgeUpdater>(),
-            sp.GetRequiredService<IReportFactory>()));
+            sp.GetRequiredService<IReportFactory>(),
+            sp.GetRequiredService<ScenarioBundle>().Scenario));
 
         services.AddSingleton<ReportRenderer>();
         services.AddSingleton<MapRenderer>();

@@ -13,8 +13,9 @@ public sealed class GameLoop
     private const int TurnMinutes = 30;
 
     private readonly Arbiter _arbiter;
+    private readonly EnemyDoctrine _doctrine;
+    private readonly IGameRules _rules;
     private readonly ScenarioBundle _bundle;
-    private readonly FrictionTable _friction;
     private readonly SituationCommand _sit;
     private readonly MapCommand _map;
     private readonly OrderCommand _order;
@@ -22,17 +23,18 @@ public sealed class GameLoop
     private readonly JournalCommand _journal;
     private readonly SaveCommand _save;
     private readonly LoadCommand _load;
-    private GameState _state;
     private readonly List<Order> _pending = new();
+    private GameState _state;
 
-    public GameLoop(Arbiter arbiter, ScenarioBundle bundle, FrictionTable friction,
+    public GameLoop(Arbiter arbiter, EnemyDoctrine doctrine, IGameRules rules, ScenarioBundle bundle,
                     IRandomSource random,
                     SituationCommand sit, MapCommand map, OrderCommand order,
                     QueryCommand query, JournalCommand journal, SaveCommand save, LoadCommand load)
     {
         _arbiter = arbiter;
+        _doctrine = doctrine;
+        _rules = rules;
         _bundle = bundle;
-        _friction = friction;
         _sit = sit;
         _map = map;
         _order = order;
@@ -47,9 +49,10 @@ public sealed class GameLoop
 
     public void Run()
     {
-        AnsiConsole.MarkupLine($"[bold]{_bundle.Scenario.Name}[/] — старт {Format(_state.Clock.Now)}; LLM: {(_friction.Llm.Enabled ? "вкл" : "выкл")}");
+        AnsiConsole.MarkupLine($"[bold]{_bundle.Scenario.Name}[/] — старт {Format(_state.Clock.Now)}");
 
-        while (_state.Clock.Now < _bundle.Scenario.EndMinute)
+        var exit = false;
+        while (!exit && _state.Clock.Now < _bundle.Scenario.EndMinute)
         {
             AnsiConsole.MarkupLine($"[bold]Текущее время[/]: {Format(_state.Clock.Now)}");
             var cmd = AnsiConsole.Prompt(
@@ -67,9 +70,7 @@ public sealed class GameLoop
                     _map.Execute(_state);
                     break;
                 case "ПРИКАЗ":
-                    var order = _order.Build(_state);
-                    if (order is not null)
-                        _pending.Add(order);
+                    IssueOrder();
                     break;
                 case "ЗАПРОС":
                     _query.Execute(_state);
@@ -78,31 +79,94 @@ public sealed class GameLoop
                     _journal.Execute(_state);
                     break;
                 case "ВРЕМЯ":
-                    var result = _arbiter.AdvanceTo(_state.Clock.Now + TurnMinutes, _state, _pending);
-                    _pending.Clear();
-                    foreach (var report in result.NewReports)
-                        AnsiConsole.MarkupLine($"[yellow]{Format(report.ArrivesAt)}[/] {Markup.Escape(report.Text)}");
+                    Advance();
                     break;
                 case "СОХРАНИТЬ":
                     _save.Execute(_state);
                     break;
                 case "ЗАГРУЗИТЬ":
-                    try
-                    {
-                        _state = _load.Load();
-                        _pending.Clear();
-                        AnsiConsole.MarkupLine("[green]Сохранение загружено.[/]");
-                    }
-                    catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
-                    {
-                        AnsiConsole.MarkupLine($"[red]Сохранение не найдено: {Markup.Escape(ex.Message)}[/]");
-                    }
+                    Reload();
                     break;
                 case "ВЫЙТИ":
-                    return;
+                    exit = true;
+                    break;
             }
         }
+
         AnsiConsole.MarkupLine("[bold green]Сценарий завершён.[/]");
+    }
+
+    private bool IsCommandPhase() => _state.Clock.Now % TurnMinutes == 0;
+
+    private void IssueOrder()
+    {
+        if (!IsCommandPhase())
+        {
+            AnsiConsole.MarkupLine("[yellow]Приказы подаются только в CommandPhase (минуты, кратные 30).[/]");
+            return;
+        }
+
+        var order = _order.Build(_state);
+        if (order is not null)
+            _pending.Add(order);
+    }
+
+    private void Advance()
+    {
+        if (_state.Clock.Now >= _bundle.Scenario.EndMinute)
+            return;
+
+        var orders = new List<Order>(_pending);
+        _pending.Clear();
+        if (IsCommandPhase())
+            orders.AddRange(AuthorEnemyOrders());
+
+        var result = _arbiter.AdvanceTo(_state.Clock.Now + TurnMinutes, _state, orders);
+        foreach (var report in result.NewReports)
+            AnsiConsole.MarkupLine($"[yellow]{Format(report.ArrivesAt)}[/] {Markup.Escape(report.Text)}");
+
+        if (result.Evaluation is { } evaluation)
+            AnsiConsole.MarkupLine(
+                $"[bold]Итог:[/] счёт {evaluation.Score:0.00} (порог {evaluation.WinThreshold:0.00}) — " +
+                (evaluation.IsVictory ? "[green]победа[/]" : "[red]поражение[/]"));
+    }
+
+    private IReadOnlyList<Order> AuthorEnemyOrders()
+    {
+        var input = new EnemyDoctrineInput
+        {
+            Faction = Faction.Red,
+            Minute = _state.Clock.Now,
+            EndMinute = _state.EndMinute,
+            Units = _state.Units.Values
+                .Where(u => u.Faction == Faction.Red)
+                .OrderBy(u => u.Id, StringComparer.Ordinal)
+                .Select(u => EnemyUnitView.From(u, _rules))
+                .ToList(),
+            Zones = _state.Zones.Values
+                .OrderBy(z => z.Id, StringComparer.Ordinal)
+                .Select(EnemyZoneView.From)
+                .ToList(),
+            Objectives = _bundle.Scenario.Objectives
+                .Select(EnemyObjectiveView.From)
+                .ToList()
+        };
+
+        return _doctrine.Author(input);
+    }
+
+    private void Reload()
+    {
+        try
+        {
+            _state = _load.Load();
+            _pending.Clear();
+            AnsiConsole.MarkupLine("[green]Сохранение загружено.[/]");
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            AnsiConsole.MarkupLine($"[red]Сохранение не найдено: {Markup.Escape(ex.Message)}[/]");
+        }
     }
 
     private static string Format(int minute) => $"{minute / 60:00}:{minute % 60:00}";

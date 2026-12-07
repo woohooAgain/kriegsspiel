@@ -1,57 +1,155 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
+using Kriegsspiel.Core.Ai;
+using Kriegsspiel.Core.Arbitration;
+using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Domain;
 using Kriegsspiel.Core.Orders;
 using Kriegsspiel.Core.Persistence;
+using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Tests;
 
 public class PersistenceTests
 {
     [Fact]
-    public void RoundTrip_PreservesClockRngAndPolymorphicEvents()
+    public void RoundTrip_PreservesV04State()
     {
-        var state = CreateState();
-        var json = GameStatePersistence.Serialize(state);
+        var state = CreateV04State();
 
-        var loaded = GameStatePersistence.Deserialize(json);
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
 
-        Assert.Equal(state.Clock.Now, loaded.Clock.Now);
-        Assert.Equal(state.Clock.PendingCount, loaded.Clock.PendingCount);
-        Assert.Equal(state.Clock.PendingKeys, loaded.Clock.PendingKeys);
+        Assert.Equal(state.ScenarioId, loaded.ScenarioId);
+        Assert.Equal(state.HqZoneId, loaded.HqZoneId);
         Assert.Equal(state.Seed, loaded.Seed);
         Assert.Equal(state.RngState, loaded.RngState);
         Assert.Equal(state.RngCallCount, loaded.RngCallCount);
         Assert.Equal(state.Turn, loaded.Turn);
         Assert.Equal(state.EndMinute, loaded.EndMinute);
-        Assert.Equal(
-            state.EventLog.Select(e => e.GetType().Name),
-            loaded.EventLog.Select(e => e.GetType().Name));
-        Assert.Equal(
-            state.PendingEvents.Select(e => e.GetType().Name),
-            loaded.PendingEvents.Select(e => e.GetType().Name));
-
-        var answered = Assert.IsType<QueryAnswered>(loaded.EventLog[1]);
-        Assert.Equal("U1", answered.SourceId);
-        Assert.Equal("R3", answered.Report.Id);
-        Assert.Equal(ReportKind.Contact, answered.Report.Kind);
-        var reportDelivered = Assert.IsType<ReportDelivered>(loaded.EventLog[3]);
-        Assert.Equal("R1", reportDelivered.ReportId);
-        Assert.Equal("R1", reportDelivered.Payload?.Id);
-        Assert.Equal("zone:B", reportDelivered.Payload?.FactKey);
-        Assert.IsType<ZoneControlChanged>(loaded.EventLog[2]);
-        Assert.IsType<CourierLost>(loaded.EventLog[4]);
     }
 
     [Fact]
-    public void RoundTrip_PreservesReportsCouriersCasualtiesKnowledgeAndOrders()
+    public void RoundTrip_PreservesClockQueue()
     {
-        var state = CreateState();
+        var state = CreateV04State();
+
         var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
 
-        AssertReports(state.InTransitReports, loaded.InTransitReports);
-        AssertReports(state.DeliveredReports, loaded.DeliveredReports);
-        AssertReports(state.LostReports, loaded.LostReports);
+        Assert.Equal(state.Clock.Now, loaded.Clock.Now);
+        Assert.Equal(state.Clock.PendingCount, loaded.Clock.PendingCount);
+        Assert.Equal(state.Clock.PendingKeys, loaded.Clock.PendingKeys);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesZonesEdgesAndCourierTimes()
+    {
+        var state = CreateV04State();
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
+
+        Assert.Equal(state.Zones["A"].TravelMinutes, loaded.Zones["A"].TravelMinutes);
+        Assert.Equal(state.Zones["A"].CourierMinutes, loaded.Zones["A"].CourierMinutes);
+        Assert.Equal(state.Zones["B"].TravelMinutes, loaded.Zones["B"].TravelMinutes);
+        Assert.Equal(state.Zones["B"].CourierMinutes, loaded.Zones["B"].CourierMinutes);
+        Assert.Equal(state.Zones["B"].EdgeTypes, loaded.Zones["B"].EdgeTypes);
+        Assert.Equal(TerrainType.Bridge, loaded.Zones["B"].Terrain);
+        Assert.Equal(0.25, loaded.Zones["B"].Cover);
+        Assert.Equal(0.8, loaded.Zones["B"].MoveMultiplier);
+        Assert.Equal(1, loaded.Zones["B"].TemporaryDefenseBonus);
+        Assert.False(loaded.Zones["B"].BridgeIntact);
+        Assert.Equal(Faction.Red, loaded.Zones["B"].ControllingFaction);
+        Assert.Equal(state.Zones["A"].PresentUnitIds, loaded.Zones["A"].PresentUnitIds);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesUnitEdgeLocation()
+    {
+        var state = CreateV04State();
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
+        var unit = loaded.Units["U1"];
+
+        Assert.True(unit.IsOnEdge);
+        Assert.Equal("A", unit.EdgeFromZoneId);
+        Assert.Equal("B", unit.EdgeToZoneId);
+        Assert.Equal(12, unit.RemainingMinutes);
+        Assert.Equal(EdgeType.Road, unit.EntryEdgeType);
+        Assert.Equal(360, unit.LastMovedMinute);
+        Assert.Equal(330, unit.LastFoughtMinute);
+        Assert.Equal(Posture.March, unit.Posture);
+        Assert.Equal(40, unit.Strength);
+        Assert.Equal(70, unit.Readiness);
+        Assert.Equal(80, unit.Ammo);
+        Assert.Equal(Faction.Blue, unit.Faction);
+        Assert.Equal(50, unit.InitialStrengthSnapshot);
+        Assert.Equal("O1", unit.CurrentOrderId);
+        Assert.Equal(new CommanderTraits(2, 1, 3, 0, 2), unit.Traits);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesOrdersAndPendingOrder()
+    {
+        var state = CreateV04State();
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
+
+        var order = Assert.Single(loaded.Orders);
+        Assert.Equal("O1", order.Id);
+        Assert.Equal("U1", order.ToUnitId);
+        Assert.Equal(OrderIntent.Move, order.Intent);
+        Assert.Equal("B", order.TargetZoneId);
+        Assert.Equal("C", order.ForbiddenZoneId);
+        Assert.Equal("Distorted", order.Outcome);
+        Assert.Equal(355, order.CreatedMinute);
+        Assert.Equal(360, order.SentMinute);
+        Assert.Equal(365, order.DeliverAt);
+        Assert.Equal(400, order.NotLaterThan);
+        Assert.Equal(400, order.Deadline);
+        Assert.Equal(410, order.ReportBy);
+        Assert.Equal(2, order.OrderVersion);
+
+        var pending = loaded.Units["U1"].PendingOrder;
+        Assert.NotNull(pending);
+        Assert.Same(order, pending);
+        Assert.Equal("O1", pending.Id);
+        Assert.Equal(OrderIntent.Move, pending.Intent);
+        Assert.Equal("B", pending.TargetZoneId);
+        Assert.Equal("C", pending.ForbiddenZoneId);
+        Assert.Equal("Distorted", pending.Outcome);
+        Assert.Equal(355, pending.CreatedMinute);
+        Assert.Equal(360, pending.SentMinute);
+        Assert.Equal(365, pending.DeliverAt);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesEffectiveOrders()
+    {
+        var state = CreateV04State();
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
+
+        var effective = loaded.EffectiveOrders["O1"];
+        Assert.Equal("E1", effective.Id);
+        Assert.Equal("O1", effective.SourceOrderId);
+        Assert.Equal(2, effective.OrderVersion);
+        Assert.Equal("U1", effective.ToUnitId);
+        Assert.Equal(OrderIntent.Move, effective.Intent);
+        Assert.Equal("B", effective.TargetZoneId);
+        Assert.Equal("C", effective.ForbiddenZoneId);
+        Assert.Equal("Distorted", effective.Outcome);
+        Assert.Equal(355, effective.CreatedMinute);
+        Assert.Equal(360, effective.SentMinute);
+        Assert.Equal(365, effective.DeliverAt);
+        Assert.Equal(365, effective.EffectiveAtMinute);
+        Assert.Same(effective, loaded.Units["U1"].EffectiveOrder);
+        Assert.Equal("custom-ref", loaded.Units["U1"].EffectiveOrderId);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesCouriersAndEta()
+    {
+        var state = CreateV04State();
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
 
         Assert.Equal(state.Couriers.Count, loaded.Couriers.Count);
         for (int i = 0; i < state.Couriers.Count; i++)
@@ -68,23 +166,40 @@ public class PersistenceTests
             Assert.Equal(source.ExpectedDeliveryMinute, result.ExpectedDeliveryMinute);
             Assert.Equal(source.ExpectedReturnMinute, result.ExpectedReturnMinute);
             Assert.Equal(source.ReplacementMinute, result.ReplacementMinute);
+            Assert.Equal(source.SentMinute, result.SentMinute);
+            Assert.Equal(source.DeliverAt, result.DeliverAt);
+            Assert.Equal(source.ReturnAt, result.ReturnAt);
+            Assert.Equal(source.LossReturnAt, result.LossReturnAt);
+            Assert.Equal(source.TLeg, result.TLeg);
+            Assert.Equal(source.TLegBack, result.TLegBack);
             Assert.Equal(source.DeliveryConfirmed, result.DeliveryConfirmed);
             Assert.Equal(source.LostOnOutbound, result.LostOnOutbound);
             Assert.Equal(source.LostOnReturn, result.LostOnReturn);
         }
+    }
 
-        Assert.Equal(state.PendingCasualties.Count, loaded.PendingCasualties.Count);
-        for (int i = 0; i < state.PendingCasualties.Count; i++)
-        {
-            var source = state.PendingCasualties[i];
-            var result = loaded.PendingCasualties[i];
-            Assert.Equal(source.Minute, result.Minute);
-            Assert.Equal(source.UnitId, result.UnitId);
-            Assert.Equal(source.ZoneId, result.ZoneId);
-            Assert.Equal(source.CombatTickMinute, result.CombatTickMinute);
-            Assert.Equal(source.Applied, result.Applied);
-            Assert.Equal(source.Amount, result.Amount);
-        }
+    [Fact]
+    public void RoundTrip_PreservesReports()
+    {
+        var state = CreateV04State();
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
+
+        AssertReports(state.InTransitReports, loaded.InTransitReports);
+        AssertReports(state.DeliveredReports, loaded.DeliveredReports);
+        AssertReports(state.LostReports, loaded.LostReports);
+        Assert.Equal(40, loaded.InTransitReports[0].ReportedOwnStrength);
+        Assert.Null(loaded.InTransitReports[0].ReportedEnemyStrength);
+        Assert.Equal(25, loaded.DeliveredReports[0].ReportedEnemyStrength);
+        Assert.Equal("B", loaded.DeliveredReports[0].ObservedZoneId);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesKnowledgeAndEventLog()
+    {
+        var state = CreateV04State();
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
 
         Assert.True(loaded.Knowledge.Zones["B"].Conflicting);
         Assert.Equal(state.Knowledge.Zones["B"].Versions.Count, loaded.Knowledge.Zones["B"].Versions.Count);
@@ -96,40 +211,63 @@ public class PersistenceTests
         Assert.Equal(state.Knowledge.LastUpdatedMinute, loaded.Knowledge.LastUpdatedMinute);
         Assert.Equal(state.Knowledge.Facts["zone:B"].Count, loaded.Knowledge.Facts["zone:B"].Count);
 
-        var order = Assert.Single(loaded.Orders);
-        Assert.Equal("O1", order.Id);
-        Assert.Equal(3, order.OrderVersion);
-        Assert.Equal(375, order.DeliveredMinute);
-        Assert.Equal(0.25, order.AmbiguityScore, 3);
-        Assert.Equal(MovementMode.Covert, order.MovementMode);
-        Assert.Equal([OrderConstraint.NoZoneEntry], order.Constraints);
-        var branch = Assert.Single(order.Branches);
-        Assert.Equal(BranchCondition.BattleEnRoute, branch.Condition);
-        Assert.Equal(BranchAction.Bypass, branch.Then);
-        Assert.Equal(BranchAction.Hold, branch.Else);
+        Assert.Equal(
+            state.EventLog.Select(e => (e.GetType().Name, e.Minute)),
+            loaded.EventLog.Select(e => (e.GetType().Name, e.Minute)));
+        Assert.Equal(
+            state.PendingEvents.Select(e => (e.GetType().Name, e.Minute)),
+            loaded.PendingEvents.Select(e => (e.GetType().Name, e.Minute)));
 
-        var effectiveOrder = loaded.EffectiveOrders["O1"];
-        Assert.Equal(3, effectiveOrder.OrderVersion);
-        Assert.Equal(375, effectiveOrder.EffectiveAtMinute);
-        Assert.Equal(order.Id, effectiveOrder.SourceOrderId);
-        Assert.Same(effectiveOrder, loaded.Units["U1"].EffectiveOrder);
-        Assert.Equal("custom-ref", loaded.Units["U1"].EffectiveOrderId);
+        var answered = Assert.IsType<QueryAnswered>(loaded.EventLog[1]);
+        Assert.Equal("U1", answered.SourceId);
+        Assert.Equal("R3", answered.Report.Id);
+        Assert.Equal(ReportKind.Contact, answered.Report.Kind);
+        Assert.Equal(25, answered.Report.ReportedEnemyStrength);
 
-        Assert.Equal(state.Zones["A"].TravelMinutes, loaded.Zones["A"].TravelMinutes);
-        Assert.Equal(state.Zones["B"].EdgeTypes, loaded.Zones["B"].EdgeTypes);
-        Assert.Single(loaded.Zones["B"].Objects);
-        Assert.Single(loaded.Zones["B"].Cargo);
-        Assert.Single(loaded.Zones["B"].Civilians);
-        Assert.Equal(2, loaded.Zones["B"].Civilians[0].Panic);
-        Assert.Equal(Faction.Red, loaded.Zones["B"].Civilians[0].Loyalty);
-        Assert.Equal(state.Units["U1"].Traits, loaded.Units["U1"].Traits);
-        Assert.Equal(3, loaded.Units["U1"].Experience);
+        var delivered = Assert.IsType<ReportDelivered>(loaded.EventLog[2]);
+        Assert.Equal("R1", delivered.ReportId);
+        Assert.Equal("R1", delivered.Payload?.Id);
+        Assert.Equal("zone:B", delivered.Payload?.FactKey);
+    }
+
+    [Fact]
+    public void ContinuationAfterLoad_IsDeterministic()
+    {
+        var state = CreateV04State();
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
+
+        ScheduleContinuation(state);
+        ScheduleContinuation(loaded);
+
+        int target = state.Clock.Now + 20;
+        var original = state.Clock.AdvanceTo(target).Select(e => (e.GetType().Name, e.Minute)).ToList();
+        var restored = loaded.Clock.AdvanceTo(target).Select(e => (e.GetType().Name, e.Minute)).ToList();
+
+        Assert.NotEmpty(original);
+        Assert.Equal(original, restored);
+        Assert.Equal(state.Clock.Now, loaded.Clock.Now);
+        Assert.Equal(state.Clock.PendingKeys, loaded.Clock.PendingKeys);
+
+        var originalRng = new DeterministicRandomSource(state.Seed);
+        originalRng.Restore(state.RngState);
+        var restoredRng = new DeterministicRandomSource(loaded.Seed);
+        restoredRng.Restore(loaded.RngState);
+
+        for (int i = 0; i < 32; i++)
+            Assert.Equal(originalRng.NextInt(0, 1000), restoredRng.NextInt(0, 1000));
+
+        static void ScheduleContinuation(GameState target)
+        {
+            int now = target.Clock.Now;
+            target.Clock.Schedule(new ReportDue(now + 5, "U1", ReportKind.Status), now + 5, EventPhase.ReportCreate);
+            target.Clock.Schedule(new CombatTick(now + 10, "B"), now + 10, EventPhase.Combat);
+        }
     }
 
     [Fact]
     public void Deserialize_RejectsUnsupportedSchemaVersion()
     {
-        var json = GameStatePersistence.Serialize(CreateState());
+        var json = GameStatePersistence.Serialize(CreateV04State());
         var node = JsonNode.Parse(json)!;
         node["schemaVersion"] = PersistenceSchema.CurrentVersion + 1;
 
@@ -139,11 +277,12 @@ public class PersistenceTests
     [Fact]
     public void ApplyTo_RestoresExistingState()
     {
-        var state = CreateState();
+        var state = CreateV04State();
         var json = GameStatePersistence.Serialize(state);
         var target = new GameState
         {
             ScenarioId = "old",
+            HqZoneId = "Z",
             Clock = new Clock(0),
             Zones = new(),
             Units = new(),
@@ -153,12 +292,111 @@ public class PersistenceTests
         GameStatePersistence.ApplyTo(json, target);
 
         Assert.Equal(state.ScenarioId, target.ScenarioId);
+        Assert.Equal(state.HqZoneId, target.HqZoneId);
         Assert.Equal(state.Clock.Now, target.Clock.Now);
         Assert.Equal(state.Clock.PendingKeys, target.Clock.PendingKeys);
         Assert.Equal(state.RngState, target.RngState);
         Assert.Equal(state.EffectiveOrders.Count, target.EffectiveOrders.Count);
         Assert.Equal(state.InTransitReports.Count, target.InTransitReports.Count);
         Assert.Equal(state.Knowledge.Zones["B"].Versions.Count, target.Knowledge.Zones["B"].Versions.Count);
+    }
+
+    [Fact]
+    public void Serialize_ReportsFromSameSeedProduceIdenticalSavedJson()
+    {
+        var first = SerializeWithGeneratedReports(seed: 42);
+        var second = SerializeWithGeneratedReports(seed: 42);
+
+        Assert.Equal(first, second);
+        Assert.Contains("\"id\": \"R000001\"", first);
+    }
+
+    private static string SerializeWithGeneratedReports(int seed)
+    {
+        var factory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(seed));
+        var state = new GameState
+        {
+            ScenarioId = "s",
+            HqZoneId = "HQ",
+            Clock = new Clock(0),
+            Zones = new Dictionary<string, Zone>(),
+            Units = new Dictionary<string, Unit>(),
+            Knowledge = new PlayerKnowledge()
+        };
+
+        for (var index = 0; index < 3; index++)
+        {
+            var report = factory.Create(100 + index, 130 + index, "U1", 2, ReportKind.Contact, "contact");
+            state.InTransitReports.Add(report);
+            state.Knowledge.Apply(report);
+        }
+
+        return GameStatePersistence.Serialize(state);
+    }
+
+    [Fact]
+    public void Serialize_DeterministicIdsProduceIdenticalJson()
+    {
+        var first = SerializeDeterministicIds();
+        var second = SerializeDeterministicIds();
+
+        Assert.Equal(first, second);
+        Assert.Contains("\"id\": \"O1:v2\"", first);
+        Assert.Contains("\"C01\"", first);
+        Assert.Contains("\"C02\"", first);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesDeterministicEffectiveOrderAndCourierIds()
+    {
+        var state = CreateDeterministicIdsState();
+        var json = GameStatePersistence.Serialize(state);
+        var loaded = GameStatePersistence.Deserialize(json);
+
+        Assert.Equal("O1:v2", loaded.EffectiveOrders["O1"].Id);
+        Assert.Equal(state.Couriers.Select(courier => courier.Id), loaded.Couriers.Select(courier => courier.Id));
+        Assert.Equal(json, GameStatePersistence.Serialize(loaded));
+    }
+
+    private static string SerializeDeterministicIds() =>
+        GameStatePersistence.Serialize(CreateDeterministicIdsState());
+
+    private static GameState CreateDeterministicIdsState()
+    {
+        var friction = new FrictionTable();
+        var factory = new ReportFactory(friction, new DeterministicRandomSource(42));
+        var order = new Order
+        {
+            Id = "O1",
+            ToUnitId = "U1",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "B",
+            OrderVersion = 2,
+            CreatedMinute = 100,
+            IssuedAt = 100
+        };
+        var state = new GameState
+        {
+            ScenarioId = "s",
+            HqZoneId = "HQ",
+            Clock = new Clock(0),
+            Zones = new Dictionary<string, Zone>(),
+            Units = new Dictionary<string, Unit>(),
+            Knowledge = new PlayerKnowledge()
+        };
+
+        state.Orders.Add(order);
+        state.EffectiveOrders[order.Id] = EffectiveOrder.From(order);
+        new CourierPool(factory).EnsureCouriers(state, friction);
+
+        for (var index = 0; index < 3; index++)
+        {
+            var report = factory.Create(100 + index, 130 + index, "U1", 2, ReportKind.Contact, "contact");
+            state.InTransitReports.Add(report);
+            state.Knowledge.Apply(report);
+        }
+
+        return state;
     }
 
     private static void AssertReports(List<Report> expected, List<Report> actual)
@@ -176,20 +414,23 @@ public class PersistenceTests
             Assert.Equal(source.Confidence, result.Confidence);
             Assert.Equal(source.Kind, result.Kind);
             Assert.Equal(source.SourceFaction, result.SourceFaction);
+            Assert.Equal(source.ObservedZoneId, result.ObservedZoneId);
+            Assert.Equal(source.ReportedOwnStrength, result.ReportedOwnStrength);
+            Assert.Equal(source.ReportedEnemyStrength, result.ReportedEnemyStrength);
             Assert.Equal(source.FactKey, result.FactKey);
             Assert.Equal(source.Facts, result.Facts);
             Assert.Equal(source.ReportedBy, result.ReportedBy);
         }
     }
 
-    private static GameState CreateState()
+    private static GameState CreateV04State()
     {
         var clock = new Clock(360);
-        clock.Schedule(new OrderIssued(360, "O1"), new ScheduledAt(360, EventPhase.Delivery, 1));
-        clock.Schedule(new CombatTick(375, "B"), new ScheduledAt(375, EventPhase.Combat, 2));
-        clock.Schedule(new QuerySent(380, "U1", "U2"), new ScheduledAt(380, EventPhase.Delivery, 3));
+        clock.Schedule(new OrderIssued(360, "O0"), new ScheduledAt(360, EventPhase.Dispatch, 1));
+        clock.AdvanceTo(360).ToList();
+        clock.Schedule(new OrderDelivered(365, "O1"), new ScheduledAt(365, EventPhase.Delivery, 2));
+        clock.Schedule(new ReportDue(375, "U1", ReportKind.Status), new ScheduledAt(375, EventPhase.ReportCreate, 3));
         clock.AdvanceTo(365).ToList();
-        clock.Schedule(new ReportDue(365, "U1", ReportKind.Status), 365, EventPhase.ReportCreate);
 
         var zoneA = new Zone
         {
@@ -197,6 +438,7 @@ public class PersistenceTests
             Name = "A",
             Terrain = TerrainType.Open,
             TravelMinutes = { ["B"] = 30 },
+            CourierMinutes = { ["B"] = 10 },
             EdgeTypes = { ["B"] = EdgeType.Road },
             DefenseBonus = 1,
             Observation = 2,
@@ -208,61 +450,55 @@ public class PersistenceTests
             Name = "B",
             Terrain = TerrainType.Bridge,
             TravelMinutes = { ["A"] = 30 },
+            CourierMinutes = { ["A"] = 10 },
             EdgeTypes = { ["A"] = EdgeType.Crossing },
             BridgeIntact = false,
             FortificationLevel = 2,
             ControllingFaction = Faction.Red,
             Cover = 0.25,
             MoveMultiplier = 0.8,
-            TemporaryDefenseBonus = 1,
-            Cargo =
-            [
-                new Cargo
-                {
-                    Id = "C1",
-                    Name = "ammo",
-                    LocationZoneId = "B",
-                    Owner = Faction.Red,
-                    State = MovableObjectState.Moving,
-                    EtaMinute = 420,
-                    PrisonerStatus = PrisonerStatus.NotInterrogated,
-                    Quantity = 12,
-                    Type = CargoType.Ammo
-                }
-            ],
-            Civilians =
-            [
-                new CivilianGroup
-                {
-                    Id = "CV1",
-                    Name = "civilians",
-                    LocationZoneId = "B",
-                    Owner = Faction.Neutral,
-                    Quantity = 30,
-                    Panic = 2,
-                    Loyalty = Faction.Red,
-                    Casualties = 1,
-                    EvacuationTargetZoneId = "A",
-                    EvacuationDeadline = 450
-                }
-            ],
-            Objects =
-            [
-                new ZoneObject
-                {
-                    Id = "O1",
-                    Name = "bridge",
-                    Kind = ZoneObjectKind.Bridge,
-                    ZoneId = "B",
-                    EdgeId = "A-B",
-                    Integrity = 40,
-                    State = ZoneObjectState.Damaged,
-                    DefenseBonus = 1,
-                    ObservationBonus = 1,
-                    AmmoCapacity = 10,
-                    ControlledBy = Faction.Red
-                }
-            ]
+            TemporaryDefenseBonus = 1
+        };
+
+        var order = new Order
+        {
+            Id = "O1",
+            ToUnitId = "U1",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "B",
+            ForbiddenZoneId = "C",
+            Outcome = "Distorted",
+            CreatedMinute = 355,
+            SentMinute = 360,
+            DeliverAt = 365,
+            NotLaterThan = 400,
+            ReportBy = 410,
+            IssuedAt = 355,
+            AmbiguityScore = 0.25,
+            OrderVersion = 2,
+            OriginalText = "move B",
+            Explanation = "shortest road",
+            IssuerId = "HQ"
+        };
+        var effectiveOrder = new EffectiveOrder
+        {
+            Id = "E1",
+            SourceOrderId = "O1",
+            OrderVersion = 2,
+            ToUnitId = "U1",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "B",
+            ForbiddenZoneId = "C",
+            Outcome = "Distorted",
+            CreatedMinute = 355,
+            SentMinute = 360,
+            DeliverAt = 365,
+            NotLaterThan = 400,
+            ReportBy = 410,
+            EffectiveAtMinute = 365,
+            AmbiguityScore = 0.25,
+            OriginalText = "move B",
+            Note = "accepted"
         };
 
         var unit = new Unit
@@ -272,87 +508,35 @@ public class PersistenceTests
             Type = UnitType.Infantry,
             Strength = 40,
             Readiness = 70,
-            Morale = 65,
-            Fatigue = 3,
             Ammo = 80,
             LocationZoneId = "A",
-            Posture = Posture.Defend,
+            IsOnEdge = true,
+            EdgeFromZoneId = "A",
+            EdgeToZoneId = "B",
+            RemainingMinutes = 12,
+            EntryEdgeType = EdgeType.Road,
+            PendingOrder = order,
+            LastMovedMinute = 360,
+            LastFoughtMinute = 330,
+            Posture = Posture.March,
+            SpeedKmh = 4,
             Traits = new CommanderTraits(2, 1, 3, 0, 2),
             CurrentOrderId = "O1",
             Faction = Faction.Blue,
             InitialStrengthSnapshot = 50,
             Training = 2,
             Experience = 3,
-            CommandLossResilient = true,
-            Concealed = true,
-            AttentionEdgeId = "A-B",
-            MoveEdgeId = "A-B",
-            GuardOfObjectId = "O1",
-            PoorControl = true
+            EffectiveOrder = effectiveOrder
         };
-        var enemy = new Unit
-        {
-            Id = "ENEMY_1",
-            Name = "E1",
-            Type = UnitType.Artillery,
-            Strength = 25,
-            Readiness = 90,
-            Morale = 80,
-            Ammo = 40,
-            LocationZoneId = "B",
-            Traits = new CommanderTraits(1, 2, 1, 1),
-            Faction = Faction.Red,
-            CommanderLost = true,
-            Captured = false,
-            NoPrisonersPolicy = true
-        };
-
-        var order = new Order
-        {
-            Id = "O1",
-            ToUnitId = "U1",
-            Intent = OrderIntent.Occupy,
-            TargetZoneId = "B",
-            NotLaterThan = 450,
-            ReportBy = 465,
-            IssuedAt = 360,
-            AmbiguityScore = 0.25,
-            OrderVersion = 3,
-            MovementMode = MovementMode.Covert,
-            OriginalText = "occupy B",
-            Explanation = "bridge",
-            IssuerId = "HQ",
-            DeliveredMinute = 375,
-            Constraints = [OrderConstraint.NoZoneEntry],
-            VaguePatterns = ["很快"],
-            Branches =
-            [
-                new OrderBranch(BranchCondition.BattleEnRoute, BranchAction.Bypass, BranchAction.Hold, "NoEngagement")
-            ]
-        };
-        var effectiveOrder = new EffectiveOrder
-        {
-            Id = "E1",
-            SourceOrderId = "O1",
-            OrderVersion = 3,
-            ToUnitId = "U1",
-            Intent = OrderIntent.Occupy,
-            TargetZoneId = "B",
-            EffectiveAtMinute = 375,
-            Constraints = [OrderConstraint.NoZoneEntry],
-            Branches = [new OrderBranch(BranchCondition.BattleEnRoute, BranchAction.Bypass)],
-            SelectedBranch = new OrderBranch(BranchCondition.BattleEnRoute, BranchAction.Bypass),
-            AmbiguityScore = 0.25,
-            Note = "accepted",
-            OriginalText = "occupy B"
-        };
-        unit.EffectiveOrder = effectiveOrder;
         unit.EffectiveOrderId = "custom-ref";
 
         var transit = Report.Create(360, 400, "U1", 2, ReportKind.Status, "status", "zone:B", Faction.Blue, "U1",
-            new Dictionary<string, string> { ["zoneId"] = "B", ["strength"] = "80" });
+            new Dictionary<string, string> { ["zoneId"] = "B", ["strength"] = "80" },
+            observedZoneId: "B", reportedOwnStrength: 40);
         transit.Id = "R1";
-        var delivered = Report.Create(370, 375, "U1", 3, ReportKind.Contact, "contact", "zone:B", Faction.Blue);
+        var delivered = Report.Create(370, 375, "U1", 3, ReportKind.Contact, "contact", "zone:B", Faction.Blue, "U1",
+            new Dictionary<string, string> { ["zoneId"] = "B", ["strength"] = "40" },
+            observedZoneId: "B", reportedOwnStrength: 40, reportedEnemyStrength: 25);
         delivered.Id = "R3";
         var lost = Report.Create(365, 395, "ENEMY_1", 1, ReportKind.Silence, "silence", "zone:A", Faction.Red);
         lost.Id = "R2";
@@ -360,9 +544,10 @@ public class PersistenceTests
         var state = new GameState
         {
             ScenarioId = "SCN",
+            HqZoneId = "A",
             Clock = clock,
             Zones = new Dictionary<string, Zone> { ["A"] = zoneA, ["B"] = zoneB },
-            Units = new Dictionary<string, Unit> { ["U1"] = unit, ["ENEMY_1"] = enemy },
+            Units = new Dictionary<string, Unit> { ["U1"] = unit },
             Knowledge = new PlayerKnowledge(),
             Seed = 42,
             RngState = 987654321,
@@ -385,7 +570,12 @@ public class PersistenceTests
             ReturnTime = 30,
             ExpectedDeliveryMinute = 390,
             ExpectedReturnMinute = 420,
-            ReplacementMinute = 480
+            ReplacementMinute = 480,
+            SentMinute = 360,
+            DeliverAt = 390,
+            ReturnAt = 420,
+            TLeg = 30,
+            TLegBack = 30
         });
         state.Couriers.Add(new Courier
         {
@@ -398,11 +588,11 @@ public class PersistenceTests
             ExpectedDeliveryMinute = 380,
             ExpectedReturnMinute = 400,
             DeliveryConfirmed = true,
-            LostOnReturn = false
+            LossReturnAt = 445,
+            TLeg = 15,
+            TLegBack = 20
         });
-        state.PendingCasualties.Add(new PendingCasualty(390, "U1", 7) { ZoneId = "B", CombatTickMinute = 390 });
-        state.PendingCasualties.Add(new PendingCasualty(400, "ENEMY_1", 3) { ZoneId = "B", Applied = true });
-        state.PendingEvents.Add(new PoorControlEntered(365, "ENEMY_1", "低控制"));
+        state.PendingEvents.Add(new ReportDue(370, "U1", ReportKind.Status));
         state.Knowledge.Apply(new Report
         {
             Id = "K1",
@@ -411,6 +601,7 @@ public class PersistenceTests
             FromUnitId = "U1",
             Text = "Blue",
             Confidence = 2,
+            ObservedZoneId = "B",
             FactKey = "zone:B",
             Facts = new Dictionary<string, string> { ["zoneId"] = "B", ["value"] = "Blue" }
         });
@@ -422,13 +613,14 @@ public class PersistenceTests
             FromUnitId = "ENEMY_1",
             Text = "Red",
             Confidence = 2,
+            ObservedZoneId = "B",
             FactKey = "zone:B",
             Facts = new Dictionary<string, string> { ["zoneId"] = "B", ["value"] = "Red" }
         });
         state.EventLog.Add(new OrderIssued(360, "O1"));
         state.EventLog.Add(new QueryAnswered(370, "U1", delivered));
-        state.EventLog.Add(new ZoneControlChanged(375, "B", Faction.Blue));
         state.EventLog.Add(new ReportDelivered(380, "R1", "U1", transit));
+        state.EventLog.Add(new ZoneControlChanged(375, "B", Faction.Blue));
         state.EventLog.Add(new CourierLost(385, "C1", "return"));
         return state;
     }

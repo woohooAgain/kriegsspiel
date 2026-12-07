@@ -2,18 +2,25 @@ using System.Runtime.CompilerServices;
 using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
+using Kriegsspiel.Core.Orders;
 using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Arbitration;
 
 public sealed class Arbiter
 {
+    private const int CommandPhaseMinutes = 30;
+    private const int CombatIntervalMinutes = 30;
+    private const int RestReadinessGain = 5;
+    private const int MaxReadiness = 100;
+
     private sealed class ArbiterState
     {
         public readonly HashSet<string> DeliveredReports = new(StringComparer.Ordinal);
         public readonly HashSet<string> KnownInTransit = new(StringComparer.Ordinal);
         public readonly Dictionary<string, (int Minute, bool Lost)> ScheduledOrderDeliveries = new(StringComparer.Ordinal);
         public readonly HashSet<string> DispatchedOrders = new(StringComparer.Ordinal);
+        public readonly HashSet<(int Minute, string ZoneId)> ResolvedCombat = new();
     }
 
     private readonly ConditionalWeakTable<GameState, ArbiterState> _states = new();
@@ -25,6 +32,9 @@ public sealed class Arbiter
     private readonly ICombatResolver _combat;
     private readonly IKnowledgeUpdater _knowledge;
     private readonly IReportFactory _reports;
+    private readonly ReconResolver _recon;
+    private readonly ObjectiveEvaluator _objectives;
+    private readonly Scenario? _scenario;
 
     public Arbiter(FrictionTable f, Random rng,
                    ITransmissionResolver t, IUnderstandingResolver u,
@@ -36,7 +46,8 @@ public sealed class Arbiter
     public Arbiter(FrictionTable f, Random rng,
                    ITransmissionResolver t, IUnderstandingResolver u,
                    IExecutionResolver ex, ICombatResolver c,
-                   IKnowledgeUpdater knowledge, IReportFactory reports)
+                   IKnowledgeUpdater knowledge, IReportFactory reports,
+                   Scenario? scenario = null)
     {
         _f = f;
         _rng = rng;
@@ -46,9 +57,12 @@ public sealed class Arbiter
         _combat = c;
         _knowledge = knowledge;
         _reports = reports;
+        _recon = new ReconResolver(reports, rng);
+        _objectives = new ObjectiveEvaluator(Faction.Blue);
+        _scenario = scenario;
     }
 
-    public TurnResult AdvanceTo(int target, GameState state, IReadOnlyList<Orders.Order> newOrders)
+    public TurnResult AdvanceTo(int target, GameState state, IReadOnlyList<Order> newOrders)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(newOrders);
@@ -59,37 +73,63 @@ public sealed class Arbiter
         var deliveredNow = new List<Report>();
 
         _transmission.EnsureCouriers(state, _f);
-        SyncCourierState(state, astate);
+        SyncCourierState(state, astate, state.Clock.Now);
+        AcceptCommandPhaseOrders(state, newOrders, astate);
+        SyncCourierState(state, astate, state.Clock.Now);
 
-        foreach (var o in newOrders)
+        while (state.Clock.Now < target)
         {
-            if (!state.Orders.Any(existing => existing.Id == o.Id))
-                state.Orders.Add(o);
-            ScheduleOrderTransmission(state, o, astate);
+            int minute = state.Clock.Now + 1;
+
+            foreach (var evt in state.Clock.AdvanceTo(minute))
+            {
+                state.EventLog.Add(evt);
+                var produced = Dispatch(evt, state, astate, deliveredNow);
+                HandleProducedReports(produced, state, astate, deliveredNow);
+                ApplyEventSideEffects(evt, state, astate);
+            }
+
+            RunRecon(state, minute, astate, deliveredNow);
+
+            if (minute % CommandPhaseMinutes == 0)
+            {
+                ResolveContestedCombats(state, minute, astate, deliveredNow);
+                ApplyRest(state, minute);
+            }
+
+            SyncCourierState(state, astate, minute);
         }
 
-        SyncCourierState(state, astate);
-
-        foreach (var evt in state.Clock.AdvanceTo(target))
-        {
-            state.EventLog.Add(evt);
-            SyncCourierState(state, astate);
-            var produced = Dispatch(evt, state, target, astate, deliveredNow);
-            HandleProducedReports(produced, state, target, astate, deliveredNow);
-            ApplyEventSideEffects(evt, state, astate);
-            SyncCourierState(state, astate);
-        }
-
-        SyncCourierState(state, astate);
         FinalizeBoundaryDeliveries(state, target, astate, deliveredNow);
 
-        return new TurnResult(deliveredNow, state.Clock.Now);
+        ScenarioObjectiveEvaluation? evaluation = null;
+        if (_scenario is not null && state.EndMinute is int end && state.Clock.Now >= end)
+            evaluation = _objectives.Evaluate(_scenario, state);
+
+        return new TurnResult(deliveredNow, state.Clock.Now, evaluation);
+    }
+
+    private void AcceptCommandPhaseOrders(GameState state, IReadOnlyList<Order> newOrders, ArbiterState astate)
+    {
+        if (newOrders.Count == 0) return;
+
+        int now = state.Clock.Now;
+        if (now % CommandPhaseMinutes != 0)
+            throw new InvalidOperationException("Orders may only be submitted during a command phase.");
+        if (state.EndMinute is int end && now >= end)
+            throw new InvalidOperationException("The scenario has already ended.");
+
+        foreach (var order in newOrders.OrderBy(o => o.Id, StringComparer.Ordinal))
+        {
+            if (!state.Orders.Any(existing => existing.Id == order.Id))
+                state.Orders.Add(order);
+            ScheduleOrderTransmission(state, order, astate);
+        }
     }
 
     private IEnumerable<Report> Dispatch(
         GameEvent e,
         GameState s,
-        int target,
         ArbiterState astate,
         List<Report> deliveredNow)
     {
@@ -110,16 +150,18 @@ public sealed class Arbiter
             case ReportDue r:
                 return _execution.GenerateReport(r, s, _f, _rng);
             case CombatTick c:
+                if (!astate.ResolvedCombat.Add((c.Minute, c.ZoneId)))
+                    return Array.Empty<Report>();
                 return _combat.Resolve(c, s, _f, _rng);
             case ReportDelivered rd:
-                DeliverReportEvent(rd, s, target, astate, deliveredNow);
+                DeliverReportEvent(rd, s, astate, deliveredNow);
                 return Array.Empty<Report>();
             case PendingCasualties pc:
                 ApplyPendingCasualties(pc, s);
                 return Array.Empty<Report>();
             case QueryAnswered qa:
                 if (qa.Report is not null)
-                    DeliverOrTrackReport(qa.Report, s, target, astate, deliveredNow, ensureScheduled: false);
+                    DeliverOrTrackReport(qa.Report, s, astate, deliveredNow, ensureScheduled: false);
                 return Array.Empty<Report>();
             default:
                 return Array.Empty<Report>();
@@ -137,6 +179,67 @@ public sealed class Arbiter
                 astate.DispatchedOrders.Add(ol.OrderId);
                 break;
         }
+    }
+
+    private void RunRecon(GameState state, int minute, ArbiterState astate, List<Report> deliveredNow)
+    {
+        foreach (var unit in state.Units.Values
+                     .Where(u => u.Faction == Faction.Blue && u.Strength > 0 && !u.Captured)
+                     .OrderBy(u => u.Id, StringComparer.Ordinal))
+        {
+            var report = _recon.ResolveRecon(unit, state, minute);
+            if (report is not null)
+                HandleProducedReports([report], state, astate, deliveredNow);
+        }
+    }
+
+    private void ResolveContestedCombats(GameState state, int minute, ArbiterState astate, List<Report> deliveredNow)
+    {
+        foreach (var zone in state.Zones.Values.OrderBy(z => z.Id, StringComparer.Ordinal))
+        {
+            if (!HasBothSides(state, zone)) continue;
+            if (!astate.ResolvedCombat.Add((minute, zone.Id))) continue;
+
+            var tick = new CombatTick(minute, zone.Id);
+            state.EventLog.Add(tick);
+            var produced = _combat.Resolve(tick, state, _f, _rng);
+            HandleProducedReports(produced, state, astate, deliveredNow);
+        }
+    }
+
+    private void ApplyRest(GameState state, int minute)
+    {
+        int windowStart = minute - CombatIntervalMinutes;
+
+        foreach (var unit in state.Units.Values
+                     .Where(u => u.Strength > 0)
+                     .OrderBy(u => u.Id, StringComparer.Ordinal))
+        {
+            bool moved = unit.LastMovedMinute is int movedMinute && movedMinute >= windowStart;
+            bool fought = unit.LastFoughtMinute is int foughtMinute && foughtMinute >= windowStart;
+            if (moved || fought) continue;
+
+            if (unit.Readiness < MaxReadiness)
+                unit.Readiness = Math.Min(MaxReadiness, unit.Readiness + RestReadinessGain);
+        }
+    }
+
+    private static bool HasBothSides(GameState state, Zone zone)
+    {
+        bool friendly = false;
+        bool hostile = false;
+
+        foreach (var id in zone.PresentUnitIds.OrderBy(id => id, StringComparer.Ordinal))
+        {
+            if (!state.Units.TryGetValue(id, out var unit)) continue;
+            if (unit.IsOnEdge || unit.LocationZoneId != zone.Id) continue;
+            if (unit.Strength <= 0 || unit.Captured) continue;
+
+            if (unit.Faction == Faction.Blue) friendly = true;
+            else if (unit.Faction == Faction.Red) hostile = true;
+        }
+
+        return friendly && hostile;
     }
 
     private void AfterUnitStep(GameState state, string unitId, int minute)
@@ -160,8 +263,8 @@ public sealed class Arbiter
 
     private static int NextCombatTickMinute(int minute)
     {
-        if (minute % 30 == 0) return minute;
-        return ((minute / 30) + 1) * 30;
+        if (minute % CombatIntervalMinutes == 0) return minute;
+        return ((minute / CombatIntervalMinutes) + 1) * CombatIntervalMinutes;
     }
 
     private void ApplyPendingCasualties(PendingCasualties evt, GameState state)
@@ -184,10 +287,10 @@ public sealed class Arbiter
         }
     }
 
-    private void ScheduleOrderTransmission(GameState state, Orders.Order order, ArbiterState astate)
+    private void ScheduleOrderTransmission(GameState state, Order order, ArbiterState astate)
     {
         var result = _transmission.Transmit(order, state, _f, _rng);
-        SyncCourierState(state, astate);
+        SyncCourierState(state, astate, state.Clock.Now);
 
         if (TryScheduleFromCourier(state, order.Id, astate))
             return;
@@ -216,9 +319,9 @@ public sealed class Arbiter
         return true;
     }
 
-    private void SyncCourierState(GameState state, ArbiterState astate)
+    private void SyncCourierState(GameState state, ArbiterState astate, int minute)
     {
-        _transmission.UpdateTo(state, state.Clock.Now, _rng);
+        _transmission.UpdateTo(state, Math.Max(state.Clock.Now, minute), _rng);
         foreach (var courier in state.Couriers)
         {
             if (string.IsNullOrWhiteSpace(courier.AssignedOrderId)) continue;
@@ -229,62 +332,61 @@ public sealed class Arbiter
     private void HandleProducedReports(
         IEnumerable<Report> produced,
         GameState state,
-        int target,
         ArbiterState astate,
         List<Report> deliveredNow)
     {
         foreach (var report in produced)
-            DeliverOrTrackReport(report, state, target, astate, deliveredNow, ensureScheduled: true);
+            DeliverOrTrackReport(report, state, astate, deliveredNow, ensureScheduled: true);
     }
 
-    private void DeliverReportEvent(ReportDelivered evt, GameState state, int target, ArbiterState astate, List<Report> deliveredNow)
+    private void DeliverReportEvent(ReportDelivered evt, GameState state, ArbiterState astate, List<Report> deliveredNow)
     {
         Report? report = evt.Payload;
         if (report is null)
             report = state.InTransitReports.FirstOrDefault(r => r.Id == evt.ReportId)
                   ?? state.DeliveredReports.FirstOrDefault(r => r.Id == evt.ReportId);
         if (report is null) return;
-        DeliverOrTrackReport(report, state, target, astate, deliveredNow, ensureScheduled: false);
+        DeliverOrTrackReport(report, state, astate, deliveredNow, ensureScheduled: false);
     }
 
     private void DeliverOrTrackReport(
         Report report,
         GameState state,
-        int target,
         ArbiterState astate,
         List<Report> deliveredNow,
         bool ensureScheduled)
     {
         if (report is null) return;
 
-        if (report.ArrivesAt <= state.Clock.Now || report.ArrivesAt <= target)
+        if (report.ArrivesAt <= state.Clock.Now)
         {
-            if (report.ArrivesAt > target)
-            {
-                TrackInTransit(report, state, astate, ensureScheduled);
-                return;
-            }
-
-            if (astate.DeliveredReports.Add(report.Id))
-            {
-                state.InTransitReports.RemoveAll(r => r.Id == report.Id);
-                if (!state.DeliveredReports.Any(r => r.Id == report.Id))
-                    state.DeliveredReports.Add(report);
-                try { _knowledge.Apply(state.Knowledge, report); } catch { }
-                deliveredNow.Add(report);
-            }
+            DeliverReport(report, state, astate, deliveredNow);
             return;
         }
 
         TrackInTransit(report, state, astate, ensureScheduled);
     }
 
+    private void DeliverReport(Report report, GameState state, ArbiterState astate, List<Report> deliveredNow)
+    {
+        if (!astate.DeliveredReports.Add(report.Id)) return;
+
+        state.InTransitReports.RemoveAll(r => r.Id == report.Id);
+        if (!state.DeliveredReports.Any(r => r.Id == report.Id))
+            state.DeliveredReports.Add(report);
+
+        try { _knowledge.Apply(state.Knowledge, report); } catch { }
+        deliveredNow.Add(report);
+    }
+
     private void TrackInTransit(Report report, GameState state, ArbiterState astate, bool ensureScheduled)
     {
-        if (!state.InTransitReports.Any(r => r.Id == report.Id) && !astate.DeliveredReports.Contains(report.Id))
+        bool alreadyTracked = state.InTransitReports.Any(r => r.Id == report.Id);
+        if (!alreadyTracked && !astate.DeliveredReports.Contains(report.Id))
             state.InTransitReports.Add(report);
 
-        if (!ensureScheduled) return;
+        if (!ensureScheduled || alreadyTracked) return;
+
         int at = Math.Max(state.Clock.Now, report.ArrivesAt);
         if (astate.KnownInTransit.Add(report.Id))
             state.Clock.Schedule(new ReportDelivered(at, report.Id, report.FromUnitId, report), at, EventPhase.ReportDeliver);
@@ -293,6 +395,6 @@ public sealed class Arbiter
     private void FinalizeBoundaryDeliveries(GameState state, int target, ArbiterState astate, List<Report> deliveredNow)
     {
         foreach (var report in state.InTransitReports.Where(r => r.ArrivesAt <= target).ToList())
-            DeliverOrTrackReport(report, state, target, astate, deliveredNow, ensureScheduled: false);
+            DeliverOrTrackReport(report, state, astate, deliveredNow, ensureScheduled: false);
     }
 }
