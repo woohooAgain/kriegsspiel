@@ -10,7 +10,6 @@ permission:
   bash: deny
   task: allow
   skill: allow
-  lsp: allow
 ---
 
 # Роль: repo-navigator (навигация по контексту)

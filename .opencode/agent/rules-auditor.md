@@ -1,5 +1,5 @@
 ---
-description: 'Use for authoritative audits of docs/gameDocs/rules.md: contradictions, gaps, balance proposals, and rules interpretation for analyst/architect/implementer.'
+description: Use for authoritative audits of docs/gameDocs/rules.md: contradictions, gaps, balance proposals, and rules interpretation for analyst/architect/implementer.
 mode: subagent
 permission:
   read: allow
@@ -9,7 +9,6 @@ permission:
   edit: allow
   task: allow
   skill: allow
-  lsp: allow
   bash:
     "*": ask
     "git *": allow
