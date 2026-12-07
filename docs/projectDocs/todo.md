@@ -104,7 +104,7 @@
 |---|---|---|---|---|
 | Wave 5 — фундамент v0.4 | `T-50`–`T-54`, `T-54a` | нет; `T-51`–`T-53` после `T-50`; `T-54` после `T-53`; `T-54a` после `T-53`/`T-54` | G1=`T-50`; G2=`T-51`,`T-52`,`T-53`; G3=`T-54`; G4=`T-54a` | См. «Wave 5 — сценарий». Build + полный test + фильтры домена/часов/PRNG/контента/движения/донесений; unit-aware §6-strength на resolver-пути; нет новых проектов/типов. |
 | Wave 6 — механики ядра | `T-55`–`T-60`, `T-56a` | Wave 5 (включая `T-54a`); `T-55`–`T-58` после `T-54a`; `T-56a` после `T-55`/`T-56`, до `T-59`; `T-59` после `T-56` (A/`AmbiguityScorer.Score`) и `T-56a` (единый токен `FailedRejected`); `T-60` после `T-56`/`T-59` | G1=`T-55`,`T-56`,`T-57`,`T-58`; G1b=`T-56a`; G2=`T-59`; G3=`T-60` | См. «Wave 6 — сценарий». Build + полный test + фильтры transmission/understanding/execution/combat/recon/objective/doctrine; проверки формул §4–§7, unit-aware §6-strength и единого статус-токена `FailedRejected`. |
-| Wave 7 — интеграция, консоль, persistence, удаление LLM | `T-61`–`T-64`, `T-67` | Wave 6; `T-63` после `T-61`; `T-62` после `T-61`/`T-63`; `T-64` после `T-62`; `T-67` после `T-64`/`T-63`/`T-62` | G1=`T-61`; G2=`T-63`; G3=`T-62`; G4=`T-64`; G5=`T-67` | См. «Wave 7 — сценарий». Build + полный test + TTY `test_01`/`crossing_01` из keystroke-fixture + console save/load + отсутствие LLM (`appsettings.json`/repo-wide) и новых типов + PI-024-критерий + детерминизм `Report.Id`/saved JSON (`T-67`). |
+| Wave 7 — интеграция, консоль, persistence, удаление LLM | `T-61`–`T-64`, `T-67` | Wave 6; `T-63` после `T-61`; `T-62` после `T-61`/`T-63`; `T-64` после `T-62`; `T-67` после `T-64`/`T-63`/`T-62` | G1=`T-61`; G2=`T-63`; G3=`T-62`; G4=`T-64`; G5=`T-67` | См. «Wave 7 — сценарий». Build + полный test + TTY `test_01`/`crossing_01` из keystroke-fixture + console save/load + отсутствие LLM (`appsettings.json`/repo-wide) и новых типов + PI-024-критерий + детерминизм `Report.Id`/`EffectiveOrder.Id`/id курьера/saved JSON (`T-67`). |
 | Wave 8 — удаление scaffolding и документация | `T-65`, `T-66` | Wave 7; `T-66` после `T-65` | G1=`T-65`; G2=`T-66` (роль `docs-maintainer`) | См. «Wave 8 — сценарий». Build/test зелёные; extended-члены/типы удалены; docs соответствуют v0.4; `AGENTS.md`/`rules.md` не изменены. |
 
 ## Сценарии проверок волн (для verifier)
@@ -153,7 +153,7 @@
   - `T-62` (UI/DI): build + TTY-сценарий из закоммиченного keystroke-fixture (см. «TTY/детерминизм»). Утверждения: меню ОБСТАНОВКА/КАРТА/ПРИКАЗ/ЗАПРОС/ЖУРНАЛ/ВРЕМЯ/СОХРАНИТЬ/ЗАГРУЗИТЬ/ВЫЙТИ; доступны только move/hold/recon, targetZone, deadline, forbiddenZone; предпросмотр A/P; карта/журнал/обстановка используют только доставленные донесения/лог и топологию; различают `QuerySilence`/`ReportLost`; LLM не вызывается; `grep -nE '"UseLlm"|"Llm"' Kriegsspiel.Console/appsettings.json` пуст (LLM-ключи удалены в `T-62`).
   - `T-63` (persistence): `PersistenceTests`. Утверждения: round-trip сохраняет минуту/очередь часов, RNG state/seed, зоны/рёбра/edge-локации, приказы/effective/pending/outcome, курьеров/ETA, in-transit/delivered отчёты, knowledge/report log, EventLog; после load продолжение детерминировано.
   - `T-64` (удаление LLM): build/test. Утверждения: `Kriegsspiel.AI` удалён из решения и ссылок Console; LLM-классы/промпты/тесты удалены; `grep -R "Kriegsspiel.AI\|UseLlm\|Llm" -n --include='*.cs' --include='*.csproj' --include='*.slnx' --include='*.json' .` не находит живых ссылок (кроме истории git и docs); `DeterministicRandomSource` остаётся; `appsettings.json` проверяется read-only (удаление ключей — ownership `T-62`).
-  - `T-67` (детерминизм `Report.Id`/saved JSON): `ReportTests` + `PersistenceTests` + TTY `test_01` ×2. Утверждения: при одинаковом seed/порядке создания донесений `Report.Id` совпадает (детерминированный run-scoped уникальный id, без случайного `Guid`); `Report.Id` уникален в пределах прогона; производный `FactKey` детерминирован; два TTY-прогона `test_01` с одинаковым seed дают идентичные `saves/*.json` после нормализации имени файла (см. «TTY/детерминизм»).
+  - `T-67` (детерминизм `Report.Id`/`EffectiveOrder.Id`/id курьера/saved JSON): `ReportTests` + `PersistenceTests` + TTY `test_01` ×2. Утверждения: при одинаковом seed/порядке создания донесений `Report.Id` совпадает (детерминированный run-scoped уникальный id, без случайного `Guid`); `Report.Id` уникален в пределах прогона; производный `FactKey` детерминирован; `EffectiveOrder.Id` (из `order.Id` + `OrderVersion`) и id курьера (замена потерянного/`EnsureCouriers`) детерминированы; два TTY-прогона `test_01` с одинаковым seed дают идентичные `saves/*.json` после нормализации имени файла (включая `effectiveOrders[].value.id` и `couriers[].id`; см. «TTY/детерминизм»).
 - **TTY/детерминизм (scripted input):** интерактивный `SelectionPrompt` (`Kriegsspiel.Console/Startup/GameLoop.cs`) требует TTY, поэтому вход подаётся из закоммиченных keystroke-fixture через псевдотерминал `script` (redirect в stdin самого `script`, не в дочерний `dotnet run`).
   - Fixtures (владелец `T-62`): `Kriegsspiel.Console/Fixtures/test_01.stdin`, `Kriegsspiel.Console/Fixtures/crossing_01.stdin` — байтовые последовательности (стрелка вниз `\x1b[B`, Enter `\r`). `test_01` покрывает `ОБСТАНОВКА` → `КАРТА` → `ПРИКАЗ` (значения по умолчанию) → `ВРЕМЯ` ×2 → `СОХРАНИТЬ` → `ЗАГРУЗИТЬ` → `ВЫЙТИ`; `crossing_01` — `ОБСТАНОВКА` → `ЖУРНАЛ` → `ВЫЙТИ`. Fixture перегенерируется `T-62` после переделки `GameLoop`/`OrderBuilder`; точная последовательность и способ получения фиксируются в handoff.
 - **Smoke-команды (псевдотерминал + fixture в stdin `script`):**
@@ -161,7 +161,7 @@
   - `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/mvp-smoke-crossing_01.log < Kriegsspiel.Console/Fixtures/crossing_01.stdin`
   - Утверждения: оба прогона доходят до `Сценарий завершён.` и завершаются кодом 0 (без зависания на `SelectionPrompt`); лог содержит все пункты меню и вывод выбранных действий; `СОХРАНИТЬ`→`ЗАГРУЗИТЬ` проходит TTY-путь `SaveCommand`/`LoadCommand` (сообщение `Сохранение загружено.`).
   - Детерминизм: два прогона `test_01` с одинаковым seed; сравнить содержимое сохранённых `saves/*.json` (нормализовать имя файла) — совпадение; детерминизм `Report.Id`/`FactKey` и равенство saved JSON обеспечивает `T-67`.
-- **Критерий (PI-024):** общие команды, `T-61`–`T-64`, `T-67`, TTY-прогоны из keystroke-fixture, console save/load подтверждены; детерминизм `Report.Id`/`FactKey` и saved-JSON (два `test_01` прогона с одинаковым seed → идентичные `saves/*.json` после нормализации имени) подтверждён (`T-67`); LLM/dual-engine отсутствуют (`appsettings.json` без `UseLlm`/`Llm`; repo-wide grep включая `*.json`); compile seam `Arbiter`(`T-61`)↔`ServiceRegistration`(`T-62`) подтверждён; новых проектов/типов нет (pathspec). Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия.
+- **Критерий (PI-024):** общие команды, `T-61`–`T-64`, `T-67`, TTY-прогоны из keystroke-fixture, console save/load подтверждены; детерминизм `Report.Id`/`FactKey`, `EffectiveOrder.Id` и id курьера (замена потерянного/`EnsureCouriers`), а также saved-JSON (два `test_01` прогона с одинаковым seed → идентичные `saves/*.json` после нормализации имени, включая `effectiveOrders[].value.id` и `couriers[].id`) подтверждён (`T-67`); LLM/dual-engine отсутствуют (`appsettings.json` без `UseLlm`/`Llm`; repo-wide grep включая `*.json`); compile seam `Arbiter`(`T-61`)↔`ServiceRegistration`(`T-62`) подтверждён; новых проектов/типов нет (pathspec). Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия.
 
 ### Wave 8 — сценарий проверок волны (cleanup/docs)
 
@@ -714,9 +714,11 @@
 ### T-67 — Детерминированный Report.Id / saved JSON
 - **ID:** `T-67`
 - **Волна:** Wave 7
-- **Покрывает:** `rules.md §2` (детерминизм/воспроизводимость тика); требование «одинаковый seed/порядок → одинаковое состояние», включая сохраняемый JSON; устранение недетерминизма `Report.Id` на production-пути (случайный `Guid`).
+- **Покрывает:** `rules.md §2` (детерминизм/воспроизводимость тика); требование «одинаковый seed/порядок → одинаковое состояние», включая сохраняемый JSON; устранение недетерминизма `Report.Id`, `EffectiveOrder.Id` и id курьеров (замена потерянного/`EnsureCouriers`) на production-пути (случайный `Guid`).
 - **Владеет файлами:**
   - `Kriegsspiel.Core/Domain/Report.cs`
+  - `Kriegsspiel.Core/Domain/EffectiveOrder.cs`
+  - `Kriegsspiel.Core/Arbitration/CourierPool.cs`
   - `Kriegsspiel.Core/Reporting/IReportNarrator.cs`
   - `Kriegsspiel.Core.Tests/ReportTests.cs`
   - `Kriegsspiel.Core.Tests/PersistenceTests.cs`
@@ -725,17 +727,22 @@
 - **Что сделать:**
   1. Убрать случайную генерацию `Guid` из production-создания `Report`; назначать детерминированный run-scoped уникальный `Id` в точке фабрики/создания (одинаковый seed/порядок → одинаковый `Id`).
   2. Обеспечить детерминированность производного `FactKey` (следует из детерминированного `Id`); сохранить уникальность `Id` в пределах прогона.
-  3. Убедиться, что saved JSON (`saves/*.json`) при двух прогонах `test_01` с одинаковым seed идентичен после нормализации имени файла (см. `todo.md:162`).
+  3. Назначать детерминированный `EffectiveOrder.Id` в `EffectiveOrder.From` (из `order.Id` + `OrderVersion`, стабилен при пересоздании) вместо случайного `Guid`.
+  4. Назначать детерминированный id курьера в `CourierPool.CreateIdleCourier`: переиспользовать слот потерянного курьера, а для `EnsureCouriers` — `C{i+1:00}`; убрать `Guid.NewGuid` на путях сохраняемых id.
+  5. Убедиться, что saved JSON (`saves/*.json`) при двух прогонах `test_01` с одинаковым seed идентичен после нормализации имени файла (см. `todo.md:162`).
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.slnx`
   - `ReportTests`: одинаковый seed/порядок → одинаковый `Report.Id`; `Id` уникален в пределах прогона; `FactKey` детерминирован.
-  - `PersistenceTests`/сценарий волны: два TTY-прогона `test_01` с одинаковым seed → сохранённые `saves/*.json` идентичны после нормализации имени файла (`todo.md:162`).
+  - `ReportTests`/`PersistenceTests`: одинаковый seed/порядок → одинаковый `EffectiveOrder.Id` (стабилен при пересоздании из `order.Id` + `OrderVersion`) и детерминированный id курьера (включая замену потерянного и `EnsureCouriers`).
+  - `PersistenceTests`/сценарий волны: два TTY-прогона `test_01` с одинаковым seed → сохранённые `saves/*.json` идентичны после нормализации имени файла (`todo.md:162`), включая `effectiveOrders[].value.id` и `couriers[].id`.
+  - `PersistenceTests`: сохранение/загрузка сохраняет детерминированные id (`EffectiveOrder.Id`, курьер) без регенерации; повторный прогон с тем же seed даёт те же id (регрессия).
   - `git diff -- '*.cs'` не содержит новых объявлений типов (`class|record|struct|interface|enum`), новых проектов/`*.csproj` нет (pathspec, PI-025).
 - **Готово, если:**
   - [ ] В production-создании `Report` нет случайного `Guid`; `Id` детерминирован (seed/порядок → тот же `Id`).
   - [ ] `Report.Id` уникален в пределах прогона; `FactKey` детерминирован.
-  - [ ] Два `test_01` прогона с одинаковым seed дают идентичные `saves/*.json` (после нормализации имени).
+  - [ ] `EffectiveOrder.Id` и id курьера (замена потерянного/`EnsureCouriers`) детерминированы и стабильны при сохранении/загрузке.
+  - [ ] Два `test_01` прогона с одинаковым seed дают идентичные `saves/*.json` (после нормализации имени, включая `effectiveOrders[].value.id` и `couriers[].id`).
   - [ ] Сборка/тесты зелёные.
   - [ ] Новых проектов/типов не добавлено (pathspec `-- '*.cs'`).
 
@@ -858,7 +865,7 @@ waves:
       - [T-64]
       - [T-67]
     merge: "T-61 first; then T-63; then T-62; T-64 after T-62; T-67 after T-64 (Report.Id determinism checked via saved-JSON equality)"
-    seam_ref: "compile seam T-61 Arbiter ctor -> T-62 ServiceRegistration (T-61 preserves compatible ctor until T-62 updates DI); T-62 owns appsettings.json LLM-key removal verified by grep; TTY scripted-input fixtures owned by T-62; T-67 determinizes Report.Id/FactKey verified via identical saved JSON across two same-seed test_01 runs"
+    seam_ref: "compile seam T-61 Arbiter ctor -> T-62 ServiceRegistration (T-61 preserves compatible ctor until T-62 updates DI); T-62 owns appsettings.json LLM-key removal verified by grep; TTY scripted-input fixtures owned by T-62; T-67 determinizes Report.Id/FactKey, EffectiveOrder.Id and courier id (lost-slot reuse/EnsureCouriers), verified via identical saved JSON (incl. effectiveOrders[].value.id and couriers[].id) across two same-seed test_01 runs"
     gate_ref: "docs/projectDocs/todo.md#wave-7--сценарий-проверок-волны"
   - id: 8
     slug: cleanup-docs
