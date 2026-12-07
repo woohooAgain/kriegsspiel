@@ -16,7 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Kriegsspiel.AI\Kriegsspiel.AI.csproj" />
     <ProjectReference Include="..\Kriegsspiel.Core\Kriegsspiel.Core.csproj" />
   </ItemGroup>
 
