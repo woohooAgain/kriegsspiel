@@ -1,8 +1,10 @@
 using System.Text.Json.Nodes;
 using Kriegsspiel.Core.Ai;
+using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Domain;
 using Kriegsspiel.Core.Orders;
 using Kriegsspiel.Core.Persistence;
+using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Tests;
 
@@ -296,6 +298,39 @@ public class PersistenceTests
         Assert.Equal(state.EffectiveOrders.Count, target.EffectiveOrders.Count);
         Assert.Equal(state.InTransitReports.Count, target.InTransitReports.Count);
         Assert.Equal(state.Knowledge.Zones["B"].Versions.Count, target.Knowledge.Zones["B"].Versions.Count);
+    }
+
+    [Fact]
+    public void Serialize_ReportsFromSameSeedProduceIdenticalSavedJson()
+    {
+        var first = SerializeWithGeneratedReports(seed: 42);
+        var second = SerializeWithGeneratedReports(seed: 42);
+
+        Assert.Equal(first, second);
+        Assert.Contains("\"id\": \"R000001\"", first);
+    }
+
+    private static string SerializeWithGeneratedReports(int seed)
+    {
+        var factory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(seed));
+        var state = new GameState
+        {
+            ScenarioId = "s",
+            HqZoneId = "HQ",
+            Clock = new Clock(0),
+            Zones = new Dictionary<string, Zone>(),
+            Units = new Dictionary<string, Unit>(),
+            Knowledge = new PlayerKnowledge()
+        };
+
+        for (var index = 0; index < 3; index++)
+        {
+            var report = factory.Create(100 + index, 130 + index, "U1", 2, ReportKind.Contact, "contact");
+            state.InTransitReports.Add(report);
+            state.Knowledge.Apply(report);
+        }
+
+        return GameStatePersistence.Serialize(state);
     }
 
     private static void AssertReports(List<Report> expected, List<Report> actual)

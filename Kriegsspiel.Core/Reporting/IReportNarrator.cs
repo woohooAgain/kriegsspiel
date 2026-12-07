@@ -64,6 +64,8 @@ public sealed class ReportFactory : IReportFactory
     private const int DefaultHonesty = 3;
     private const double HonestyDistortionPerLevel = 0.12;
 
+    private int _reportSequence;
+
     public ReportFactory(FrictionTable friction)
     {
         ArgumentNullException.ThrowIfNull(friction);
@@ -91,10 +93,10 @@ public sealed class ReportFactory : IReportFactory
         Faction sourceFaction = Faction.Blue,
         string? reportedBy = null,
         Dictionary<string, string>? facts = null) =>
-        Report.Create(
+        AssignId(Report.Create(
             eventMinute, deliveryMinute, sourceId, NormalizeConfidence(kind, confidence),
             kind, text, factKey, sourceFaction, reportedBy, facts,
-            observedZoneId: ZoneIdFromFacts(facts));
+            observedZoneId: ZoneIdFromFacts(facts)));
 
     public Report CreateWithHonesty(
         int eventMinute,
@@ -117,10 +119,17 @@ public sealed class ReportFactory : IReportFactory
         int? ownStrength = kind == ReportKind.Recon ? null : DistortStrength(source.Strength, level);
         var enemyStrength = ResolveEnemyStrength(source, kind, normalized, observedEnemies, level);
 
-        return Report.Create(
+        return AssignId(Report.Create(
             eventMinute, deliveryMinute, source.Id, normalized, kind, text, factKey,
             source.Faction, reportedBy, facts,
-            observedZoneId ?? ZoneIdFromFacts(facts), ownStrength, enemyStrength);
+            observedZoneId ?? ZoneIdFromFacts(facts), ownStrength, enemyStrength));
+    }
+
+    private Report AssignId(Report report)
+    {
+        _reportSequence++;
+        report.Id = "R" + _reportSequence.ToString("D6", CultureInfo.InvariantCulture);
+        return report;
     }
 
     public static int NormalizeConfidence(ReportKind kind, int confidence) =>

@@ -39,7 +39,7 @@ public sealed class Report
         Confidence = confidence;
     }
 
-    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
+    public string Id { get; set; } = "";
 
     public int Minute
     {
