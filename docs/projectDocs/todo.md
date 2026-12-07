@@ -1,4 +1,4 @@
-# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r8 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5)
+# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r9 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`)
 
 Источник требований: `docs/gameDocs/rules.md` (редакция «Ядро движка v0.4», упрощённый MVP-scope). `docs/gameDocs/rules_extended.md` — только архив/справка, **не** целевые требования.
 
@@ -9,6 +9,7 @@
 - **Правка плана r6 (A1, только `T-56`/`T-59`):** `arch/a1-t56-t59-todo-r1` от `wave/6-v04-core-mechanics` @ `a07552b`; устраняет невыполнимое «A сохранять в `Order`»: `Order.AmbiguityScore` — `init`-only и `Order.cs` вне ownership `T-56`; `A` хранится снимком в `EffectiveOrder.AmbiguityScore`, а `T-59` считает метрику `A>0` через публичный `AmbiguityScorer.Score(Order)` (включая недоставленные/отклонённые приказы) и поэтому зависит от `T-56`.
 - **Правка плана r7 (A2, добавляет `T-56a`):** продолжение ветки `arch/a1-t56-t59-todo-r1` (новый коммит поверх r6) от `wave/6-v04-core-mechanics`; по авторитетному заключению rules-auditor (`docs/projectDocs/reports/handoffs/rules-auditor-A2-status-string-r1.md §5`) канонический код-токен статуса — `"FailedRejected"` (единый бакет `Failed/Rejected` §7), `rules.md` не меняется. Residue `ExecutionResolver.FailOrder` (`"Failed/Rejected"`) приводится отдельной малой задачей `T-56a` (ownership вне `T-56`) до `T-59`, чтобы метрика §7 не зависела от двух написаний.
 - **Правка плана r8 (Wave 8 gate fix, B1–B5):** ветка `arch/wave8-gatefix-r1` от `master` @ `c613f50` (worktree `/tmp/opencode/ks-arch-wave8-gatefix-r1`); закрывает gate-блокеры `docs/projectDocs/reports/handoffs/verifier-gate-wave8-r1.md` B1–B5: явная база волны 8 `master@c613f50`, пункт PI-024 в критерии волны, pathspec-проверка и ownership `Content/friction.json`/`Content/reports.json` в `T-65`, явная база диффа в `T-66`. `rules.md`/`AGENTS.md` не меняются.
+- **Правка плана r9 (Wave 8, блокер W8-1 после `wave_failed`):** ветка `arch/wave8-triage-r1` от `wave/8-cleanup-docs` @ `d1d50a6` (worktree `/tmp/opencode/ks-arch-wave8-triage-r1`); по `docs/projectDocs/reports/wave-8-report.md` @ `verifier/wave8-mainline-merge-r1@cceddfb` подтверждён и уточнён residual excluded-механик, получивший owning `T-72`: `fact key`/противоречия, residual `ReportKind`/`GameEvent`, extended/мёртвые ключи `Content/friction.json`/`Content/reports.json`; добавлены machine-checkable negative-list проверки и точный v0.4-набор ключей/значений enum, чтобы критерий волны не зависел от «Заметок». Дополнительно в `T-72` включён `VictoryThreshold` (`TD-003`); non-zone `PreserveStrength` (`TD-001`) оставлен отдельной эскалацией `rules-auditor`. `rules.md`/`AGENTS.md` не меняются.
 - **Предыдущий план r2** (`docs/arch-mvp-refactor-plan-r2` @ `13f197a`) **заменён полностью**: он сохранял совместимость, legacy-fallback и выносил удаление extended-кода за пределы плана. Эти требования отменены. Исторические отчёты не переписываются; `T-30`–`T-47` из r2 не выполняются.
 - **FS-*:** `N/A` — это миграция действующего канона `rules.md` на упрощённый MVP, а не новая фича/механика. Трассировка — напрямую к `rules.md §1–§7`.
 - **Техдолг:** не планируется; записи по переходу не создаются, задачи плана на них не ссылаются. §6-разрыв на resolver-пути закрывается задачами `T-54a`/`T-56`/`T-57`/`T-58`, а не `TD-*`.
@@ -55,6 +56,25 @@
   - B5 (база diff `T-66`) → проверка `T-66` заменена на `git diff wave/8-cleanup-docs...HEAD --name-only` (точка ветвления после merge `T-65`), плюс проверка неизменности `AGENTS.md`/`rules.md`.
 - **TD:** не создаётся; исправления в рамках плана волны 8.
 - **Refs:** gate-артефакт (выше); сценарий волны 8; карточки `T-65`/`T-66`; launch-план r8.
+
+## Triage Wave 8 (wave-верификация r1, блокер W8-1)
+
+- **Причина:** `wave_failed` по `docs/projectDocs/reports/wave-8-report.md` @ `verifier/wave8-mainline-merge-r1@cceddfb` §«Блокер W8-1»: на production-пути осталась исключённая из v0.4 механика `fact key`/противоречий, residual `ReportKind`/`GameEvent` и extended/мёртвые ключи конфигурации. `T-65` закрыл остаток разделами «Заметки/tech-debt» без owning `T-*`; по PI-024 заметка не является закрытием (волна `wave_failed`, `master` не продвинут).
+- **Подтверждение residual (проверено architect на `wave/8-cleanup-docs@d1d50a6`):**
+  - `fact key`/противоречия: `Domain/PlayerKnowledge.cs` (`KnowledgeClaim.FactKey:14`, `ZoneKnowledge.Versions:43`, `Conflicting:47`, `PlayerKnowledge.Facts:78`, группировка `:99-141`, fallback `FactKey` `:181`); `Domain/Report.cs:101,124,143`; `Contracts/IReportFactory.cs:14`; `Reporting/IReportNarrator.cs:39,50,92,107`; `Arbitration/{ExecutionResolver:388,404; UnderstandingResolver:206,216; ReconResolver:115,146}`; `Content/ReportTemplates.cs:44`; `Content/FrictionTable.cs:87`; `Content/ContentLoader.cs:476`; `Persistence/{KnowledgeDtos:7,16,26,44,55,68-69,79,85-88,96-97; ReportDto:18,35,53}`; `Console/Commands/{SituationCommand:16,19,38-41,64-97,118; ReportRenderer:51-83,155; MapRenderer:11,27,183,271-273,400,423,436-449; MapCommand:157,166}`.
+  - residual `ReportKind`: `Domain/Report.cs:10,16-19` (`CombatResult`, `CivilianRumor`, `Interrogation`, `Loss`, `Contradiction`); ссылки — `ReportRenderer.cs:91-100,146`, `SituationCommand.cs:86`, `Content/reports.json:12,26`, `Tests/Fixtures/TestContent.cs:67`.
+  - residual `GameEvent`: `Domain/GameEvent.cs:19-21,23,27`; `Persistence/GameEventDto.cs:22-24,26,30`; `Console/Commands/JournalRenderer.cs:71,339-342`; `Tests/PersistenceTests.cs:635`.
+  - конфигурация: `Content/friction.json:12-51`; `Content/FrictionTable.cs:34-99`; `Content/ContentLoader.cs:446-484`. Production читает только `hq.{couriers,defaultDeliveryTimeMinutes,defaultReturnTimeMinutes,courierLossBase,reportLossBase}`, `combat.position.{march,attack,defense}`, `combat.terrainDefenseFactor`; `orders.*`, `recon.*`, `combat.lethality*`, `combat.ammoConsumptionPerTick`, `reports.{baseDelayMinutes,jitterMinutes,strengthNoise,honestyDistortionPerLevel,observerError,querySilenceMinutes,impossibleReactionPenaltyMinutes}` не влияют на поведение (формулы `rules.md §5–§7` захардкожены) либо противоречат канону.
+  - уточнение по доставке: `ExecutionResolver.StatusReport` (`:390-391`) считает `deliveryMinute` из `reports.baseDelayMinutes/jitterMinutes`, тогда как `rules.md:82` требует `eventMinute + T_leg_back`; поэтому удаление этих ключей включает приведение `StatusReport` к `ReportDeliveryResolver.ResolveLegBackMinutes` (без сохранения legacy-поведения).
+  - уточнение из `tech-debt.md`: `TD-003` (`Scenario.VictoryThreshold`, `Objective.VictoryThreshold`) — extended-поле, явно адресованное `T-65`; включается в `T-72`.
+- **Маппинг «причина/затронутые T-* → корректирующая T-*»:**
+  - `T-65` «Что сделать» п.1 (слияние `fact key`/противоречия) + п.2 (extended-поля/event-типы) + п.6 (конфигурация) → `T-72` (один ownership: механика `fact key` сквозная по Domain/Content/Console/Persistence/Tests; дробление даст пересекающийся ownership).
+  - `T-65` «Заметки» (residual event-типы/`ReportKind`/`perBranch`) → `T-72`; отдельные заметки не закрывают owning-задачу (PI-024).
+  - `TD-003` (`VictoryThreshold`) → `T-72`.
+  - `TD-001` (non-zone `PreserveStrength` в `crossing_01`; `ObjectiveType.PreserveStrength/DelayEnemy/DisableEnemyStrength/NoEnemyCombatEffectiveInZone`, `Objective.{Unit,TargetFaction,UntilMinute,MinPercent,Minutes,ControlMinutes,ControlStateWeights}`) → **не входит в `T-72`**: требует решения `rules-auditor` о допустимости non-zone целей в v0.4 (`rules.md §1 п.5/§7` — только целевые узлы); до решения волна не может быть `wave_passed`. Эскалация в BLOCKERS.
+  - `T-66` (docs) не затрагивается: `T-72` не удаляет файлы и не меняет структуру каталогов.
+- **TD (учёт `tech-debt.md`):** включается `TD-003` (часть про `VictoryThreshold`). Не включаются как вне W8-1 (другие причины/решения): `TD-001` (эскалация выше), `TD-002`, `TD-004`, `TD-005`, `TD-007`, `TD-010`; `TD-006`/`TD-008`/`TD-009` фактически устранены `T-64`/`T-65` (статусы в `tech-debt.md` не обновлялись — вне ownership `T-72`). Переходных `TD-*` не создаётся.
+- **Refs:** wave-8-report §W8-1; `docs/projectDocs/reports/task-T-65-extended-scaffolding-removal.md` §«Заметки / tech-debt»; сценарий/критерий волны 8 (ниже); карточка `T-72`; launch-план r9; `docs/projectDocs/tech-debt.md` TD-001/TD-003; `rules.md:4,82,94`.
 
 ## Сохраняющиеся жёсткие ограничения
 
@@ -118,7 +138,7 @@
 | Wave 5 — фундамент v0.4 | `T-50`–`T-54`, `T-54a` | нет; `T-51`–`T-53` после `T-50`; `T-54` после `T-53`; `T-54a` после `T-53`/`T-54` | G1=`T-50`; G2=`T-51`,`T-52`,`T-53`; G3=`T-54`; G4=`T-54a` | См. «Wave 5 — сценарий». Build + полный test + фильтры домена/часов/PRNG/контента/движения/донесений; unit-aware §6-strength на resolver-пути; нет новых проектов/типов. |
 | Wave 6 — механики ядра | `T-55`–`T-60`, `T-56a` | Wave 5 (включая `T-54a`); `T-55`–`T-58` после `T-54a`; `T-56a` после `T-55`/`T-56`, до `T-59`; `T-59` после `T-56` (A/`AmbiguityScorer.Score`) и `T-56a` (единый токен `FailedRejected`); `T-60` после `T-56`/`T-59` | G1=`T-55`,`T-56`,`T-57`,`T-58`; G1b=`T-56a`; G2=`T-59`; G3=`T-60` | См. «Wave 6 — сценарий». Build + полный test + фильтры transmission/understanding/execution/combat/recon/objective/doctrine; проверки формул §4–§7, unit-aware §6-strength и единого статус-токена `FailedRejected`. |
 | Wave 7 — интеграция, консоль, persistence, удаление LLM | `T-61`–`T-64`, `T-67` | Wave 6; `T-63` после `T-61`; `T-62` после `T-61`/`T-63`; `T-64` после `T-62`; `T-67` после `T-64`/`T-63`/`T-62` | G1=`T-61`; G2=`T-63`; G3=`T-62`; G4=`T-64`; G5=`T-67` | См. «Wave 7 — сценарий». Build + полный test + TTY `test_01`/`crossing_01` из keystroke-fixture + console save/load + отсутствие LLM (`appsettings.json`/repo-wide) и новых типов + PI-024-критерий + детерминизм `Report.Id`/`EffectiveOrder.Id`/id курьера/saved JSON (`T-67`). |
-| Wave 8 — удаление scaffolding и документация | `T-65`, `T-66` | Wave 7; `T-66` после `T-65` | G1=`T-65`; G2=`T-66` (роль `docs-maintainer`) | См. «Wave 8 — сценарий». Build/test зелёные; extended-члены/типы удалены; docs соответствуют v0.4; `AGENTS.md`/`rules.md` не изменены. |
+| Wave 8 — удаление scaffolding и документация | `T-65`, `T-66`, `T-72` | Wave 7; `T-66` после `T-65`; `T-72` — корректирующая после `wave_failed` W8-1, база `wave/8-cleanup-docs@d1d50a6` | G1=`T-65`; G2=`T-66` (роль `docs-maintainer`); G3=`T-72` (корректирующая W8-1) | См. «Wave 8 — сценарий». Build/test зелёные; negative-list W8-1 пуст (`fact key`/противоречия, residual `ReportKind`/`GameEvent`/конфигурация); enum/config key-set точные; docs соответствуют v0.4; `AGENTS.md`/`rules.md` не изменены. |
 
 ## Сценарии проверок волн (для verifier)
 
@@ -178,16 +198,25 @@
 
 ### Wave 8 — сценарий проверок волны (cleanup/docs)
 
-- **База волны:** `master@c613f50`; `wave/8-cleanup-docs` создаётся от неё; волновой дифф — `git diff c613f50..wave/8-cleanup-docs`.
+- **База волны:** `master@c613f50`; `wave/8-cleanup-docs` создана от неё; волновой дифф — `git diff c613f50..wave/8-cleanup-docs`. **База корректирующей `T-72`:** `wave/8-cleanup-docs@d1d50a6` (после merge `T-65`/`T-66`); повторная волновая проверка — на ветке волны после merge `T-72`.
 - **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
 - **Проверки ограничений (pathspec, PI-025, база `c613f50`):**
   - `git diff --name-only c613f50..wave/8-cleanup-docs -- '*.slnx' '*.csproj'` — пусто (новых/изменённых проектов нет; `Kriegsspiel.AI` удалён в `T-64`).
   - `git diff c613f50..wave/8-cleanup-docs -- '*.cs'` — нет новых объявлений `class|record|struct|interface|enum`; допустимы только удаления/изменения существующих.
-- **Проверки `T-65`:** в коде и конфигурации не осталось extended-полей/типов/enum-значений вне v0.4; удалены `Cargo`, `CivilianGroup`, `ContactGeometry`, `PendingCasualty`, `OrderBranch`, `MovementMode`, `OrderConstraint`, ветви/режимы движения/груз/граждане/отложенные потери/слияние `fact key`; старые тесты удалённых механик удалены; сборка/тесты зелёные.
-  - Конфигурация: `grep -nE '"timeMultiplier"|"detectability"|"fatigueDelta"|"poorControl"|"moraleLossPerTenPercentStrength"|"flankMoralePenalty"|"rearMoralePenalty"|"captureBaseChance"|"captureEncircledBonus"|"captureInitiativePenalty"|"entrenchmentRatePerStep"|"entrenchmentCap"|"supply"|"capture"|"civilians"|"llm"|"difficultyProfiles"|"morale"|"fatigue"' Content/friction.json Content/reports.json` — пусто (все перечисленные ключи относятся к удалённым extended-механикам).
-  - `git diff --name-only c613f50..wave/8-cleanup-docs -- 'Content/friction.json' 'Content/reports.json'` при изменении содержит только эти два файла; значения v0.4-полей сохранены, `ContentLoaderTests` зелёные.
-- **Проверки `T-66`:** `structure.md` отражает фактические Core/Console/Test-файлы v0.4, `test_01`/`crossing_01`, отсутствие `Kriegsspiel.AI`; `readme.md` описывает запуск/проверки v0.4; `instructions.md` актуален; дифф `T-66` относительно точки ветвления (`git diff wave/8-cleanup-docs...task/T-66-* --name-only`, либо соответствующий merge-коммит) содержит только `docs/projectDocs/structure.md`, `readme.md`, `docs/projectDocs/instructions.md`; `git diff --name-only c613f50..wave/8-cleanup-docs -- AGENTS.md docs/gameDocs/rules.md` — пусто.
-- **Критерий (PI-024):** build/test зелёные, extended scaffolding (код и `Content/friction.json`/`Content/reports.json`) удалён, docs консистентны, новых проектов/типов нет (pathspec). Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия.
+  - `git diff --name-only c613f50..wave/8-cleanup-docs -- AGENTS.md docs/gameDocs/rules.md` — пусто.
+- **Проверки `T-65` (исторические; недостаточны для broad-критерия — см. W8-1):** удалены `Cargo`, `CivilianGroup`, `ContactGeometry`, `PendingCasualty`, `OrderBranch`, `MovementMode`, `OrderConstraint`, ветви/режимы движения/груз/граждане/отложенные потери; legacy `IReportFactory.Create`/прямой `Report.Create` вне `ReportFactory` отсутствует; старые тесты удалённых механик удалены; сборка/тесты зелёные.
+- **W8-1 corrective (авторитетные проверки `T-72`, дублировать из карточки):**
+  - negative-list `fact key`/противоречия: `git grep -nE 'FactKey|factKey|Conflicting|OnlyConflicting|KnowledgeClaim|\.Versions\b|Contradiction' -- '*.cs' '*.json'` — пусто (допустимы только внутренние ключи `Report.Facts` `zoneId`/`value`/`tLegBack` без `FactKey`-группировки).
+  - negative-list residual `ReportKind`: `git grep -nE 'ReportKind\.(CivilianRumor|Interrogation|Loss|Contradiction|CombatResult)|"(CivilianRumor|Interrogation|Loss|Contradiction|CombatResult)"' -- '*.cs' '*.json'` — пусто; `DomainInvariantsTests` утверждает точный набор `Enum.GetNames<ReportKind>()` = `Status, Contact, Request, Arrival, Impossible, QueryAnswer, Silence, Recon`.
+  - negative-list residual `GameEvent`: `git grep -nE 'EdgeDestroyed|CamouflageRevealed|GuardRelieved|OrderSuperseded|ZoneControlChanged' -- '*.cs' '*.json'` — пусто.
+  - negative-list конфигурации: `git grep -nE '"(courierReplacementMinutes|courierLossPerKm|courierLossHostileBonus|p0|pMin|pMax|pMinModifierType|ambiguity|traits|missingTarget|vagueFormulation|missingDeadline|missingReportTime|perBranch|literalism|caution|initiative|lethalitySelf|lethalityEnemy|ammoConsumptionPerTick|detectionBase|detectionObservabilityWeight|opDetectionBonus|camouflageStealthBonus|detectionMin|detectionMax|successBase|unconsciousFailBase|unconsciousFailCap|factKeyWindowMinutes|baseDelayMinutes|jitterMinutes|strengthNoise|honestyDistortionPerLevel|observerError|querySilenceMinutes|impossibleReactionPenaltyMinutes|factKey)"' -- Content/friction.json Content/reports.json` — пусто; `ContentLoaderTests` утверждает точный key-set `Content/friction.json` (`hq.{couriers,defaultDeliveryTimeMinutes,defaultReturnTimeMinutes,courierLossBase,reportLossBase}`, `combat.position.{march,attack,defense}`, `combat.terrainDefenseFactor`) и отсутствие `factKey`/residual kinds в `Content/reports.json`.
+  - модель/loader не содержат удалённых конфиг-типов: `git grep -nE 'OrderParameters|ReconParameters|ReportParameters|AmbiguityWeights|TraitCoefficients|PMinModifierType|LethalitySelf|LethalityEnemy|AmmoConsumptionPerTick|FactKeyWindowMinutes|CamouflageStealthBonus|ObserverError|ImpossibleReactionPenalty|ReportBaseDelayMinutes|ReportJitterMinutes|QuerySilenceMinutes|PerBranch|MissingReportTime' -- '*.cs'` — пусто.
+  - `T-72` (=уточнение `TD-003`): `git grep -n 'VictoryThreshold' -- '*.cs' '*.json'` — пусто.
+  - доставка по канону: `ExecutionResolverTests` утверждает `DeliveryMinute == EventMinute + T_leg_back` (min 5) для Arrival/Status/Contact; `git grep -nE 'BaseDelayMinutes|JitterMinutes' -- '*.cs'` — пусто.
+  - knowledge без слияния/приоритизации: `DomainInvariantsTests`/`FogOfWarTests` утверждают, что все доставленные `Report` остаются в `DeliveredReports`/EventLog, `ZoneKnowledge` обновляется последним донесением без `Versions`/`Conflicting`/приоритизации (`rules.md:94`).
+  - smoke консоли (изменены `SituationCommand`/`MapCommand`/`MapRenderer`/`QueryCommand`): `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01" /tmp/opencode/w8-t68-test_01.log < Kriegsspiel.Console/Fixtures/test_01.stdin` — код 0, лог содержит `Сценарий завершён.`; два прогона с одинаковым seed дают идентичные `saves/*.json` после нормализации имени файла (регрессия `T-67`).
+- **Проверки `T-66`:** `structure.md` отражает фактические Core/Console/Test-файлы v0.4, `test_01`/`crossing_01`, отсутствие `Kriegsspiel.AI`; `readme.md` описывает запуск/проверки v0.4; `instructions.md` актуален; дифф `T-66` относительно точки ветвления (`git diff wave/8-cleanup-docs...task/T-66-* --name-only`, либо соответствующий merge-коммит) содержит только `docs/projectDocs/structure.md`, `readme.md`, `docs/projectDocs/instructions.md`.
+- **Критерий (PI-024):** build/test зелёные; negative-list W8-1 (выше) пуст; точные enum/config key-set подтверждены тестами; docs консистентны; новых проектов/типов нет (pathspec); `AGENTS.md`/`rules.md` не изменены; `TD-003` (`VictoryThreshold`) закрыт в `T-72`. Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия. **Открытая эскалация:** `TD-001` (non-zone `PreserveStrength`/`ObjectiveType`) требует решения `rules-auditor`; до решения волна не может быть `wave_passed`. «Заметки» per-task не заменяют owning `T-*`.
 
 ## Карточки задач
 
@@ -759,11 +788,11 @@
   - `git diff -- '*.cs'` не содержит новых объявлений типов (`class|record|struct|interface|enum`), новых проектов/`*.csproj` нет (pathspec, PI-025).
 - **Готово, если:**
   - [ ] В production-создании `Report` нет случайного `Guid`; `Id` детерминирован (seed/порядок → тот же `Id`).
-  - [ ] `Report.Id` уникален в пределах прогона; `FactKey` детерминирован.
-  - [ ] `EffectiveOrder.Id` и id курьера (замена потерянного/`EnsureCouriers`) детерминированы и стабильны при сохранении/загрузке.
+  - [ ] `Report.Id` уникален в пределах прогона; `EffectiveOrder.Id` и id курьера (замена потерянного/`EnsureCouriers`) детерминированы и стабильны при сохранении/загрузке.
   - [ ] Два `test_01` прогона с одинаковым seed дают идентичные `saves/*.json` (после нормализации имени, включая `effectiveOrders[].value.id` и `couriers[].id`).
   - [ ] Сборка/тесты зелёные.
   - [ ] Новых проектов/типов не добавлено (pathspec `-- '*.cs'`).
+- **Правка r9:** пункт про детерминизм `FactKey` снят — `T-72` удаляет `Report.FactKey` как excluded-механику (`rules.md:94`); остальные пункты (`Report.Id`, `EffectiveOrder.Id`, id курьера, saved JSON) в силе; `T-67` merged, историю не переписываем.
 
 ### T-65 — Удаление временного extended-scaffolding
 - **ID:** `T-65`
@@ -810,6 +839,7 @@
   - [ ] Production-резолверы используют только unit-aware `CreateWithHonesty`; legacy `IReportFactory.Create`/прямой `Report.Create` не осталось.
   - [ ] Extended-ключи в `Content/friction.json`/`Content/reports.json` удалены; JSON десериализуется в v0.4-модель (`ContentLoaderTests` зелёные).
   - [ ] Новых типов/проектов нет (pathspec `-- '*.cs' '*.slnx' '*.csproj'`, база `wave/8-cleanup-docs`).
+- **Волновая проверка (r9, PI-024):** per-task `verified` не покрыл residual W8-1 (`fact key`/противоречия, residual `ReportKind`/`GameEvent`, extended/dead config); остаток закрывает owning `T-72` (сценарий/критерий волны 8). Раздел «Заметки» этой карточки не является закрытием остатка.
 
 ### T-66 — Документация и структура v0.4
 - **ID:** `T-66`
@@ -840,11 +870,81 @@
   - [ ] Дифф `T-66` относительно `wave/8-cleanup-docs` содержит только `structure.md`/`readme.md`/`instructions.md`.
   - [ ] `AGENTS.md`/`rules.md` не изменены; код не менялся.
 
+### T-72 — Закрытие W8-1: residual `fact key`/противоречий, extended `ReportKind`/`GameEvent`/конфигурации
+- **ID:** `T-72`
+- **Волна:** Wave 8 (корректирующая после `wave_failed`, блокер W8-1)
+- **Покрывает:** `rules.md §6` (`:82` `deliveryMinute = eventMinute + T_leg_back`; `:94` `fact key`/слияние версий/«отчёт о потерях» исключены), `rules.md §1 п.3` (`p_courier_loss`/`p_report_loss`), `rules.md §7` (`PostureMult`/`TerrainMult`); карточку `T-65` «Что сделать» п.1, п.2, п.6; `docs/projectDocs/reports/wave-8-report.md` §W8-1; PI-024; `TD-003` (`VictoryThreshold`).
+- **Владеет файлами:**
+  - `Kriegsspiel.Core/Domain/PlayerKnowledge.cs`
+  - `Kriegsspiel.Core/Domain/Report.cs`
+  - `Kriegsspiel.Core/Domain/GameEvent.cs`
+  - `Kriegsspiel.Core/Content/FrictionTable.cs`
+  - `Kriegsspiel.Core/Content/ContentLoader.cs`
+  - `Kriegsspiel.Core/Content/ReportTemplates.cs`
+  - `Kriegsspiel.Core/Content/Scenario.cs`
+  - `Kriegsspiel.Core/Content/Objective.cs`
+  - `Kriegsspiel.Core/Contracts/IReportFactory.cs`
+  - `Kriegsspiel.Core/Orders/AmbiguityScorer.cs`
+  - `Kriegsspiel.Core/Reporting/IReportNarrator.cs`
+  - `Kriegsspiel.Core/Arbitration/ExecutionResolver.cs`
+  - `Kriegsspiel.Core/Arbitration/UnderstandingResolver.cs`
+  - `Kriegsspiel.Core/Arbitration/ReconResolver.cs`
+  - `Kriegsspiel.Core/Arbitration/CombatResolver.cs`
+  - `Kriegsspiel.Core/Arbitration/CourierPool.cs`
+  - `Kriegsspiel.Core/Persistence/KnowledgeDtos.cs`
+  - `Kriegsspiel.Core/Persistence/ReportDto.cs`
+  - `Kriegsspiel.Core/Persistence/GameEventDto.cs`
+  - `Kriegsspiel.Console/Commands/SituationCommand.cs`
+  - `Kriegsspiel.Console/Commands/ReportRenderer.cs`
+  - `Kriegsspiel.Console/Commands/MapRenderer.cs`
+  - `Kriegsspiel.Console/Commands/MapCommand.cs`
+  - `Kriegsspiel.Console/Commands/JournalRenderer.cs`
+  - `Kriegsspiel.Console/Commands/QueryCommand.cs`
+  - `Kriegsspiel.Core.Tests/AmbiguityScorerTests.cs`
+  - `Kriegsspiel.Core.Tests/ArbiterIntegrationTests.cs`
+  - `Kriegsspiel.Core.Tests/DomainInvariantsTests.cs`
+  - `Kriegsspiel.Core.Tests/ExecutionResolverTests.cs`
+  - `Kriegsspiel.Core.Tests/FogOfWarTests.cs`
+  - `Kriegsspiel.Core.Tests/PersistenceTests.cs`
+  - `Kriegsspiel.Core.Tests/ReportTests.cs`
+  - `Kriegsspiel.Core.Tests/ContentLoaderTests.cs`
+  - `Kriegsspiel.Core.Tests/Fixtures/TestContent.cs`
+  - `Content/friction.json`
+  - `Content/reports.json`
+  - Не трогать `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`, прочие docs и `tech-debt.md`; `Content/scenarios/**`; `Kriegsspiel.Console/Startup/**`, `appsettings.json`, `Kriegsspiel.Console/Fixtures/*.stdin`; прочие тестовые классы. Не создавать новые типы/проекты (удаление существующих допустимо).
+- **Зависимости:** `T-65` (merged в `wave/8-cleanup-docs`); `T-66` — нет code-зависимости. База task-ветки — `wave/8-cleanup-docs@d1d50a6`. Не параллелить с другими задачами волны (их нет в работе).
+- **Что сделать:**
+  1. **Удалить механику `fact key`/противоречий.** `Report`: убрать `FactKey` и параметр `factKey` из `Create` (внутренний `Facts`-bag оставить только для `zoneId`/`value`/`tLegBack`). `IReportFactory.CreateWithHonesty`: убрать `factKey`, обновить производственные call-sites (`ExecutionResolver`, `UnderstandingResolver`, `ReconResolver`, `CombatResolver`, `CourierPool`) и удалить литералы `contact:`/`recon:`/`impossible:`/`clarify:`/`distorted:`/`status:`-ключей. Внутреннюю константу `LegBackFactKey` переименовать в `LegBackKey` (ключ `Facts` для фиксации `T_leg_back`, не механика `fact key`). `PlayerKnowledge`: удалить `KnowledgeClaim`, `PlayerKnowledge.Facts`, `ZoneKnowledge.Versions`, `ZoneKnowledge.Conflicting`; применять донесение к `ZoneKnowledge` напрямую (зона — `ObservedZoneId`/`Facts["zoneId"]`; значение — `Facts["value"]`/`Text`), без слияния версий и приоритизации (`rules.md:94`).
+  2. **Убрать UI-поверхности противоречий.** `SituationCommand` (`RenderContradictions`, счётчик `Contradiction`, колонка «Версии»); `ReportRenderer` (`RenderClaims`, `IsConflicting`, `ClaimValueCell`, `factKey` в `BodyCell`); `MapRenderer`/`MapCommand` (`OnlyConflicting`/«Только противоречия», колонка/`Versions`, `VersionSummary`, стат «противоречия»); сохранить доставленные донесения и сигналы Impossible/QueryAnswer/Silence.
+  3. **Сузить `ReportKind` до v0.4.** Оставить только `Status, Contact, Request, Arrival, Impossible, QueryAnswer, Silence, Recon`; удалить `CombatResult`, `CivilianRumor`, `Interrogation`, `Loss`, `Contradiction`; обновить `ReportRenderer`, `SituationCommand`, `Content/reports.json`, тест-фикстуры. `CombatResult` не эмитится (Contact при начале боя) и в `rules.md §6` не входит.
+  4. **Удалить residual `GameEvent`-типы:** `EdgeDestroyed`, `CamouflageRevealed`, `GuardRelieved`, `OrderSuperseded`, `ZoneControlChanged` — из `GameEvent`, `GameEventDto` (маппинг), `JournalRenderer`, тестов.
+  5. **Привести конфигурацию к production-чтению и канону.** `FrictionTable` оставить только `Hq.{couriers,defaultDeliveryTimeMinutes,defaultReturnTimeMinutes,courierLossBase,reportLossBase}` и `Combat.{position.{march,attack,defense},terrainDefenseFactor}`; удалить `OrderParameters`/`AmbiguityWeights`/`TraitCoefficients`, `ReconParameters`, `ReportParameters`, `Lethality*`, `AmmoConsumptionPerTick`, мёртвые computed-свойства. `ContentLoader`: удалить валидацию/`PMinModifierTypes` удалённых полей; `Content/friction.json`: оставить только точный key-set. `AmbiguityScorer`: удалить перегрузки `Score/Breakdown` с `FrictionTable` (legacy-параметры не влияют на A) и тест `LegacyScoringParameters_DoNotChangeV04Score`. `ExecutionResolver.StatusReport`: считать `deliveryMinute` через `ReportDeliveryResolver.ResolveLegBackMinutes` (`rules.md:82`), удалить `reports.baseDelayMinutes/jitterMinutes` и ставшие неиспользуемыми параметры/поля. `QueryCommand`: убрать `reports.querySilenceMinutes` из UI-подсказки (не выдавать non-canonical окно), семантику тишины `QuerySilence` сохранить; DI-сигнатуру (`FrictionTable` в ctor) не менять, чтобы не трогать `Console/Startup/ServiceRegistration.cs` вне ownership.
+  6. **Закрыть `TD-003` (`VictoryThreshold`).** Удалить `Scenario.VictoryThreshold`, `Objective.VictoryThreshold`, присваивание `ContentLoader.cs:184`, инициализацию в `TestContent`; источник истины — `Scenario.WinThreshold`.
+  7. **Переписать затронутые тесты на v0.4-инвариант:** knowledge без `Versions`/`Conflicting` (все донесения остаются в `DeliveredReports`/EventLog); enum exact-set; exact config key-set; доставка `eventMinute + T_leg_back`; round-trip persistence без `FactKey`/`Versions`/residual event-типов. «Заметки» не используются как закрытие остатка (PI-024).
+- **Как проверить:**
+  - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
+  - `git grep -nE 'FactKey|factKey|Conflicting|OnlyConflicting|KnowledgeClaim|\.Versions\b|Contradiction' -- '*.cs' '*.json'` — пусто (внутренние ключи `Report.Facts` допустимы: `zoneId`/`value`/`tLegBack`).
+  - `git grep -nE 'ReportKind\.(CivilianRumor|Interrogation|Loss|Contradiction|CombatResult)|"(CivilianRumor|Interrogation|Loss|Contradiction|CombatResult)"' -- '*.cs' '*.json'` — пусто; тест `ReportKind`-набора зелёный.
+  - `git grep -nE 'EdgeDestroyed|CamouflageRevealed|GuardRelieved|OrderSuperseded|ZoneControlChanged' -- '*.cs' '*.json'` — пусто.
+  - `git grep -nE '"(courierReplacementMinutes|courierLossPerKm|courierLossHostileBonus|p0|pMin|pMax|pMinModifierType|ambiguity|traits|missingTarget|vagueFormulation|missingDeadline|missingReportTime|perBranch|literalism|caution|initiative|lethalitySelf|lethalityEnemy|ammoConsumptionPerTick|detectionBase|detectionObservabilityWeight|opDetectionBonus|camouflageStealthBonus|detectionMin|detectionMax|successBase|unconsciousFailBase|unconsciousFailCap|factKeyWindowMinutes|baseDelayMinutes|jitterMinutes|strengthNoise|honestyDistortionPerLevel|observerError|querySilenceMinutes|impossibleReactionPenaltyMinutes|factKey)"' -- Content/friction.json Content/reports.json` — пусто; `ContentLoaderTests` exact key-set зелёные.
+  - `git grep -nE 'OrderParameters|ReconParameters|ReportParameters|AmbiguityWeights|TraitCoefficients|PMinModifierType|LethalitySelf|LethalityEnemy|AmmoConsumptionPerTick|FactKeyWindowMinutes|CamouflageStealthBonus|ObserverError|ImpossibleReactionPenalty|ReportBaseDelayMinutes|ReportJitterMinutes|QuerySilenceMinutes|PerBranch|MissingReportTime|VictoryThreshold' -- '*.cs' '*.json'` — пусто.
+  - `git diff wave/8-cleanup-docs...HEAD --name-only -- '*.slnx' '*.csproj'` — пусто; `git diff wave/8-cleanup-docs...HEAD -- '*.cs'` не содержит новых `class|record|struct|interface|enum`; `git diff wave/8-cleanup-docs...HEAD -- AGENTS.md docs/gameDocs/rules.md` — пусто.
+  - Smoke: `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01" /tmp/opencode/w8-t68-test_01.log < Kriegsspiel.Console/Fixtures/test_01.stdin` — код 0, `Сценарий завершён.`; два прогона с одинаковым seed — идентичные `saves/*.json` (после нормализации имени; регрессия `T-67`).
+- **Готово, если:**
+  - [ ] `fact key`/противоречия отсутствуют на production-пути и в тестах; knowledge обновляется без версий/слияния/приоритизации.
+  - [ ] `ReportKind` — ровно v0.4-набор; `Content/reports.json` без residual kinds и `factKey`.
+  - [ ] Residual `GameEvent`-типы удалены из домена, persistence, рендера и тестов.
+  - [ ] `Content/friction.json` и `FrictionTable`/`ContentLoader` содержат только production-читаемые v0.4-ключи; удалённые ключи нигде не упоминаются.
+  - [ ] `ExecutionResolver` доставляет донесения по `eventMinute + T_leg_back`; `reports.baseDelayMinutes/jitterMinutes` отсутствуют.
+  - [ ] `VictoryThreshold` отсутствует (TD-003 закрыт).
+  - [ ] Build/test зелёные; TTY `test_01` проходит; два прогона дают идентичные save-файлы.
+  - [ ] Новых типов/проектов нет (pathspec); `AGENTS.md`/`rules.md` не изменены.
+
 ## Launch-план (машиночитаемая часть для orchestrator)
 
 ```yaml
 base: master@c613f50
-plan_revision: r8
+plan_revision: r9
 plan_branch: docs/arch-wave6-plan
 plan_worktree: /tmp/opencode/ks-arch-wave6-plan
 plan_fix_branch: arch/a1-t56-t59-todo-r1
@@ -853,6 +953,10 @@ plan_fix_r7_scope: "r7: A2 only — add T-56a (ExecutionResolver Outcome 'Failed
 plan_fix_r8_branch: arch/wave8-gatefix-r1
 plan_fix_r8_worktree: /tmp/opencode/ks-arch-wave8-gatefix-r1
 plan_fix_r8_scope: "r8: Wave 8 gate fix B1-B5 — wave base master@c613f50; PI-024 criterion; T-65 pathspec + Content/friction.json/reports.json ownership; T-66 diff base wave/8-cleanup-docs"
+plan_fix_r9_branch: arch/wave8-triage-r1
+plan_fix_r9_worktree: /tmp/opencode/ks-arch-wave8-triage-r1
+plan_fix_r9_base: wave/8-cleanup-docs@d1d50a6
+plan_fix_r9_scope: "r9: Wave 8 W8-1 corrective — add T-72 (fact key/contradictions, residual ReportKind/GameEvent, exact v0.4 config key-set, deliveryMinute = eventMinute + T_leg_back, TD-003 VictoryThreshold); machine-checkable negative lists; TD-001 non-zone objectives escalated to rules-auditor"
 wave_branch_pattern: "wave/<N>-<slug>"
 task_branch_pattern: "task/T-XX-<kebab-slug>"
 merge_policy: per-task-after-verified (no batch)
@@ -903,13 +1007,15 @@ waves:
     slug: cleanup-docs
     depends: [7]
     base: master@c613f50
+    corrective_base: wave/8-cleanup-docs@d1d50a6
     groups:
       - [T-65]
       - [T-66]
-    merge: "T-65 first; T-66 after T-65"
+      - [T-72]
+    merge: "T-65 first; T-66 after T-65; T-72 corrective after wave_failed W8-1, from wave/8-cleanup-docs@d1d50a6, verified per-task, then re-run wave-8 checks (negative lists/enum/config key-set/TTY smoke) and per-wave merge; no batch"
     owner: "T-66=docs-maintainer"
     branch_pattern: "wave/8-cleanup-docs"
-    seam_ref: "T-65 constraint checks use wave/8-cleanup-docs...HEAD (pathspec '*.cs'/'*.slnx'/'*.csproj'); T-66 docs-only diff uses wave/8-cleanup-docs...HEAD (branch point after T-65 merge), not the wave diff from c613f50"
+    seam_ref: "T-65 constraint checks use wave/8-cleanup-docs...HEAD (pathspec '*.cs'/'*.slnx'/'*.csproj'); T-66 docs-only diff uses wave/8-cleanup-docs...HEAD (branch point after T-65 merge), not the wave diff from c613f50; T-72 owns Wave-8 W8-1 residual end-to-end (Domain/Content/Console/Persistence/Tests/Content JSON) and excludes TD-001 (non-zone objectives -> rules-auditor)"
     gate_ref: "docs/projectDocs/todo.md#wave-8--сценарий-проверок-волны-cleanupdocs"
 ```
 
@@ -924,3 +1030,4 @@ waves:
 - **Legacy-сценарии:** целевыми остаются `test_01`/`crossing_01`; `fs005_scale_demo.json`/`river_line_10x10.json` удаляются как устаревшие (`T-52`), fallback отсутствует.
 - **Тесты:** новые тестовые классы не создаются; существующие переписываются/удаляются. Если для проверки механики объективно нужен новый тестовый класс — эскалация (BLOCKERS) с альтернативой «расширить существующий класс», а не молчаливое добавление.
 - **Блокеры канона:** не выявлены; аудит r7 `passed` (A2 закрыт заключением rules-auditor, `rules.md` не меняется). При обнаружении реальной неоднозначности — эскалация `orchestrator` → `rules-auditor`/`analyst`, без расширения механик.
+- **Wave 8 / W8-1 (PI-024):** residual excluded-механик не закрывается per-task «Заметками»/`TD-*`; owning-задача — `T-72`. Пока negative-list W8-1 не пуст, wave-вердикт — `wave_failed`, merge в `master` не выполняется. **Открытая эскалация:** `TD-001` (non-zone цели `PreserveStrength`/`ObjectiveType` в `crossing_01` против zone-only `rules.md §7`) требует заключения `rules-auditor`; в scope `T-72` не входит и без решения блокирует `wave_passed`.
