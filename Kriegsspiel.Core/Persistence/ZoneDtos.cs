@@ -157,6 +157,7 @@ public sealed class ZoneDto
     public string Name { get; init; } = "";
     public TerrainType Terrain { get; init; }
     public Dictionary<string, int> TravelMinutes { get; init; } = new();
+    public Dictionary<string, int> CourierMinutes { get; init; } = new();
     public int DefenseBonus { get; init; }
     public int Observation { get; init; }
     public List<string> PresentUnitIds { get; init; } = new();
@@ -177,6 +178,7 @@ public sealed class ZoneDto
         Name = zone.Name,
         Terrain = zone.Terrain,
         TravelMinutes = new Dictionary<string, int>(zone.TravelMinutes),
+        CourierMinutes = new Dictionary<string, int>(zone.CourierMinutes),
         DefenseBonus = zone.DefenseBonus,
         Observation = zone.Observation,
         PresentUnitIds = new List<string>(zone.PresentUnitIds),
@@ -198,6 +200,7 @@ public sealed class ZoneDto
         Name = Name,
         Terrain = Terrain,
         TravelMinutes = new Dictionary<string, int>(TravelMinutes),
+        CourierMinutes = new Dictionary<string, int>(CourierMinutes),
         DefenseBonus = DefenseBonus,
         Observation = Observation,
         PresentUnitIds = new List<string>(PresentUnitIds),
