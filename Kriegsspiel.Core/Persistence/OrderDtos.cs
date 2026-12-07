@@ -27,6 +27,11 @@ public sealed class OrderDto
     public string ToUnitId { get; init; } = "";
     public OrderIntent Intent { get; init; }
     public string? TargetZoneId { get; init; }
+    public string? ForbiddenZoneId { get; init; }
+    public string Outcome { get; init; } = "";
+    public int? CreatedMinute { get; init; }
+    public int? SentMinute { get; init; }
+    public int? DeliverAt { get; init; }
     public string? TargetObjectId { get; init; }
     public string? TargetUnitId { get; init; }
     public string? TargetEdgeId { get; init; }
@@ -51,6 +56,11 @@ public sealed class OrderDto
         ToUnitId = order.ToUnitId,
         Intent = order.Intent,
         TargetZoneId = order.TargetZoneId,
+        ForbiddenZoneId = order.ForbiddenZoneId,
+        Outcome = order.Outcome,
+        CreatedMinute = order.CreatedMinute,
+        SentMinute = order.SentMinute,
+        DeliverAt = order.DeliverAt,
         TargetObjectId = order.TargetObjectId,
         TargetUnitId = order.TargetUnitId,
         TargetEdgeId = order.TargetEdgeId,
@@ -76,6 +86,11 @@ public sealed class OrderDto
         ToUnitId = ToUnitId,
         Intent = Intent,
         TargetZoneId = TargetZoneId,
+        ForbiddenZoneId = ForbiddenZoneId,
+        Outcome = Outcome,
+        CreatedMinute = CreatedMinute,
+        SentMinute = SentMinute,
+        DeliverAt = DeliverAt,
         TargetObjectId = TargetObjectId,
         TargetUnitId = TargetUnitId,
         TargetEdgeId = TargetEdgeId,
@@ -104,6 +119,11 @@ public sealed class EffectiveOrderDto
     public string ToUnitId { get; init; } = "";
     public OrderIntent Intent { get; init; }
     public string? TargetZoneId { get; init; }
+    public string? ForbiddenZoneId { get; init; }
+    public string Outcome { get; init; } = "";
+    public int? CreatedMinute { get; init; }
+    public int? SentMinute { get; init; }
+    public int? DeliverAt { get; init; }
     public string? TargetObjectId { get; init; }
     public string? TargetUnitId { get; init; }
     public string? TargetEdgeId { get; init; }
@@ -129,6 +149,11 @@ public sealed class EffectiveOrderDto
         ToUnitId = order.ToUnitId,
         Intent = order.Intent,
         TargetZoneId = order.TargetZoneId,
+        ForbiddenZoneId = order.ForbiddenZoneId,
+        Outcome = order.Outcome,
+        CreatedMinute = order.CreatedMinute,
+        SentMinute = order.SentMinute,
+        DeliverAt = order.DeliverAt,
         TargetObjectId = order.TargetObjectId,
         TargetUnitId = order.TargetUnitId,
         TargetEdgeId = order.TargetEdgeId,
@@ -155,6 +180,11 @@ public sealed class EffectiveOrderDto
         ToUnitId = ToUnitId,
         Intent = Intent,
         TargetZoneId = TargetZoneId,
+        ForbiddenZoneId = ForbiddenZoneId,
+        Outcome = Outcome,
+        CreatedMinute = CreatedMinute,
+        SentMinute = SentMinute,
+        DeliverAt = DeliverAt,
         TargetObjectId = TargetObjectId,
         TargetUnitId = TargetUnitId,
         TargetEdgeId = TargetEdgeId,

@@ -6,7 +6,10 @@ namespace Kriegsspiel.Console.Persistence;
 
 public sealed class JsonSaveStore
 {
-    public void Save(GameState state) => Save(state, $"saves/{DateTime.UtcNow:yyyyMMdd_HHmmss}.json");
+    private const string SaveDirectory = "saves";
+
+    public void Save(GameState state) =>
+        Save(state, Path.Combine(SaveDirectory, $"{DateTime.UtcNow:yyyyMMdd_HHmmss}.json"));
 
     public void Save(GameState state, string path)
     {
@@ -23,11 +26,11 @@ public sealed class JsonSaveStore
 
     public static string LatestSavePath()
     {
-        if (!Directory.Exists("saves"))
-            throw new FileNotFoundException("No save files found.", "saves");
-        return Directory.GetFiles("saves", "*.json")
-            .OrderByDescending(path => path)
+        if (!Directory.Exists(SaveDirectory))
+            throw new FileNotFoundException("No save files found.", SaveDirectory);
+        return Directory.GetFiles(SaveDirectory, "*.json")
+            .OrderByDescending(path => Path.GetFileName(path), StringComparer.Ordinal)
             .FirstOrDefault()
-            ?? throw new FileNotFoundException("No save files found.", "saves");
+            ?? throw new FileNotFoundException("No save files found.", SaveDirectory);
     }
 }

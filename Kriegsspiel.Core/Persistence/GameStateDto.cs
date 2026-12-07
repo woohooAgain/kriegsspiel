@@ -12,6 +12,7 @@ public sealed class GameStateDto
 {
     public int SchemaVersion { get; init; }
     public required string ScenarioId { get; init; }
+    public string? HqZoneId { get; init; }
     public required ClockDto Clock { get; init; }
     public required PlayerKnowledgeDto Knowledge { get; init; }
     public List<ZoneDto> Zones { get; init; } = new();

@@ -34,6 +34,14 @@ public sealed class UnitDto
     public int Fatigue { get; init; }
     public int Ammo { get; init; }
     public string LocationZoneId { get; init; } = "";
+    public bool IsOnEdge { get; init; }
+    public string? EdgeFromZoneId { get; init; }
+    public string? EdgeToZoneId { get; init; }
+    public int RemainingMinutes { get; init; }
+    public EdgeType EntryEdgeType { get; init; }
+    public int? LastMovedMinute { get; init; }
+    public int? LastFoughtMinute { get; init; }
+    public OrderDto? PendingOrder { get; init; }
     public Posture Posture { get; init; }
     public int SpeedKmh { get; init; }
     public CommanderTraitsDto Traits { get; init; } = new();
@@ -65,6 +73,14 @@ public sealed class UnitDto
         Fatigue = unit.Fatigue,
         Ammo = unit.Ammo,
         LocationZoneId = unit.LocationZoneId,
+        IsOnEdge = unit.IsOnEdge,
+        EdgeFromZoneId = unit.EdgeFromZoneId,
+        EdgeToZoneId = unit.EdgeToZoneId,
+        RemainingMinutes = unit.RemainingMinutes,
+        EntryEdgeType = unit.EntryEdgeType,
+        LastMovedMinute = unit.LastMovedMinute,
+        LastFoughtMinute = unit.LastFoughtMinute,
+        PendingOrder = unit.PendingOrder is { } pendingOrder ? OrderDto.From(pendingOrder) : null,
         Posture = unit.Posture,
         SpeedKmh = unit.SpeedKmh,
         Traits = CommanderTraitsDto.From(unit.Traits),
@@ -97,6 +113,14 @@ public sealed class UnitDto
         Fatigue = Fatigue,
         Ammo = Ammo,
         LocationZoneId = LocationZoneId,
+        IsOnEdge = IsOnEdge,
+        EdgeFromZoneId = EdgeFromZoneId,
+        EdgeToZoneId = EdgeToZoneId,
+        RemainingMinutes = RemainingMinutes,
+        EntryEdgeType = EntryEdgeType,
+        LastMovedMinute = LastMovedMinute,
+        LastFoughtMinute = LastFoughtMinute,
+        PendingOrder = PendingOrder?.ToDomain(),
         Posture = Posture,
         SpeedKmh = SpeedKmh,
         Traits = Traits.ToDomain(),
