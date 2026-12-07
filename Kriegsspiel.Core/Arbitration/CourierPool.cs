@@ -186,7 +186,7 @@ public sealed class CourierPool
                 poolState.ReturnedOrLostApplied.Add(courier.Id + ":replaced@" + replacementAt))
             {
                 state.Couriers.Remove(courier);
-                state.Couriers.Add(CreateIdleCourier());
+                state.Couriers.Add(CreateIdleCourier(courier.Id));
             }
         }
 
@@ -211,7 +211,7 @@ public sealed class CourierPool
         if (state.Couriers.Count > 0) return;
         int count = Math.Max(1, friction.Hq.Couriers);
         for (int i = 0; i < count; i++)
-            state.Couriers.Add(CreateIdleCourier());
+            state.Couriers.Add(CreateIdleCourier("C" + (i + 1).ToString("D2", CultureInfo.InvariantCulture)));
     }
 
     private QueuedMessage NewMessage(Order order, GameState state, FrictionTable friction, int now) => new()
@@ -559,8 +559,9 @@ public sealed class CourierPool
             .ToList();
     }
 
-    private static Courier CreateIdleCourier() => new()
+    private static Courier CreateIdleCourier(string id) => new()
     {
+        Id = id,
         State = CourierState.Idle,
         DeliveryConfirmed = false
     };

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Kriegsspiel.Core.Ai;
+using Kriegsspiel.Core.Arbitration;
 using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Domain;
 using Kriegsspiel.Core.Orders;
@@ -331,6 +332,71 @@ public class PersistenceTests
         }
 
         return GameStatePersistence.Serialize(state);
+    }
+
+    [Fact]
+    public void Serialize_DeterministicIdsProduceIdenticalJson()
+    {
+        var first = SerializeDeterministicIds();
+        var second = SerializeDeterministicIds();
+
+        Assert.Equal(first, second);
+        Assert.Contains("\"id\": \"O1:v2\"", first);
+        Assert.Contains("\"C01\"", first);
+        Assert.Contains("\"C02\"", first);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesDeterministicEffectiveOrderAndCourierIds()
+    {
+        var state = CreateDeterministicIdsState();
+        var json = GameStatePersistence.Serialize(state);
+        var loaded = GameStatePersistence.Deserialize(json);
+
+        Assert.Equal("O1:v2", loaded.EffectiveOrders["O1"].Id);
+        Assert.Equal(state.Couriers.Select(courier => courier.Id), loaded.Couriers.Select(courier => courier.Id));
+        Assert.Equal(json, GameStatePersistence.Serialize(loaded));
+    }
+
+    private static string SerializeDeterministicIds() =>
+        GameStatePersistence.Serialize(CreateDeterministicIdsState());
+
+    private static GameState CreateDeterministicIdsState()
+    {
+        var friction = new FrictionTable();
+        var factory = new ReportFactory(friction, new DeterministicRandomSource(42));
+        var order = new Order
+        {
+            Id = "O1",
+            ToUnitId = "U1",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "B",
+            OrderVersion = 2,
+            CreatedMinute = 100,
+            IssuedAt = 100
+        };
+        var state = new GameState
+        {
+            ScenarioId = "s",
+            HqZoneId = "HQ",
+            Clock = new Clock(0),
+            Zones = new Dictionary<string, Zone>(),
+            Units = new Dictionary<string, Unit>(),
+            Knowledge = new PlayerKnowledge()
+        };
+
+        state.Orders.Add(order);
+        state.EffectiveOrders[order.Id] = EffectiveOrder.From(order);
+        new CourierPool(factory).EnsureCouriers(state, friction);
+
+        for (var index = 0; index < 3; index++)
+        {
+            var report = factory.Create(100 + index, 130 + index, "U1", 2, ReportKind.Contact, "contact");
+            state.InTransitReports.Add(report);
+            state.Knowledge.Apply(report);
+        }
+
+        return state;
     }
 
     private static void AssertReports(List<Report> expected, List<Report> actual)

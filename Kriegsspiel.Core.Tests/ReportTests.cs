@@ -1,7 +1,9 @@
 using Kriegsspiel.Core.Ai;
+using Kriegsspiel.Core.Arbitration;
 using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
+using Kriegsspiel.Core.Orders;
 using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Tests;
@@ -298,6 +300,63 @@ public class ReportTests
         Assert.Equal(77, narrated.ReportedOwnStrength);
         Assert.Equal(33, narrated.ReportedEnemyStrength);
     }
+
+    [Fact]
+    public void EffectiveOrder_FromIsDeterministicFromOrderIdAndVersion()
+    {
+        var order = NewOrder("O1", orderVersion: 2);
+
+        var first = EffectiveOrder.From(order);
+        var second = EffectiveOrder.From(order);
+        var bumped = EffectiveOrder.From(NewOrder("O1", orderVersion: 3));
+
+        Assert.Equal("O1:v2", first.Id);
+        Assert.Equal(first.Id, second.Id);
+        Assert.NotEqual(first.Id, bumped.Id);
+    }
+
+    [Fact]
+    public void CourierPool_EnsureCouriersAssignsDeterministicIds()
+    {
+        var friction = new FrictionTable
+        {
+            Hq = new FrictionTable.HqParameters { Couriers = 3 }
+        };
+        var pool = new CourierPool();
+
+        var first = NewState();
+        var second = NewState();
+        pool.EnsureCouriers(first, friction);
+        pool.EnsureCouriers(second, friction);
+
+        Assert.Equal(new[] { "C01", "C02", "C03" }, first.Couriers.Select(courier => courier.Id));
+        Assert.Equal(first.Couriers.Select(courier => courier.Id), second.Couriers.Select(courier => courier.Id));
+    }
+
+    [Fact]
+    public void CourierPool_LostCourierReplacementReusesSlotId()
+    {
+        var pool = new CourierPool();
+        var state = NewState();
+        state.Couriers.Add(new Courier { Id = "C01", State = CourierState.Lost, ReplacementMinute = 10 });
+
+        pool.UpdateTo(state, 20);
+
+        var courier = Assert.Single(state.Couriers);
+        Assert.Equal("C01", courier.Id);
+        Assert.Equal(CourierState.Idle, courier.State);
+    }
+
+    private static Order NewOrder(string id, int orderVersion) => new()
+    {
+        Id = id,
+        ToUnitId = "U1",
+        Intent = OrderIntent.Move,
+        TargetZoneId = "B",
+        OrderVersion = orderVersion,
+        CreatedMinute = 100,
+        IssuedAt = 100
+    };
 
     private static List<string> CreateReportSequence(int seed)
     {
