@@ -1,12 +1,12 @@
 # Отчёт волны Wave 7 — интеграция, консоль, persistence, удаление LLM (`T-61`,`T-63`,`T-62`,`T-64`,`T-67`)
 
 - **Дата:** 2026-12-07
-- **Ветка волны / target:** `wave/7-v04-integration-console-persistence` @ `4ebd6b5` (база плана `master@0244e49`; merge-base = `0244e49`) → `master` (merge **ещё не выполнен**: по указанию `orchestrator` сначала отдаётся wave-вердикт).
+- **Ветка волны / target:** `wave/7-v04-integration-console-persistence` @ `2cc67d2` (база плана `master@0244e49`; merge-base = `0244e49`) → `master` (merge **выполнен**: merge-коммит `dfcc461`; ретро процесса Wave 7 влито в `4fea31c`; локальный `master`, не запушено).
 - **Сценарий проверок волны (architect):** `docs/projectDocs/todo.md:147-164` («Wave 7 — сценарий проверок волны»); карточки `T-61`/`T-62`/`T-63`/`T-64`/`T-67` (`:558-741`); launch plan `:821-868` (G1=`T-61`→`T-63`→`T-62`→`T-64`→`T-67`).
 - **Канон:** `docs/gameDocs/rules.md` v0.4 (§1–§7); не изменялся.
 - **Worktree verifier (process-contract §5.1):** `/tmp/opencode/ks-verifier-wave7-r1` (ветка волны checkout, HEAD=ветка; коммит отчёта — в неё).
 - **Evidence refs:** `docs/projectDocs/reports/handoffs/wave7-r1-evidence.md` (команды → наблюдаемые результаты); task-отчёты `task-T-61..T-67`; handoffs `implementer-T-61..T-67`.
-- **Итог:** **`wave_passed`** — build/full-test/wave-filter/TTY `test_01`+`crossing_01`/console save-load/детерминизм saved JSON/compile seam подтверждены; новых проектов/типов нет; `AGENTS.md`/`rules.md` не изменены. Готовность к merge → `master` (без выполнения merge).
+- **Итог:** **`wave_passed`** — build/full-test/wave-filter/TTY `test_01`+`crossing_01`/console save-load/детерминизм saved JSON/compile seam подтверждены; новых проектов/типов нет; `AGENTS.md`/`rules.md` не изменены. Merge в `master` **выполнен** (`dfcc461`), post-merge build/test зелёные.
 
 ## Задачи волны
 
@@ -76,8 +76,8 @@ TTY ×2 `test_01` (одинаковый seed): сохранённые `saves/*.j
 
 ## Merge ветки волны в основную
 
-- **Статус: НЕ выполнен.** По указанию `orchestrator` сначала отдаётся wave-вердикт; merge `wave/7-v04-integration-console-persistence@4ebd6b5` → `master` выполнять после подтверждения. **Готово к merge** штатным `--no-ff` (атрибуция `verifier`, trailer `Made-by-Agent: verifier`) в изолированном worktree; прямых коммитов в `master` нет.
-- Post-merge build/test — стандартно после merge (результат — в Status Envelope).
+- **Статус: ВЫПОЛНЕН (локально, без push).** Merge `wave/7-v04-integration-console-persistence@2cc67d2` → `master` выполнен штатным `--no-ff` (merge-коммит `dfcc461`, атрибуция `verifier`, trailer `Made-by-Agent: verifier`) в изолированном worktree; прямых коммитов в `master` нет. Ретро процесса Wave 7 влито в `master@4fea31c` (source `process/wave7-retro-r1@94c3503`). `master` локальный — push не выполнялся.
+- **Post-merge evidence (`master@4fea31c`, worktree `/tmp/opencode/ks-verifier-wave7-postmerge-r1`):** `dotnet build Kriegsspiel.slnx` → **0 errors / 0 warnings**; `dotnet test Kriegsspiel.slnx` → **209/209 passed, 0 failed**. После merge-коммита `dfcc461` в дереве менялся только этот docs-отчёт (Wave 7 retro), поэтому результат применим к `master`.
 
 ## Ретро процесса (вклад process-master / факты участников)
 
@@ -89,7 +89,7 @@ TTY ×2 `test_01` (одинаковый seed): сохранённые `saves/*.j
   3. **Acceptance grep ↔ ownership:** буквальный repo-wide `Llm`-grep карточки `T-64`/сценария невыполним в ownership `T-64` (мёртвые токены в `FrictionTable`/`ContentLoader` — `T-65`, `ArbiterIntegrationTests` — `T-61`); закрыто по существу + остаток в `T-65` — `PI-034`.
   4. **Гигиена primary checkout:** общий checkout был грязный (staged-реверт `todo.md` + `.opencode/*`); `T-67` работал по blob ветки, коммитов из primary не было — правило §5.1 не нарушено, но residual `PI-005`; владельцу — восстановить чистое состояние.
   5. **TTY-pty:** `script`-pty нестабилен при длинных сериях Enter; в fixture вставлены игнорируемые `\x1b[C` — кандидат в `scenario-evidence` (наблюдение `PI-002`).
-  6. **Пост-merge отчёт:** `wave-7-report.md` в `master@dfcc461` всё ещё содержит «merge не выполнен», хотя `master` = merge Wave 7 (`dfcc461`); post-merge evidence не отражён — `PI-035`.
+  6. **Пост-merge отчёт:** на момент `master@dfcc461` `wave-7-report.md` ещё указывал merge как предстоящий, хотя `master` = merge Wave 7 (`dfcc461`); post-merge evidence не отражён — `PI-035`. **Устранено** пост-merge delta-коммитом (секции «Ветка волны / target» и «Merge ветки волны в основную» обновлены).
 - **Циклы/регрессии:** регрессий закрытых дефектов нет; `T-67` r1→r2 — штатный review-loop, не цикл. **Recurrence неadopted мер:** `PI-028` (feasibility/ownership; `T-61` RNG-контракт + `T-67` ownership) и `PI-031` (pathspec-grep «новые vs изменённые» снова пометил `TurnResult`/тест-дабл) — подтверждают необходимость внедрения; **повтор пробела данных:** gate-артефакт отсутствует Wave 6→Wave 7 (`PI-020` не верифицируется) → `PI-033`.
 - **Эффект прошлых мер/сложность:** `PI-001/003/004/005/019/023/024/025/027` подтверждены; `PI-002`/`PI-030` — verified; `PI-017`/`PI-018`/`PI-026` — нет данных (остаются `applied`); `PI-016`/`PI-021`/`PI-022`/`PI-029` явно отложены с причиной. Новые меры (`PI-032`–`PI-035`) — низкая/средняя стоимость, без новых статусов/артефактов (кроме 1 gate-артефакта/волну и 1 delta-отчёта post-merge); анти-сложность соблюдена.
 - **Ссылки:** `docs/projectDocs/reports/handoffs/process-master-wave7-retro-r1.md`; `docs/projectDocs/process-improvement-log.md` (`PI-001`–`PI-035`, ключевые `PI-002`, `PI-019`, `PI-020`, `PI-023`–`PI-025`, `PI-028`–`PI-035`); `docs/projectDocs/tech-debt.md` (`TD-007`–`TD-010`); task-отчёты/handoffs `T-61..T-67`; `wave7-r1-evidence.md`; `b35ab40`, `98439cb`, `259a9a1`, `4fa13a5`, `dfcc461`, `2cc67d2`.
@@ -99,6 +99,6 @@ TTY ×2 `test_01` (одинаковый seed): сохранённые `saves/*.j
 - **Закрыто задач: 5/5** (`T-61`,`T-63`,`T-62`,`T-64`,`T-67`) — verified, per-task merged в ветку волны; post-merge проверки зелёные.
 - **Build:** 0 errors / 0 warnings; **full suite:** 209/209; **Wave 7 filter:** 24/24; compile seam: build зелёный на merge-точках `T-61`/`T-62`; **детерминизм saved JSON:** sha256-идентичность двух `test_01` (одинаковый seed).
 - **Ограничения волны:** нет новых проектов/типов; `AGENTS.md`/`rules.md` не изменены; LLM/dual-engine по существу отсутствуют (`Kriegsspiel.AI`/`UseLlm`/dual-engine); остатки `Llm`-scaffolding/`Guid`-defaults — ownership `T-65`, наблюдения.
-- **Вердикт:** **`wave_passed`**; готово к merge → `master` (merge не выполнялся по указанию).
+- **Вердикт:** **`wave_passed`**; merge → `master` выполнен (`dfcc461`), post-merge build/test зелёные (209/209).
 - **Блокеры:** нет. **Новые `T-*`/`TD-*`:** нет (остатки покрыты плановым `T-65`). Продуктовый код/тесты verifier не правил; `todo.md` verifier не изменял.
-- **Маршрут:** далее — подтверждение `orchestrator` на merge (при желании — ретро Wave 7 `process-master`).
+- **Маршрут:** волна влита в `master` (`dfcc461`; ретро — `4fea31c`); `master` локальный — push по отдельному запросу. Далее — следующая волна/backlog по плану `architect` (пост-merge синхронизация отчёта закрывает `PI-035` — отмечает `process-master`).
