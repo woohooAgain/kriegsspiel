@@ -235,7 +235,7 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
         {
             if (id == unit.Id) continue;
             if (!s.Units.TryGetValue(id, out var other)) continue;
-            if (other.Strength > 0 && !other.Captured && unit.IsEnemyOf(other.Faction))
+            if (other.Strength > 0 && unit.IsEnemyOf(other.Faction))
                 enemies.Add(other);
         }
         return enemies;

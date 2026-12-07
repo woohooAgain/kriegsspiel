@@ -340,9 +340,6 @@ public sealed class JournalRenderer
         EdgeDestroyed ed => $"Ребро {ed.EdgeId}" + (ed.ZoneId is null ? "" : $", зона {ed.ZoneId}") + ".",
         GuardRelieved gr => $"Смена охраны: {gr.OldUnitId} -> {gr.NewUnitId}.",
         ZoneControlChanged zc => $"Зона {zc.ZoneId}, контроль: {zc.ControllingFaction?.ToString() ?? "нет"}.",
-        PoorControlEntered pc => $"Подразделение {pc.UnitId}, причина: {pc.Reason}.",
-        PoorControlExited pc => $"Подразделение {pc.UnitId}: плохое управление снято.",
-        PendingCasualties p => $"Подразделение {p.UnitId}, потери {p.Amount} (ожидают применения).",
         _ => evt.ToString() ?? evt.GetType().Name
     };
 

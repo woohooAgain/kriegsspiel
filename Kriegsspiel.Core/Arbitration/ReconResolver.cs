@@ -156,7 +156,7 @@ public sealed class ReconResolver
         foreach (var id in zone.PresentUnitIds)
         {
             if (!state.Units.TryGetValue(id, out var other)) continue;
-            if (other.Strength > 0 && !other.Captured && other.IsEnemyOf(observerFaction))
+            if (other.Strength > 0 && other.IsEnemyOf(observerFaction))
                 enemies.Add(other);
         }
         return enemies;

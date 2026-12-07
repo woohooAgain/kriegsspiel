@@ -156,9 +156,6 @@ public sealed class Arbiter
             case ReportDelivered rd:
                 DeliverReportEvent(rd, s, astate, deliveredNow);
                 return Array.Empty<Report>();
-            case PendingCasualties pc:
-                ApplyPendingCasualties(pc, s);
-                return Array.Empty<Report>();
             case QueryAnswered qa:
                 if (qa.Report is not null)
                     DeliverOrTrackReport(qa.Report, s, astate, deliveredNow, ensureScheduled: false);
@@ -184,7 +181,7 @@ public sealed class Arbiter
     private void RunRecon(GameState state, int minute, ArbiterState astate, List<Report> deliveredNow)
     {
         foreach (var unit in state.Units.Values
-                     .Where(u => u.Faction == Faction.Blue && u.Strength > 0 && !u.Captured)
+                     .Where(u => u.Faction == Faction.Blue && u.Strength > 0)
                      .OrderBy(u => u.Id, StringComparer.Ordinal))
         {
             var report = _recon.ResolveRecon(unit, state, minute);
@@ -233,7 +230,7 @@ public sealed class Arbiter
         {
             if (!state.Units.TryGetValue(id, out var unit)) continue;
             if (unit.IsOnEdge || unit.LocationZoneId != zone.Id) continue;
-            if (unit.Strength <= 0 || unit.Captured) continue;
+            if (unit.Strength <= 0) continue;
 
             if (unit.Faction == Faction.Blue) friendly = true;
             else if (unit.Faction == Faction.Red) hostile = true;
@@ -250,7 +247,6 @@ public sealed class Arbiter
         bool contact = zone.PresentUnitIds.Any(id =>
             id != unit.Id &&
             state.Units.TryGetValue(id, out var other) &&
-            !other.Captured &&
             other.Strength > 0 &&
             unit.IsEnemyOf(other.Faction));
 
@@ -265,26 +261,6 @@ public sealed class Arbiter
     {
         if (minute % CombatIntervalMinutes == 0) return minute;
         return ((minute / CombatIntervalMinutes) + 1) * CombatIntervalMinutes;
-    }
-
-    private void ApplyPendingCasualties(PendingCasualties evt, GameState state)
-    {
-        var entries = state.PendingCasualties
-            .Where(p => !p.Applied && p.UnitId == evt.UnitId && p.Minute == evt.Minute)
-            .ToList();
-        if (entries.Count == 0)
-        {
-            if (state.Units.TryGetValue(evt.UnitId, out var unitOnly))
-                unitOnly.Strength = Math.Max(0, unitOnly.Strength - Math.Max(0, evt.Amount));
-            return;
-        }
-
-        foreach (var entry in entries)
-        {
-            if (state.Units.TryGetValue(entry.UnitId, out var unit))
-                unit.Strength = Math.Max(0, unit.Strength - entry.Amount);
-            entry.Applied = true;
-        }
     }
 
     private void ScheduleOrderTransmission(GameState state, Order order, ArbiterState astate)

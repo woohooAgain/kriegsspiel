@@ -314,6 +314,7 @@ public class PersistenceTests
     private static string SerializeWithGeneratedReports(int seed)
     {
         var factory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(seed));
+        var source = ReportSource();
         var state = new GameState
         {
             ScenarioId = "s",
@@ -326,13 +327,23 @@ public class PersistenceTests
 
         for (var index = 0; index < 3; index++)
         {
-            var report = factory.Create(100 + index, 130 + index, "U1", 2, ReportKind.Contact, "contact");
+            var report = factory.CreateWithHonesty(100 + index, 130 + index, source, 2, ReportKind.Contact, "contact");
             state.InTransitReports.Add(report);
             state.Knowledge.Apply(report);
         }
 
         return GameStatePersistence.Serialize(state);
     }
+
+    private static Unit ReportSource() => new()
+    {
+        Id = "U1",
+        Name = "U1",
+        LocationZoneId = "B",
+        Strength = 100,
+        InitialStrengthSnapshot = 100,
+        Traits = new CommanderTraits(1, 1, 1, 3)
+    };
 
     [Fact]
     public void Serialize_DeterministicIdsProduceIdenticalJson()
@@ -365,6 +376,7 @@ public class PersistenceTests
     {
         var friction = new FrictionTable();
         var factory = new ReportFactory(friction, new DeterministicRandomSource(42));
+        var source = ReportSource();
         var order = new Order
         {
             Id = "O1",
@@ -391,7 +403,7 @@ public class PersistenceTests
 
         for (var index = 0; index < 3; index++)
         {
-            var report = factory.Create(100 + index, 130 + index, "U1", 2, ReportKind.Contact, "contact");
+            var report = factory.CreateWithHonesty(100 + index, 130 + index, source, 2, ReportKind.Contact, "contact");
             state.InTransitReports.Add(report);
             state.Knowledge.Apply(report);
         }

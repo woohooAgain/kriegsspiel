@@ -30,8 +30,6 @@ public sealed class UnitDto
     public UnitType Type { get; init; }
     public int Strength { get; init; }
     public int Readiness { get; init; }
-    public int Morale { get; init; }
-    public int Fatigue { get; init; }
     public int Ammo { get; init; }
     public string LocationZoneId { get; init; } = "";
     public bool IsOnEdge { get; init; }
@@ -53,14 +51,10 @@ public sealed class UnitDto
     public bool CommandLossResilient { get; init; }
     public bool CommanderLost { get; init; }
     public bool Concealed { get; init; }
-    public string? AttentionEdgeId { get; init; }
-    public string? MoveEdgeId { get; init; }
     public string? GuardOfObjectId { get; init; }
-    public bool Captured { get; init; }
     public bool NoPrisonersPolicy { get; init; }
     public string? EffectiveOrderId { get; init; }
     public string? EffectiveOrderKey { get; init; }
-    public bool PoorControl { get; init; }
 
     public static UnitDto From(Unit unit, string? effectiveOrderKey) => new()
     {
@@ -69,8 +63,6 @@ public sealed class UnitDto
         Type = unit.Type,
         Strength = unit.Strength,
         Readiness = unit.Readiness,
-        Morale = unit.Morale,
-        Fatigue = unit.Fatigue,
         Ammo = unit.Ammo,
         LocationZoneId = unit.LocationZoneId,
         IsOnEdge = unit.IsOnEdge,
@@ -92,14 +84,10 @@ public sealed class UnitDto
         CommandLossResilient = unit.CommandLossResilient,
         CommanderLost = unit.CommanderLost,
         Concealed = unit.Concealed,
-        AttentionEdgeId = unit.AttentionEdgeId,
-        MoveEdgeId = unit.MoveEdgeId,
         GuardOfObjectId = unit.GuardOfObjectId,
-        Captured = unit.Captured,
         NoPrisonersPolicy = unit.NoPrisonersPolicy,
         EffectiveOrderId = unit.EffectiveOrderId,
-        EffectiveOrderKey = effectiveOrderKey,
-        PoorControl = unit.PoorControl
+        EffectiveOrderKey = effectiveOrderKey
     };
 
     public Unit ToDomain() => new()
@@ -109,8 +97,6 @@ public sealed class UnitDto
         Type = Type,
         Strength = Strength,
         Readiness = Readiness,
-        Morale = Morale,
-        Fatigue = Fatigue,
         Ammo = Ammo,
         LocationZoneId = LocationZoneId,
         IsOnEdge = IsOnEdge,
@@ -132,12 +118,8 @@ public sealed class UnitDto
         CommandLossResilient = CommandLossResilient,
         CommanderLost = CommanderLost,
         Concealed = Concealed,
-        AttentionEdgeId = AttentionEdgeId,
-        MoveEdgeId = MoveEdgeId,
         GuardOfObjectId = GuardOfObjectId,
-        Captured = Captured,
         NoPrisonersPolicy = NoPrisonersPolicy,
-        EffectiveOrderId = EffectiveOrderId,
-        PoorControl = PoorControl
+        EffectiveOrderId = EffectiveOrderId
     };
 }

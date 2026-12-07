@@ -13,27 +13,26 @@ public class ReportTests
     [Fact]
     public void Confidence_MapsToRulesV04()
     {
-        var factory = new ReportFactory(new FrictionTable());
-
-        Assert.Equal(3, factory.Create(100, 0, "U1", 1, ReportKind.Arrival).Confidence);
-        Assert.Equal(3, factory.Create(100, 0, "U1", 1, ReportKind.Impossible).Confidence);
-        Assert.Equal(3, factory.Create(100, 0, "U1", 1, ReportKind.Request).Confidence);
-        Assert.Equal(2, factory.Create(100, 0, "U1", 3, ReportKind.Contact).Confidence);
-        Assert.Equal(2, factory.Create(100, 0, "U1", 9, ReportKind.QueryAnswer).Confidence);
-        Assert.Equal(1, factory.Create(100, 0, "U1", 1, ReportKind.QueryAnswer).Confidence);
-        Assert.Equal(3, factory.Create(100, 0, "U1", 3, ReportKind.Recon).Confidence);
-        Assert.Equal(1, factory.Create(100, 0, "U1", 2, ReportKind.Recon).Confidence);
-        Assert.Equal(3, factory.Create(100, 0, "U1", 9, ReportKind.Status).Confidence);
-        Assert.Equal(1, factory.Create(100, 0, "U1", 0, ReportKind.Status).Confidence);
+        Assert.Equal(3, ReportFactory.NormalizeConfidence(ReportKind.Arrival, 1));
+        Assert.Equal(3, ReportFactory.NormalizeConfidence(ReportKind.Impossible, 1));
+        Assert.Equal(3, ReportFactory.NormalizeConfidence(ReportKind.Request, 1));
+        Assert.Equal(2, ReportFactory.NormalizeConfidence(ReportKind.Contact, 3));
+        Assert.Equal(2, ReportFactory.NormalizeConfidence(ReportKind.QueryAnswer, 9));
+        Assert.Equal(1, ReportFactory.NormalizeConfidence(ReportKind.QueryAnswer, 1));
+        Assert.Equal(3, ReportFactory.NormalizeConfidence(ReportKind.Recon, 3));
+        Assert.Equal(1, ReportFactory.NormalizeConfidence(ReportKind.Recon, 2));
+        Assert.Equal(3, ReportFactory.NormalizeConfidence(ReportKind.Status, 9));
+        Assert.Equal(1, ReportFactory.NormalizeConfidence(ReportKind.Status, 0));
     }
 
     [Fact]
     public void Factory_SetsRequiredFieldsAndRejectsOutOfRangeConfidence()
     {
         var factory = new ReportFactory(new FrictionTable());
+        var source = NewUnit("U1", honesty: 3);
 
-        var report = factory.Create(
-            100, 130, "U1", 2, ReportKind.Contact, "контакт", "zone:B", Faction.Red, "XO");
+        var report = factory.CreateWithHonesty(
+            100, 130, source, 2, ReportKind.Contact, "контакт", "zone:B", reportedBy: "XO");
 
         Assert.True(report.HasRequiredFields);
         Assert.Equal(100, report.EventMinute);
@@ -41,7 +40,7 @@ public class ReportTests
         Assert.Equal("U1", report.SourceId);
         Assert.Equal(2, report.Confidence);
         Assert.Equal("zone:B", report.FactKey);
-        Assert.Equal(Faction.Red, report.SourceFaction);
+        Assert.Equal(Faction.Blue, report.SourceFaction);
         Assert.Equal("XO", report.ReportedBy);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => Report.Create(100, 130, "U1", 0));
@@ -146,9 +145,10 @@ public class ReportTests
     {
         var firstFactory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(42));
         var secondFactory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(42));
+        var source = NewUnit("U1", honesty: 3);
 
-        var first = firstFactory.Create(100, 120, "U1", 2, ReportKind.Status);
-        var second = secondFactory.Create(100, 120, "U1", 2, ReportKind.Status);
+        var first = firstFactory.CreateWithHonesty(100, 120, source, 2, ReportKind.Status);
+        var second = secondFactory.CreateWithHonesty(100, 120, source, 2, ReportKind.Status);
         var firstKnowledge = new PlayerKnowledge();
         var secondKnowledge = new PlayerKnowledge();
         firstKnowledge.Apply(first);
@@ -361,8 +361,9 @@ public class ReportTests
     private static List<string> CreateReportSequence(int seed)
     {
         var factory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(seed));
+        var source = NewUnit("U1", honesty: 3);
         return Enumerable.Range(0, 5)
-            .Select(index => factory.Create(100 + index, 130, "U1", 2, ReportKind.Contact).Id)
+            .Select(index => factory.CreateWithHonesty(100 + index, 130, source, 2, ReportKind.Contact).Id)
             .ToList();
     }
 

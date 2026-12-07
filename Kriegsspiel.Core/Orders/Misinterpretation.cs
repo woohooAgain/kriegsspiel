@@ -4,9 +4,5 @@ public enum Misinterpretation
 {
     None,
     ShiftZone,
-    ChangeIntent,
-    DropConstraint,
-    DelayExecution,
-    LiteralExecution,
-    BranchError
+    ChangeIntent
 }

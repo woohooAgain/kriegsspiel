@@ -356,7 +356,6 @@ public sealed class ExecutionResolver : IExecutionResolver
         s.Zones.TryGetValue(zoneId, out var zone) &&
         zone.PresentUnitIds.Any(id => id != unit.Id &&
                                      s.Units.TryGetValue(id, out var other) &&
-                                     !other.Captured &&
                                      other.Strength > 0 &&
                                      unit.IsEnemyOf(other.Faction));
 

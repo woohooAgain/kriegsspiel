@@ -467,8 +467,6 @@ public class ExecutionResolverTests
         Strength = 100,
         InitialStrengthSnapshot = 100,
         Readiness = 80,
-        Morale = 80,
-        Fatigue = 0,
         Ammo = 100,
         LocationZoneId = zoneId,
         Traits = traits ?? new CommanderTraits(1, 1, 1, 2),

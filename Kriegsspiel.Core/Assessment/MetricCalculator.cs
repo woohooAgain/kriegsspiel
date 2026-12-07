@@ -18,56 +18,6 @@ public sealed record OrderDelayMetrics(
 
 public sealed record AmbiguityMetrics(int TotalOrders, int AmbiguousOrders, double Share);
 
-public sealed record ReactionRecord(int ShownMinute, int? ReactionMinute, int? Segment, double DelayMinutes);
-
-public sealed record ReactionMetrics(
-    int Contradictions,
-    int Reacted,
-    double Share,
-    double AverageDelayMinutes,
-    IReadOnlyList<ReactionRecord> Details);
-
-public sealed record PoorControlMetrics(
-    int ImmediateLosses,
-    int PendingLosses,
-    int TotalLosses,
-    IReadOnlyList<string> Sources);
-
-public sealed record InitiativeRecord(
-    string UnitId,
-    int Minute,
-    int EvaluationMinute,
-    double ProgressAtStart,
-    double ProgressAtEnd,
-    bool UnitAlive,
-    bool ToBetter);
-
-public sealed record InitiativeMetrics(
-    int Count,
-    int BetterCount,
-    double BetterShare,
-    IReadOnlyList<InitiativeRecord> Details);
-
-public sealed record LiteralismMetrics(int Count, IReadOnlyList<string> OrderIds);
-
-public sealed record IntentDiscrepancy(
-    string OrderId,
-    string? OriginalIntent,
-    string? EffectiveIntent,
-    IReadOnlyList<string> Changes,
-    int? Confidence,
-    string? SourceId);
-
-public sealed record IntentDiscrepancyMetrics(int Count, IReadOnlyList<IntentDiscrepancy> Details);
-
-public sealed record CivilianMetrics(
-    int Casualties,
-    int TotalGroups,
-    int EvacuatedGroups,
-    int Tasks,
-    int CompletedTasks,
-    double TaskCompletionShare);
-
 public sealed record MetricSnapshot(
     OrderDelayMetrics OrderDelay,
     AmbiguityMetrics Ambiguity,

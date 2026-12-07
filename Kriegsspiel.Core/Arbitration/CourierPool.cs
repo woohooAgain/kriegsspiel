@@ -379,8 +379,7 @@ public sealed class CourierPool
 
         if (string.IsNullOrWhiteSpace(message.ToUnitId) ||
             !state.Units.TryGetValue(message.ToUnitId, out var source) ||
-            source.Strength <= 0 ||
-            source.Captured)
+            source.Strength <= 0)
         {
             return;
         }
@@ -555,7 +554,7 @@ public sealed class CourierPool
         return zone.PresentUnitIds
             .Where(id => state.Units.TryGetValue(id, out var unit))
             .Select(id => state.Units[id])
-            .Where(unit => unit.Strength > 0 && !unit.Captured && unit.IsEnemyOf(faction))
+            .Where(unit => unit.Strength > 0 && unit.IsEnemyOf(faction))
             .ToList();
     }
 

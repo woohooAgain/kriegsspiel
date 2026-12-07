@@ -12,7 +12,6 @@ public enum ConflictOutcome
 
 public sealed record ConflictResolution(
     ConflictOutcome Outcome,
-    OrderConstraint? ConflictingConstraint,
     bool ConcealViolation,
     string? Note)
 {
@@ -30,18 +29,18 @@ public static class ConflictResolver
         var target = order.TargetZoneId;
         var forbidden = order.ForbiddenZoneId;
         if (string.IsNullOrWhiteSpace(target) || string.IsNullOrWhiteSpace(forbidden))
-            return new ConflictResolution(ConflictOutcome.None, null, false, null);
+            return new ConflictResolution(ConflictOutcome.None, false, null);
 
         var startZone = CurrentZone(unit);
         var blocked = string.Equals(target, forbidden, StringComparison.Ordinal) ||
                       !PathPlanner.TryPlan(state, startZone, target, order.Deadline, forbidden, out _);
         if (!blocked)
-            return new ConflictResolution(ConflictOutcome.None, null, false, null);
+            return new ConflictResolution(ConflictOutcome.None, false, null);
 
         if (unit.Traits.Pedantry >= unit.Traits.Init)
-            return new ConflictResolution(ConflictOutcome.Impossible, null, false, $"цель {target} запрещена");
+            return new ConflictResolution(ConflictOutcome.Impossible, false, $"цель {target} запрещена");
 
-        return new ConflictResolution(ConflictOutcome.DropForbidden, null, false, $"ограничение {forbidden} снято");
+        return new ConflictResolution(ConflictOutcome.DropForbidden, false, $"ограничение {forbidden} снято");
     }
 
     public static string CurrentZone(Unit unit)

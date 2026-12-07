@@ -36,7 +36,7 @@ public sealed class CombatResolver : ICombatResolver
             RemoveUnit(destroyed, zone, s);
 
         var combatants = present
-            .Where(u => u.Strength > 0 && !u.Captured)
+            .Where(u => u.Strength > 0)
             .ToList();
 
         var player = combatants.Where(u => u.Faction == Faction.Blue).ToList();
@@ -130,8 +130,6 @@ public sealed class CombatResolver : ICombatResolver
         unit.EdgeFromZoneId = null;
         unit.EdgeToZoneId = null;
         unit.RemainingMinutes = 0;
-        unit.MoveEdgeId = null;
-        unit.AttentionEdgeId = null;
         unit.EffectiveOrder = null;
         unit.Posture = Posture.Defend;
     }
@@ -162,7 +160,6 @@ public sealed class CombatResolver : ICombatResolver
             id != unit.Id &&
             state.Units.TryGetValue(id, out var other) &&
             other.Strength > 0 &&
-            !other.Captured &&
             unit.IsEnemyOf(other.Faction));
 
     private static void RemoveUnit(Unit unit, Zone zone, GameState state)

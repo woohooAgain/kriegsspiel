@@ -10,7 +10,6 @@ public class DomainInvariantsTests
     private static Unit NewUnit(
         int strength = 100,
         int snapshot = 100,
-        int morale = 0,
         int readiness = 0,
         int ammo = 0) => new()
     {
@@ -20,7 +19,6 @@ public class DomainInvariantsTests
         Traits = new CommanderTraits(1, 1, 1, 1),
         Strength = strength,
         InitialStrengthSnapshot = snapshot,
-        Morale = morale,
         Readiness = readiness,
         Ammo = ammo
     };
@@ -34,9 +32,9 @@ public class DomainInvariantsTests
     }
 
     [Fact]
-    public void CombatEffective_TrueAtExactThirtyPercentAndIgnoresMoraleReadinessAmmo()
+    public void CombatEffective_TrueAtExactThirtyPercentAndIgnoresReadinessAmmo()
     {
-        var unit = NewUnit(strength: 30, morale: 0, readiness: 0, ammo: 0);
+        var unit = NewUnit(strength: 30, readiness: 0, ammo: 0);
 
         Assert.True(unit.IsCombatEffective);
     }

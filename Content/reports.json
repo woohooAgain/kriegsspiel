@@ -20,10 +20,10 @@
     ]
   },
   "placeholders": {
-    "Status": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "strength", "morale", "ammo", "readiness", "fatigue", "factKey"],
+    "Status": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "strength", "ammo", "readiness", "factKey"],
     "Request": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "factKey"],
     "Contact": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "targetUnitId", "targetUnit", "factKey", "status"],
-    "CombatResult": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "strength", "losses", "morale", "ammo", "factKey"],
+    "CombatResult": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "strength", "losses", "ammo", "factKey"],
     "Arrival": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "factKey"],
     "Impossible": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "status", "factKey"]
   }

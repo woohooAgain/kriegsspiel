@@ -321,10 +321,8 @@ public class ArbiterIntegrationTests
         {
             P0 = 0.0,
             PMin = 0.0,
-            PMax = 1.0,
-            MaxBranches = 3
+            PMax = 1.0
         },
-        Movement = new FrictionTable.MovementParameters(),
         Combat = new FrictionTable.CombatParameters(),
         Recon = new FrictionTable.ReconParameters(),
         Reports = new FrictionTable.ReportParameters
@@ -333,12 +331,7 @@ public class ArbiterIntegrationTests
             JitterMinutes = 0,
             HonestyDistortionPerLevel = 0.1,
             QuerySilenceMinutes = 60
-        },
-        Supply = new FrictionTable.SupplyParameters(),
-        Capture = new FrictionTable.CaptureParameters(),
-        Civilians = new FrictionTable.CivilianParameters(),
-        Llm = new FrictionTable.LlmParameters { Enabled = false },
-        DifficultyProfiles = []
+        }
     };
 
     private static GameState BuildState(FrictionTable friction, Action<GameState>? configure = null)
@@ -399,7 +392,6 @@ public class ArbiterIntegrationTests
         Strength = strength,
         InitialStrengthSnapshot = strength,
         Readiness = readiness,
-        Morale = 80,
         Ammo = ammo,
         LocationZoneId = zone,
         Faction = faction,
