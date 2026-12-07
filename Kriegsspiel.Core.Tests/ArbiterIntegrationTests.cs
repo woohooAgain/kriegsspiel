@@ -1,125 +1,317 @@
 using Kriegsspiel.Core.Arbitration;
 using Kriegsspiel.Core.Content;
+using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
 using Kriegsspiel.Core.Orders;
+using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Tests;
 
 public class ArbiterIntegrationTests
 {
-    [Fact]
-    public void AdvanceTo_Timeline_06_15_To_07_15_DeliversAndExecutesOrder_AndLateReportStaysInTransit()
-    {
-        var friction = TimelineFriction();
-        var state = TimelineState(friction);
-        var unit12 = state.Units["U12"];
-        var rng = new ZeroRandom();
-        var arbiter = new Arbiter(friction, rng,
-            new TransmissionResolver(), new ImmediateUnderstandingResolver(),
-            new TimelineExecutionResolver(), new NoContactCombatResolver());
+    private const int Start = 360;
 
-        var order = new Order
+    [Fact]
+    public void AdvanceTo_TickOrder_DeliveryBeforeUnderstandingBeforeMovement()
+    {
+        var friction = Friction();
+        var state = BuildState(friction);
+        var arbiter = RealArbiter(friction, seed: 1);
+
+        var order = MoveOrder("ord-move", "U12", "B3", Start);
+        var result = arbiter.AdvanceTo(390, state, [order]);
+
+        Assert.Equal(390, result.Now);
+        Assert.Equal(390, state.Clock.Now);
+
+        var deliveredIndex = state.EventLog.FindIndex(e => e is OrderDelivered d && d.OrderId == "ord-move");
+        var acceptedIndex = state.EventLog.FindIndex(e => e is OrderAccepted a && a.OrderId == "ord-move");
+        var firstMoveIndex = state.EventLog.FindIndex(e => e is UnitMoved m && m.UnitId == "U12" && m.Minute > Start);
+
+        Assert.True(deliveredIndex >= 0);
+        Assert.True(acceptedIndex >= 0);
+        Assert.True(firstMoveIndex >= 0);
+        Assert.True(deliveredIndex < acceptedIndex);
+        Assert.True(acceptedIndex < firstMoveIndex);
+
+        var delivered = (OrderDelivered)state.EventLog[deliveredIndex];
+        Assert.Equal(Start + 5, delivered.Minute);
+        Assert.Equal("B3", state.Units["U12"].LocationZoneId);
+    }
+
+    [Fact]
+    public void AdvanceTo_RejectsOrdersOutsideCommandPhase_AndAcceptsOnBoundary()
+    {
+        var friction = Friction();
+        var state = BuildState(friction);
+        var arbiter = RealArbiter(friction, seed: 1);
+
+        arbiter.AdvanceTo(Start + 15, state, Array.Empty<Order>());
+        Assert.Equal(Start + 15, state.Clock.Now);
+
+        var order = MoveOrder("ord-offphase", "U12", "B3", Start + 15);
+        Assert.Throws<InvalidOperationException>(() => arbiter.AdvanceTo(Start + 30, state, [order]));
+
+        var boundaryState = BuildState(friction);
+        var boundaryArbiter = RealArbiter(friction, seed: 1);
+        var accepted = MoveOrder("ord-phase", "U12", "B3", Start);
+        boundaryArbiter.AdvanceTo(Start + 30, boundaryState, [accepted]);
+        Assert.Contains(boundaryState.EventLog, e => e is OrderDelivered d && d.OrderId == "ord-phase");
+    }
+
+    [Fact]
+    public void AdvanceTo_InTransitReport_NotDeliveredBeforeArrival_AndTurnResultOnlyDelivered()
+    {
+        var friction = Friction();
+        var state = BuildState(friction);
+        var arbiter = new Arbiter(
+            friction,
+            new ZeroRandom(),
+            new FixedDelayTransmission(delayMinutes: 5, lost: false),
+            new ImmediateUnderstandingResolver(),
+            new DelayedReportExecutionResolver("r-delayed", arrivalOffset: 60),
+            new NoContactCombatResolver());
+
+        var order = MoveOrder("ord-intransit", "U12", "B3", Start);
+
+        var first = arbiter.AdvanceTo(390, state, [order]);
+        Assert.Equal(390, first.Now);
+        Assert.DoesNotContain(first.NewReports, r => r.Id == "r-delayed");
+        Assert.Contains(state.InTransitReports, r => r.Id == "r-delayed");
+        Assert.DoesNotContain(state.DeliveredReports, r => r.Id == "r-delayed");
+        Assert.All(first.NewReports, r => Assert.True(r.ArrivesAt <= first.Now));
+
+        var second = arbiter.AdvanceTo(430, state, Array.Empty<Order>());
+        Assert.Contains(second.NewReports, r => r.Id == "r-delayed");
+        Assert.Contains(state.DeliveredReports, r => r.Id == "r-delayed");
+        Assert.All(second.NewReports, r => Assert.True(r.ArrivesAt <= second.Now));
+    }
+
+    [Fact]
+    public void AdvanceTo_OrderLost_IsLogged_AndNeverDelivered()
+    {
+        var friction = Friction();
+        var state = BuildState(friction);
+        var understanding = new CountingUnderstandingResolver();
+        var arbiter = new Arbiter(
+            friction,
+            new ZeroRandom(),
+            new FixedDelayTransmission(delayMinutes: 5, lost: true),
+            understanding,
+            new NoopExecutionResolver(),
+            new NoContactCombatResolver());
+
+        var lostOrder = MoveOrder("ord-lost", "U12", "B3", Start);
+        arbiter.AdvanceTo(390, state, [lostOrder]);
+
+        Assert.Contains(state.EventLog, e => e is OrderLost l && l.OrderId == "ord-lost");
+        Assert.DoesNotContain(state.EventLog, e => e is OrderDelivered d && d.OrderId == "ord-lost");
+        Assert.Equal(0, understanding.Calls);
+        Assert.Empty(state.DeliveredReports);
+    }
+
+    [Fact]
+    public void AdvanceTo_QuerySilence_IsEvent_NotADelivery()
+    {
+        var friction = Friction();
+        var state = BuildState(friction);
+        var arbiter = RealArbiter(friction, seed: 1);
+
+        state.Clock.Schedule(new QuerySilence(Start + 20, "U9", 1), Start + 20, EventPhase.Scheduled);
+        var result = arbiter.AdvanceTo(390, state, Array.Empty<Order>());
+
+        Assert.Contains(state.EventLog, e => e is QuerySilence q && q.TargetId == "U9" && q.Minute == Start + 20);
+        Assert.DoesNotContain(result.NewReports, r => r.Kind == ReportKind.Silence);
+        Assert.Empty(state.DeliveredReports);
+    }
+
+    [Fact]
+    public void AdvanceTo_RestRestoresFiveReadiness_ForIdleUnits_OnThirtyMinuteBoundary()
+    {
+        var friction = Friction();
+        var state = BuildState(friction);
+        var arbiter = RealArbiter(friction, seed: 1);
+
+        var order = MoveOrder("ord-rest", "U9", "B3", Start);
+        arbiter.AdvanceTo(389, state, [order]);
+
+        Assert.Equal(80, state.Units["U12"].Readiness);
+        Assert.Equal(80, state.Units["U9"].Readiness);
+
+        arbiter.AdvanceTo(390, state, Array.Empty<Order>());
+
+        Assert.Equal(85, state.Units["U12"].Readiness);
+        Assert.Equal(80, state.Units["U9"].Readiness);
+    }
+
+    [Fact]
+    public void AdvanceTo_ResolvesCombatInEveryContestedZone_AtThirtyMinuteBoundary()
+    {
+        var friction = Friction();
+        var state = BuildState(friction, s =>
         {
-            Id = "ord-0615",
-            ToUnitId = "U12",
-            Intent = OrderIntent.Occupy,
-            TargetZoneId = "B3",
-            NotLaterThan = 450,
-            ReportBy = 465,
-            MovementMode = MovementMode.Covert,
-            AmbiguityScore = 0,
-            IssuedAt = 375
-        };
+            s.Zones["Z1"] = MakeZone("Z1", TerrainType.Open, 2);
+            s.Zones["Z2"] = MakeZone("Z2", TerrainType.Open, 2);
+            s.Units["B1"] = MakeUnit("B1", "Z1", Faction.Blue, 80, 60);
+            s.Units["R1"] = MakeUnit("R1", "Z1", Faction.Red, 70, 50);
+            s.Units["B2"] = MakeUnit("B2", "Z2", Faction.Blue, 80, 60);
+            s.Units["R2"] = MakeUnit("R2", "Z2", Faction.Red, 70, 50);
+        });
+        var arbiter = RealArbiter(friction, seed: 1);
 
-        var first = arbiter.AdvanceTo(405, state, [order]);
+        arbiter.AdvanceTo(390, state, Array.Empty<Order>());
 
-        Assert.Equal(405, first.Now);
-        Assert.Equal(405, state.Clock.Now);
-        Assert.Contains(state.EventLog, e => e is OrderDelivered d && d.OrderId == "ord-0615" && d.Minute == 405);
-        Assert.Contains(state.EventLog, e => e is OrderAccepted a && a.Minute == 405);
-        Assert.Equal("B3", unit12.LocationZoneId);
-        Assert.Contains(state.Couriers, c => c.ExpectedDeliveryMinute == 405 || c.ExpectedReturnMinute == 435 || c.OutboundDepartureMinute == 375);
+        Assert.Contains(state.EventLog, e => e is CombatTick c && c.ZoneId == "Z1" && c.Minute == 390);
+        Assert.Contains(state.EventLog, e => e is CombatTick c && c.ZoneId == "Z2" && c.Minute == 390);
+        Assert.All(state.EventLog.OfType<CombatTick>(), c => Assert.Equal(0, c.Minute % 30));
 
-        var second = arbiter.AdvanceTo(435, state, Array.Empty<Order>());
-
-        Assert.Equal(435, second.Now);
-        Assert.Contains(second.NewReports, r => r.FromUnitId == "U9" && r.ArrivesAt == 425 && r.ArrivesAt <= 435);
-        Assert.DoesNotContain(second.NewReports, r => r.Id == "r12-late" || r.ArrivesAt > 435);
-
-        var late = state.InTransitReports.FirstOrDefault(r => r.Id == "r12-late")
-                ?? state.DeliveredReports.FirstOrDefault(r => r.Id == "r12-late");
-        Assert.NotNull(late);
-        Assert.Equal(440, late!.ArrivesAt);
-        Assert.DoesNotContain(state.DeliveredReports, r => r.Id == "r12-late");
-        Assert.Contains(state.Clock.PendingKeys, k => k.Minute >= 440);
-
-        var third = arbiter.AdvanceTo(450, state, Array.Empty<Order>());
-        Assert.Contains(third.NewReports, r => r.Id == "r12-late");
-        Assert.Contains(state.DeliveredReports, r => r.Id == "r12-late");
+        Assert.InRange(state.Units["B1"].Strength, 1, 59);
+        Assert.InRange(state.Units["B2"].Strength, 1, 59);
+        Assert.InRange(state.Units["R1"].Strength, 1, 49);
+        Assert.InRange(state.Units["R2"].Strength, 1, 49);
     }
 
     [Fact]
-    public void AdvanceTo_QuerySilence_IsLogged_And_OrderLost_IsNotDelivery()
+    public void AdvanceTo_InvokesReconResolver_AndDeliversReconReport()
     {
-        var friction = TimelineFriction();
-        var state = TimelineState(friction);
-        var rng = new ZeroRandom();
-        var arbiter = new Arbiter(friction, rng,
-            new AlwaysLoseTransmissionResolver(), new ImmediateUnderstandingResolver(),
-            new TimelineExecutionResolver(), new NoContactCombatResolver());
-
-        var lostOrder = new Order { Id = "ord-lost", ToUnitId = "U12", Intent = OrderIntent.Hold, TargetZoneId = "A", IssuedAt = 375 };
-        arbiter.AdvanceTo(420, state, [lostOrder]);
-
-        Assert.Contains(state.EventLog, e => e is OrderLost ol && ol.OrderId == "ord-lost");
-        Assert.DoesNotContain(state.EventLog, e => e is OrderDelivered od && od.OrderId == "ord-lost");
-        Assert.DoesNotContain(state.DeliveredReports, r => r.FactKey == "delivered:ord-lost");
-
-        state.Clock.Schedule(new QuerySilence(430, "U9", 1), 430, EventPhase.Scheduled);
-        arbiter.AdvanceTo(450, state, Array.Empty<Order>());
-
-        Assert.Contains(state.EventLog, e => e is QuerySilence qs && qs.TargetId == "U9" && qs.Minute == 430);
-        Assert.DoesNotContain(state.EventLog, e => e is OrderDelivered od && od.OrderId == "ord-lost");
-    }
-
-    [Fact]
-    public void AdvanceTo_ContactDuringMovement_PlansCombatTick()
-    {
-        var friction = TimelineFriction();
-        var state = TimelineState(friction);
-        state.Units["E1"].LocationZoneId = "B3";
-        state.Zones["A"].PresentUnitIds.Remove("E1");
-        state.Zones["B3"].PresentUnitIds.Add("E1");
-
-        var rng = new ZeroRandom();
-        var arbiter = new Arbiter(friction, rng,
-            new TransmissionResolver(), new ImmediateUnderstandingResolver(),
-            new ContactingExecutionResolver(), new NoContactCombatResolver());
-
-        var order = new Order
+        var friction = Friction();
+        var state = new GameState
         {
-            Id = "ord-contact",
-            ToUnitId = "U12",
-            Intent = OrderIntent.Occupy,
-            TargetZoneId = "B3",
-            MovementMode = MovementMode.March,
-            IssuedAt = 375
+            ScenarioId = "recon",
+            HqZoneId = "HQ",
+            Clock = new Clock(Start),
+            EndMinute = 480,
+            Seed = 1,
+            Zones = new Dictionary<string, Zone>
+            {
+                ["HQ"] = MakeZone("HQ", TerrainType.Village, 1, ("A", 10)),
+                ["A"] = MakeZone("A", TerrainType.Open, 2, ("HQ", 10), ("B3", 20)),
+                ["B3"] = MakeZone("B3", TerrainType.Open, 3, ("A", 20))
+            },
+            Units = new Dictionary<string, Unit>
+            {
+                ["S1"] = MakeUnit("S1", "A", Faction.Blue, 70, 40),
+                ["E1"] = MakeUnit("E1", "B3", Faction.Red, 70, 60)
+            },
+            Knowledge = new PlayerKnowledge()
         };
+        RegisterUnits(state);
 
-        arbiter.AdvanceTo(435, state, [order]);
+        var effective = EffectiveOrder.From(new Order
+        {
+            Id = "recon-1",
+            ToUnitId = "S1",
+            Intent = OrderIntent.Recon,
+            TargetZoneId = "B3",
+            CreatedMinute = Start,
+            IssuedAt = Start
+        });
+        effective.DeliverAt = Start;
+        effective.EffectiveAtMinute = Start;
+        state.Units["S1"].EffectiveOrder = effective;
 
-        Assert.Contains(state.EventLog, e => e is CombatTick ct && ct.ZoneId == "B3");
-        Assert.Contains(state.EventLog, e => e is CombatTick ct && (ct.Minute % 30 == 0));
+        var arbiter = new Arbiter(
+            friction,
+            new ZeroRandom(),
+            new TransmissionResolver(),
+            new UnderstandingResolver(),
+            new ExecutionResolver(new RulesStub(), new ReportFactory(friction)),
+            new CombatResolver(new ReportFactory(friction)));
+
+        var result = arbiter.AdvanceTo(370, state, Array.Empty<Order>());
+
+        var recon = Assert.Single(result.NewReports, r => r.Kind == ReportKind.Recon && r.FromUnitId == "S1");
+        Assert.Equal(3, recon.Confidence);
+        Assert.Null(recon.ReportedOwnStrength);
+        Assert.Equal("B3", recon.ObservedZoneId);
     }
 
-    private static FrictionTable TimelineFriction() => new()
+    [Fact]
+    public void AdvanceTo_SameSeed_ProducesSameEventSequence_AndUnitState()
+    {
+        var first = RunDeterministic(seed: 77);
+        var second = RunDeterministic(seed: 77);
+
+        Assert.Equal(first.Summary, second.Summary);
+        Assert.Equal(first.Events, second.Events);
+        Assert.Equal(first.DeliveredReports, second.DeliveredReports);
+    }
+
+    private static (string Summary, List<string> Events, int DeliveredReports) RunDeterministic(int seed)
+    {
+        var friction = Friction();
+        var state = BuildState(friction, s =>
+        {
+            s.Units["E1"].LocationZoneId = "B3";
+            s.Zones["B4"].PresentUnitIds.Remove("E1");
+            s.Zones["B3"].PresentUnitIds.Add("E1");
+        });
+        var arbiter = RealArbiter(friction, seed);
+        var order = MoveOrder("ord-det", "U12", "B3", Start);
+
+        for (int target = Start + 30; target <= Start + 90; target += 30)
+            arbiter.AdvanceTo(target, state, target == Start + 30 ? [order] : Array.Empty<Order>());
+
+        var summary = string.Join("|", state.Units.Values
+            .OrderBy(u => u.Id, StringComparer.Ordinal)
+            .Select(u => $"{u.Id}:{u.LocationZoneId}:{u.IsOnEdge}:{u.Strength}:{u.Readiness}:{u.Ammo}"));
+        var events = state.EventLog.Select(DescribeEvent).ToList();
+        return (summary, events, state.DeliveredReports.Count);
+    }
+
+    private static string DescribeEvent(GameEvent e) => e switch
+    {
+        OrderDelivered d => $"OrderDelivered:{d.Minute}:{d.OrderId}",
+        OrderLost l => $"OrderLost:{l.Minute}:{l.OrderId}",
+        OrderAccepted a => $"OrderAccepted:{a.Minute}:{a.OrderId}",
+        OrderMisinterpreted m => $"OrderMisinterpreted:{m.Minute}:{m.OrderId}",
+        UnitMoved m => $"UnitMoved:{m.Minute}:{m.UnitId}:{m.ToZoneId}",
+        UnitArrived ar => $"UnitArrived:{ar.Minute}:{ar.UnitId}:{ar.ZoneId}",
+        CombatTick c => $"CombatTick:{c.Minute}:{c.ZoneId}",
+        ReportDue r => $"ReportDue:{r.Minute}:{r.UnitId}",
+        QuerySent q => $"QuerySent:{q.Minute}",
+        QueryAnswered qa => $"QueryAnswered:{qa.Minute}",
+        QuerySilence qs => $"QuerySilence:{qs.Minute}:{qs.TargetId}",
+        ReportDelivered rd => $"ReportDelivered:{rd.Minute}",
+        ReportLost rl => $"ReportLost:{rl.Minute}",
+        CourierLost cl => $"CourierLost:{cl.Minute}:{cl.Leg}",
+        CourierReturned cr => $"CourierReturned:{cr.Minute}",
+        _ => $"{e.GetType().Name}:{e.Minute}"
+    };
+
+    private static Arbiter RealArbiter(FrictionTable friction, int seed)
+    {
+        var reports = new ReportFactory(friction, new Random(seed));
+        return new Arbiter(
+            friction,
+            new Random(seed),
+            new TransmissionResolver(reports),
+            new UnderstandingResolver(reports),
+            new ExecutionResolver(new RulesStub(), reports),
+            new CombatResolver(reports),
+            new KnowledgeUpdater(),
+            reports);
+    }
+
+    private static Order MoveOrder(string id, string unitId, string target, int created, int? deadline = 480) => new()
+    {
+        Id = id,
+        ToUnitId = unitId,
+        Intent = OrderIntent.Move,
+        TargetZoneId = target,
+        Deadline = deadline,
+        CreatedMinute = created,
+        IssuedAt = created
+    };
+
+    private static FrictionTable Friction() => new()
     {
         Hq = new FrictionTable.HqParameters
         {
             Couriers = 2,
             CourierReplacementMinutes = 60,
-            DefaultDeliveryTimeMinutes = 30,
-            DefaultReturnTimeMinutes = 30,
+            DefaultDeliveryTimeMinutes = 5,
+            DefaultReturnTimeMinutes = 5,
             CourierLossBase = 0.0,
             CourierLossPerKm = 0.0,
             CourierLossHostileBonus = 0.0,
@@ -135,7 +327,13 @@ public class ArbiterIntegrationTests
         Movement = new FrictionTable.MovementParameters(),
         Combat = new FrictionTable.CombatParameters(),
         Recon = new FrictionTable.ReconParameters(),
-        Reports = new FrictionTable.ReportParameters { HonestyDistortionPerLevel = 0.1, QuerySilenceMinutes = 60 },
+        Reports = new FrictionTable.ReportParameters
+        {
+            BaseDelayMinutes = 0,
+            JitterMinutes = 0,
+            HonestyDistortionPerLevel = 0.1,
+            QuerySilenceMinutes = 60
+        },
         Supply = new FrictionTable.SupplyParameters(),
         Capture = new FrictionTable.CaptureParameters(),
         Civilians = new FrictionTable.CivilianParameters(),
@@ -143,56 +341,75 @@ public class ArbiterIntegrationTests
         DifficultyProfiles = []
     };
 
-    private static GameState TimelineState(FrictionTable friction)
+    private static GameState BuildState(FrictionTable friction, Action<GameState>? configure = null)
     {
         var state = new GameState
         {
-            ScenarioId = "s14",
-            Clock = new Clock(375),
+            ScenarioId = "test",
+            HqZoneId = "HQ",
+            Clock = new Clock(Start),
+            EndMinute = 480,
+            Seed = 1,
             Zones = new Dictionary<string, Zone>
             {
-                ["HQ"] = Zone("HQ", "HQ", TerrainType.Village, ("A", 30)),
-                ["A"] = Zone("A", "A", TerrainType.Open, ("HQ", 30), ("B3", 20), ("B4", 20)),
-                ["B3"] = Zone("B3", "Мост B3", TerrainType.Bridge, ("A", 20)),
-                ["B4"] = Zone("B4", "Лес", TerrainType.Forest, ("A", 20))
+                ["HQ"] = MakeZone("HQ", TerrainType.Village, 1, ("A", 10)),
+                ["A"] = MakeZone("A", TerrainType.Open, 2, ("HQ", 10), ("B3", 20), ("B4", 20)),
+                ["B3"] = MakeZone("B3", TerrainType.Bridge, 2, ("A", 20)),
+                ["B4"] = MakeZone("B4", TerrainType.Forest, 2, ("A", 20))
             },
             Units = new Dictionary<string, Unit>
             {
-                ["U12"] = Unit("U12", "12-й полк", "A", Faction.Blue, 2, 0, 0, 2),
-                ["U9"] = Unit("U9", "9-й полк", "A", Faction.Blue, 1, 1, 1, 2),
-                ["E1"] = Unit("E1", "Противник", "B4", Faction.Red, 1, 1, 1, 1)
+                ["U12"] = MakeUnit("U12", "A", Faction.Blue, 80, 100),
+                ["U9"] = MakeUnit("U9", "A", Faction.Blue, 80, 100),
+                ["E1"] = MakeUnit("E1", "B4", Faction.Red, 70, 80)
             },
-            Knowledge = new PlayerKnowledge(),
-            Seed = 1
+            Knowledge = new PlayerKnowledge()
         };
-        foreach (var unit in state.Units.Values)
-            if (state.Zones.TryGetValue(unit.LocationZoneId, out var zone) && !zone.PresentUnitIds.Contains(unit.Id))
-                zone.PresentUnitIds.Add(unit.Id);
+
+        RegisterUnits(state);
+        configure?.Invoke(state);
+        RegisterUnits(state);
         return state;
     }
 
-    private static Zone Zone(string id, string name, TerrainType terrain, params (string to, int minutes)[] links)
+    private static void RegisterUnits(GameState state)
     {
-        var z = new Zone { Id = id, Name = name, Terrain = terrain };
-        foreach (var (to, minutes) in links)
-            z.TravelMinutes[to] = minutes;
-        return z;
+        foreach (var zone in state.Zones.Values)
+            zone.PresentUnitIds.Clear();
+        foreach (var unit in state.Units.Values)
+            if (state.Zones.TryGetValue(unit.LocationZoneId, out var zone) && !zone.PresentUnitIds.Contains(unit.Id))
+                zone.PresentUnitIds.Add(unit.Id);
     }
 
-    private static Unit Unit(string id, string name, string zone, Faction faction, int initiative, int caution, int literalism, int honesty) => new()
+    private static Zone MakeZone(string id, TerrainType terrain, int observability, params (string To, int Travel)[] links)
+    {
+        var zone = new Zone { Id = id, Name = id, Terrain = terrain, Observation = observability };
+        foreach (var (to, travel) in links)
+        {
+            zone.TravelMinutes[to] = travel;
+            zone.CourierMinutes[to] = 5;
+        }
+        return zone;
+    }
+
+    private static Unit MakeUnit(string id, string zone, Faction faction, int readiness, int strength, int ammo = 100) => new()
     {
         Id = id,
-        Name = name,
-        Strength = 100,
-        InitialStrengthSnapshot = 100,
-        Readiness = 80,
+        Name = id,
+        Strength = strength,
+        InitialStrengthSnapshot = strength,
+        Readiness = readiness,
         Morale = 80,
-        Fatigue = 0,
-        Ammo = 100,
+        Ammo = ammo,
         LocationZoneId = zone,
         Faction = faction,
-        Traits = new CommanderTraits(initiative, caution, literalism, honesty)
+        Traits = new CommanderTraits(1, 1, 1, 2)
     };
+
+    private sealed class RulesStub : IGameRules
+    {
+        public bool IsCombatEffective(Unit unit) => unit.IsCombatEffective;
+    }
 
     private sealed class ZeroRandom : Random
     {
@@ -201,90 +418,24 @@ public class ArbiterIntegrationTests
         protected override double Sample() => 0.0;
     }
 
-    private sealed class NoContactCombatResolver : ICombatResolver
+    private sealed class FixedDelayTransmission : ITransmissionResolver
     {
-        public IEnumerable<Report> Resolve(CombatTick e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
-    }
+        private readonly int _delay;
+        private readonly bool _lost;
 
-    private sealed class AlwaysLoseTransmissionResolver : ITransmissionResolver
-    {
-        public TransmissionResult Transmit(Order o, GameState s, FrictionTable f, Random rng) => new(Math.Max(1, f.Hq.DefaultDeliveryTimeMinutes), true);
+        public FixedDelayTransmission(int delayMinutes, bool lost)
+        {
+            _delay = delayMinutes;
+            _lost = lost;
+        }
+
+        public TransmissionResult Transmit(Order o, GameState s, FrictionTable f, Random rng) => new(_delay, _lost);
+
         public void EnsureCouriers(GameState state, FrictionTable friction) { }
+
         public void UpdateTo(GameState state, int minute) { }
+
         public void UpdateTo(GameState state, int minute, Random rng) { }
-    }
-
-    private sealed class TimelineExecutionResolver : IExecutionResolver
-    {
-        public IEnumerable<Report> Start(OrderAccepted e, GameState s, FrictionTable f, Random rng)
-        {
-            if (e.OrderId != "ord-0615") return Array.Empty<Report>();
-            if (!s.Units.TryGetValue("U12", out var unit)) return Array.Empty<Report>();
-            s.Zones[unit.LocationZoneId].PresentUnitIds.Remove(unit.Id);
-            unit.LocationZoneId = "B3";
-            if (!s.Zones["B3"].PresentUnitIds.Contains(unit.Id)) s.Zones["B3"].PresentUnitIds.Add(unit.Id);
-            unit.CurrentOrderId = e.OrderId;
-
-            var u9 = s.Units["U9"];
-            var report9 = new Report
-            {
-                Id = "r9-1",
-                Minute = 425,
-                ArrivesAt = 425,
-                FromUnitId = u9.Id,
-                Text = "Слышим бой северо-восточнее моста. Своих не видим.",
-                Kind = ReportKind.Contact,
-                Confidence = 2,
-                FactKey = "zone:B3:noise",
-                SourceFaction = Faction.Blue
-            };
-            s.InTransitReports.Add(report9);
-            s.Clock.Schedule(new ReportDelivered(425, report9.Id, u9.Id, report9), 425, EventPhase.ReportDeliver);
-
-            var late = new Report
-            {
-                Id = "r12-late",
-                Minute = 430,
-                ArrivesAt = 440,
-                FromUnitId = unit.Id,
-                Text = "Заняли мост. Противника не обнаружили.",
-                Kind = ReportKind.Status,
-                Confidence = 2,
-                FactKey = "zone:B3:control",
-                SourceFaction = Faction.Blue
-            };
-            s.InTransitReports.Add(late);
-            s.Clock.Schedule(new ReportDelivered(440, late.Id, unit.Id, late), 440, EventPhase.ReportDeliver);
-            return Array.Empty<Report>();
-        }
-
-        public IEnumerable<Report> OnMove(UnitMoved e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
-        public IEnumerable<Report> OnArrive(UnitArrived e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
-        public IEnumerable<Report> GenerateReport(ReportDue e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
-    }
-
-    private sealed class ContactingExecutionResolver : IExecutionResolver
-    {
-        public IEnumerable<Report> Start(OrderAccepted e, GameState s, FrictionTable f, Random rng)
-        {
-            if (!s.Units.TryGetValue("U12", out var unit))
-                return Array.Empty<Report>();
-            int at = Math.Max(e.Minute, s.Clock.Now);
-            s.Clock.Schedule(new UnitMoved(at, unit.Id, "B3"), at, EventPhase.Movement);
-            return Array.Empty<Report>();
-        }
-
-        public IEnumerable<Report> OnMove(UnitMoved e, GameState s, FrictionTable f, Random rng)
-        {
-            if (!s.Units.TryGetValue(e.UnitId, out var unit)) return Array.Empty<Report>();
-            if (s.Zones.TryGetValue(unit.LocationZoneId, out var from)) from.PresentUnitIds.Remove(unit.Id);
-            unit.LocationZoneId = e.ToZoneId;
-            if (s.Zones.TryGetValue(e.ToZoneId, out var to) && !to.PresentUnitIds.Contains(unit.Id)) to.PresentUnitIds.Add(unit.Id);
-            return Array.Empty<Report>();
-        }
-
-        public IEnumerable<Report> OnArrive(UnitArrived e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
-        public IEnumerable<Report> GenerateReport(ReportDue e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
     }
 
     private sealed class ImmediateUnderstandingResolver : IUnderstandingResolver
@@ -294,5 +445,60 @@ public class ArbiterIntegrationTests
             s.Clock.Schedule(new OrderAccepted(e.Minute, e.OrderId), e.Minute, EventPhase.Understanding);
             return Array.Empty<Report>();
         }
+    }
+
+    private sealed class CountingUnderstandingResolver : IUnderstandingResolver
+    {
+        public int Calls { get; private set; }
+
+        public IEnumerable<Report> Resolve(OrderDelivered e, GameState s, FrictionTable f, Random rng)
+        {
+            Calls++;
+            return Array.Empty<Report>();
+        }
+    }
+
+    private sealed class NoopExecutionResolver : IExecutionResolver
+    {
+        public IEnumerable<Report> Start(OrderAccepted e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
+        public IEnumerable<Report> OnMove(UnitMoved e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
+        public IEnumerable<Report> OnArrive(UnitArrived e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
+        public IEnumerable<Report> GenerateReport(ReportDue e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
+    }
+
+    private sealed class DelayedReportExecutionResolver : IExecutionResolver
+    {
+        private readonly string _reportId;
+        private readonly int _arrivalOffset;
+
+        public DelayedReportExecutionResolver(string reportId, int arrivalOffset)
+        {
+            _reportId = reportId;
+            _arrivalOffset = arrivalOffset;
+        }
+
+        public IEnumerable<Report> Start(OrderAccepted e, GameState s, FrictionTable f, Random rng)
+        {
+            yield return new Report
+            {
+                Id = _reportId,
+                Minute = e.Minute,
+                ArrivesAt = e.Minute + _arrivalOffset,
+                FromUnitId = "U12",
+                Text = "delayed report",
+                Kind = ReportKind.Status,
+                Confidence = 2,
+                FactKey = "delayed:" + _reportId
+            };
+        }
+
+        public IEnumerable<Report> OnMove(UnitMoved e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
+        public IEnumerable<Report> OnArrive(UnitArrived e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
+        public IEnumerable<Report> GenerateReport(ReportDue e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
+    }
+
+    private sealed class NoContactCombatResolver : ICombatResolver
+    {
+        public IEnumerable<Report> Resolve(CombatTick e, GameState s, FrictionTable f, Random rng) => Array.Empty<Report>();
     }
 }
