@@ -51,7 +51,7 @@
 ## Процесс (трение)
 
 - Роль `verifier`, per-task T-66, раунд 1: критерий карточки «только docs» буквально конфликтует с обязательным file-first handoff в ветке задачи. Итог: разрешено pathspec-исключением `handoffs/**` по указанию orchestrator'а. Доп. затраты — низко; предложение: в шаблон карточек добавить формулировку «docs-файлы + разрешённый handoff» для ролей, коммитящих handoff в task-ветку.
-- При merge в `wave/8-cleanup-docs` ветка была занята worktree другого запуска (`/tmp/opencode/ks-arch-wave8-sync-r1`, HEAD `2a9520d`); merge выполнен на собственной ветке `verifier/T-66-r1` с последующим fast-forward ветки волны. Артефакт: worktree архитектора остаётся на старом коммите (stale) — требует prune/пересоздания при следующем использовании.
+- При merge в `wave/8-cleanup-docs` ветка была занята worktree другого запуска (`/tmp/opencode/ks-arch-wave8-sync-r1`, HEAD `2a9520d`); merge выполнен на собственной ветке `verifier/T-66-r1` с последующим fast-forward ветки волны (`merge --ff-only` из отдельного временного worktree, затем удалён). Артефакт: в worktree `/tmp/opencode/ks-arch-wave8-sync-r1` ref ветки уже указывает на `57aa804`, а index/worktree остались на `2a9520d` (stale, `git status` показывает обратные T-66-дельты). Требуется prune/пересоздание worktree владельцем/`orchestrator` до следующего использования ветки волны.
 
 ## Заметки / tech-debt
 
