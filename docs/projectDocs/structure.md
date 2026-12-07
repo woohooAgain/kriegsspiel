@@ -1,6 +1,6 @@
 # Структура проекта
 
-Актуальное состояние рабочего дерева: пути и краткое назначение файлов/каталогов. Правила игры — в `docs/gameDocs/rules.md`.
+Актуальное состояние рабочего дерева: пути и краткое назначение файлов/каталогов (канон v0.4). Правила игры — в `docs/gameDocs/rules.md`.
 
 ```text
 Kriegsspiel/
@@ -17,7 +17,7 @@ Kriegsspiel/
 │   │   ├── scenario-tester.md                  # Роль scenario-tester: воспроизводимые прогоны.
 │   │   ├── process-master.md                   # Роль process-master: ретро волны и PI-*.
 │   │   ├── rules-auditor.md                    # Роль rules-auditor: аудит правил и трактовок.
-│   │   ├── docs-maintainer.md                  # Роль docs-maintainer: актуализация structure.md.
+│   │   ├── docs-maintainer.md                  # Роль docs-maintainer: актуализация structure.md и доков.
 │   │   └── repo-navigator.md                   # Роль repo-navigator: read-only поиск контекста.
 │   ├── command/                                # Лончеры ролей/процедур (замена прежних prompts/).
 │   │   ├── orchestrator-kickoff.md             # Запуск/ведение цикла.
@@ -41,32 +41,18 @@ Kriegsspiel/
 │       ├── gate-checklist/SKILL.md             # Формальный gate проверяемости.
 │       ├── scenario-evidence/SKILL.md          # Воспроизводимые прогоны и evidence.
 │       └── code-navigation-lsp/SKILL.md        # LSP-first навигация по коду/символам; fallback для docs/config.
-├── Kriegsspiel.AI/                             # Адаптеры LLM: компиляция приказов, трактовка неоднозначностей, нарратив.
-│   ├── Kriegsspiel.AI.csproj                   # Проект адаптеров LLM.
-│   ├── LlmAmbiguityInterpreter.cs              # LLM-трактовка неоднозначных приказов.
-│   ├── LlmOrderCompiler.cs                     # Компиляция текстовых приказов через LLM.
-│   ├── LlmReportNarrator.cs                    # LLM-нарратив донесений.
-│   ├── StateQueryTools.cs                      # Загрузка промптов/схем и проекция состояния для LLM.
-│   └── Prompts/                                # Промпты и JSON-схемы для LLM.
-│       ├── AmbiguityPrompt.txt                 # Промпт трактовки неоднозначностей.
-│       ├── NarrationPrompt.txt                 # Промпт нарратива донесений.
-│       ├── NarrationSchema.json                # JSON-схема нарратива.
-│       ├── OrderPrompt.txt                     # Промпт компиляции приказов.
-│       └── OrderSchema.json                    # JSON-схема приказа.
-├── Directory.Build.props                       # Общие свойства сборки для проектов решения.
-├── Kriegsspiel.slnx                            # Файл решения (Core, Console, Core.Tests, AI).
-├── readme.md                                   # Обзор проекта (может отставать от фактической структуры).
+├── Directory.Build.props                       # Общие свойства сборки (net10.0, nullable, warnings-as-errors).
+├── Kriegsspiel.slnx                            # Файл решения: Core, Console, Core.Tests (+ Solution Items appsettings).
+├── readme.md                                   # Обзор проекта, запуск и проверки v0.4.
 ├── Content/                                    # Игровые данные и сценарии.
-│   ├── friction.json                           # Параметры трения и связанные игровые коэффициенты.
+│   ├── friction.json                           # Параметры трения v0.4 (hq/orders/combat/recon/reports).
 │   ├── reports.json                            # Шаблоны текстов донесений.
 │   └── scenarios/                              # Сценарии.
-│       ├── crossing_01.json                    # Игровой сценарий.
-│       ├── fs005_scale_demo.json                # Демо-сценарий увеличенного масштаба для проверок FS-005.
-│       ├── river_line_10x10.json               # Большой игровой сценарий (поле 10×10).
+│       ├── crossing_01.json                    # Игровой сценарий переправы.
 │       └── test_01.json                        # Тестовый сценарий.
 ├── docs/                                       # Документация проекта.
 │   ├── gameDocs/                               # Игровая документация.
-│   │   ├── featureBacklog.md                   # Бэклог идей и предложений по механикам.
+│   │   ├── featureBacklog.md                   # Бэклог идей и предложений по механикам (BL-*).
 │   │   ├── featureSpecs/                       # Бизнес-спецификации фич (FS-*), готовит analyst.
 │   │   │   ├── README.md                       # Правила и шаблон оформления FS-*.
 │   │   │   ├── FS-001-commander-casualty-and-replacement.md # Выбывание и замена командиров.
@@ -80,56 +66,20 @@ Kriegsspiel/
 │   │   │   ├── FS-009-localization.md          # Локализация.
 │   │   │   ├── FS-010-friction-table-comments.md # Понятные комментарии для таблицы трения.
 │   │   │   └── FS-011-enemy-encirclement.md    # Окружение противника.
-│   │   ├── rules.md                            # Канонические правила игры.
-│   │   ├── rules_candidat.md                   # Кандидатная версия упрощённых правил (источник миграции в rules.md).
+│   │   ├── rules.md                            # Канонические правила игры v0.4 (Ядро движка, MVP-scope).
+│   │   ├── rules_candidat.md                   # Кандидатная версия упрощённых правил (архив миграции в rules.md).
 │   │   └── rules_extended.md                   # Прежняя расширенная версия правил, сохранённая как архив.
 │   └── projectDocs/                            # Проектная и процессная документация.
-│       ├── instructions.md                     # Фактические конвенции разработки и проверки.
+│       ├── instructions.md                     # Фактические конвенции разработки, сборки и проверок.
 │       ├── process-improvement-log.md          # Сквозной журнал процессных мер (PI-*), ведёт process-master.
 │       ├── reports/                            # Канонические отчёты, file-first handoff и локальные черновики.
 │       │   ├── README.md                       # Шаблоны, ownership и правила отчётов/handoff.
-│       │   ├── handoffs/                       # Структурированные handoff-артефакты (file-first).
-│       │   │   ├── README.md                   # Правила именования и использования handoff-файлов.
-│       │   │   ├── docs-maintainer-structure-sync-r2.md # Handoff docs-maintainer: синхронизация structure.md, раунд 2.
-│       │   │   ├── implementer-T-21a-r1.md     # Handoff T-21a, раунд 1.
-│       │   │   ├── implementer-T-21b-r1.md     # Handoff T-21b, раунд 1.
-│       │   │   ├── implementer-T-21c-r1.md     # Handoff T-21c, раунд 1.
-│       │   │   ├── implementer-T-21d-r1.md     # Handoff T-21d, раунд 1.
-│       │   │   ├── implementer-T-21e-r1.md     # Handoff T-21e, раунд 1.
-│       │   │   ├── implementer-T-22-r1.md      # Handoff T-22, раунд 1.
-│       │   │   ├── implementer-T-23-r1.md      # Handoff T-23, раунд 1.
-│       │   │   ├── implementer-T-24-r1.md      # Handoff T-24, раунд 1.
-│       │   │   ├── implementer-T-24-r2.md      # Handoff T-24, раунд 2.
-│       │   │   └── implementer-T-25-r1.md      # Handoff T-25, раунд 1.
+│       │   ├── handoffs/                       # File-first handoff-артефакты <role>-<target>-r<N>.md.
+│       │   │   └── README.md                   # Правила именования и использования handoff-файлов.
 │       │   ├── .tmp/                           # Локальные gitignored черновики (не транспорт процесса).
 │       │   │   └── README.md                   # Назначение каталога локальных черновиков.
-│       │   ├── task-T-01-domain-and-contracts.md # Отчёт по задаче T-01.
-│       │   ├── task-T-02-clock-and-event-ordering.md # Отчёт по задаче T-02.
-│       │   ├── task-T-03-content-profile-and-validation.md # Отчёт по задаче T-03.
-│       │   ├── task-T-10-couriers-and-transmission.md # Отчёт по задаче T-10.
-│       │   ├── task-T-11-orders-ambiguity-understanding.md # Отчёт по задаче T-11.
-│       │   ├── task-T-12-execution-and-routing.md # Отчёт по задаче T-12.
-│       │   ├── task-T-13-combat-and-contact-geometry.md # Отчёт по задаче T-13.
-│       │   ├── task-T-14-reports-fog-and-recon.md # Отчёт по задаче T-14.
-│       │   ├── task-T-15-objectives-and-aar.md # Отчёт по задаче T-15.
-│       │   ├── task-T-16-persistence-dto-and-load.md # Отчёт по задаче T-16.
-│       │   ├── task-T-17-ai-llm-adapter.md    # Отчёт по задаче T-17.
-│       │   ├── task-T-18-enemy-doctrine.md     # Отчёт по задаче T-18.
-│       │   ├── task-T-20-arbiter-integration.md # Отчёт по задаче T-20.
-│       │   ├── task-T-21a-order-constructor-cli.md # Отчёт по задаче T-21a.
-│       │   ├── task-T-21b-query-cli.md         # Отчёт по задаче T-21b.
-│       │   ├── task-T-21c-map-renderer.md      # Отчёт по задаче T-21c.
-│       │   ├── task-T-21d-journal-renderer.md  # Отчёт по задаче T-21d.
-│       │   ├── task-T-21e-situation-report-renderer.md # Отчёт по задаче T-21e.
-│       │   ├── task-T-22-shell-di-integration.md # Отчёт по задаче T-22.
-│       │   ├── task-T-23-final-cleanup-docs.md # Отчёт по задаче T-23.
-│       │   ├── task-T-24-scalable-knowledge-map.md # Отчёт по задаче T-24.
-│       │   ├── task-T-25-fs005-scale-demo.md   # Отчёт по задаче T-25.
-│       │   ├── wave-0-report.md                # Отчёт по волне 0.
-│       │   ├── wave-1-report.md                # Отчёт по волне 1.
-│       │   ├── wave-2-report.md                # Отчёт по волне 2.
-│       │   ├── wave-3-report.md                # Отчёт по волне 3.
-│       │   └── wave-4-report.md                # Отчёт по волне 4.
+│       │   ├── task-T-XX-<slug>.md             # Отчёты по задачам волн 0–8 (T-01…T-67).
+│       │   └── wave-<N>-report.md              # Отчёты по волнам 0–7.
 │       ├── structure.md                        # Описание структуры репозитория и назначения файлов.
 │       ├── tech-debt.md                        # Активный список технического долга.
 │       ├── tech-debt-archive.md                # Архив закрытых записей технического долга.
@@ -140,127 +90,112 @@ Kriegsspiel/
 │           ├── README.md                       # Обзор процесса оркестрации и правил выполнения.
 │           └── task-lifecycle.md               # Жизненный цикл фичи, задачи, волны и роли.
 ├── Kriegsspiel.Console/                        # Консольное приложение и точка входа.
-│   ├── Kriegsspiel.Console.csproj              # Проект консольного приложения.
-│   ├── Program.cs                              # Точка входа приложения.
-│   ├── appsettings.json                        # Конфигурация запуска консольного приложения.
+│   ├── Kriegsspiel.Console.csproj              # Проект консольного приложения (Spectre.Console, DI, конфигурация).
+│   ├── Program.cs                              # Точка входа: собирает DI-контейнер и запускает GameLoop.
+│   ├── appsettings.json                        # Конфигурация запуска (ContentRoot, Scenario, Seed).
 │   ├── Commands/                               # Команды интерфейса, рендеринг и вспомогательные операции ввода-вывода.
 │   │   ├── ICommand.cs                         # Контракт команды пользовательского интерфейса.
 │   │   ├── JournalCommand.cs                   # Команда отображения журнала событий.
 │   │   ├── JournalRenderer.cs                  # Формирование вывода журнала.
-│   │   ├── LoadCommand.cs                      # Команда загрузки сохранённой игры.
+│   │   ├── LoadCommand.cs                      # Команда загрузки последнего сохранения.
 │   │   ├── MapCommand.cs                       # Команда отображения карты.
 │   │   ├── MapRenderer.cs                      # Формирование текстового представления карты.
-│   │   ├── OrderBuilder.cs                     # Пошаговый конструктор приказа.
+│   │   ├── OrderBuilder.cs                     # Пошаговый конструктор приказа (move/hold/recon, target, deadline, forbidden).
 │   │   ├── OrderCommand.cs                     # Команда ввода приказа.
 │   │   ├── QueryCommand.cs                     # Команда запроса оценки приказа/передачи.
 │   │   ├── ReportRenderer.cs                   # Формирование вывода донесений.
 │   │   ├── SaveCommand.cs                      # Команда сохранения игры.
 │   │   └── SituationCommand.cs                 # Команда отображения текущей обстановки.
+│   ├── Fixtures/                               # Закоммиченные keystroke-fixtures для TTY-прогонов.
+│   │   ├── crossing_01.stdin                   # Последовательность ввода для `crossing_01`.
+│   │   └── test_01.stdin                       # Последовательность ввода для `test_01`.
 │   ├── Persistence/                            # Сохранение и загрузка состояния игры.
-│   │   └── JsonSaveStore.cs                    # Сохранение/загрузка состояния игры в JSON-файл.
+│   │   └── JsonSaveStore.cs                    # Сохранение/загрузка состояния игры в JSON-файл (saves/).
 │   ├── Properties/
-│   │   └── launchSettings.json                 # Профили запуска для локальной разработки.
+│   │   └── launchSettings.json                 # Профили запуска для локальной разработки (`--Scenario test_01`).
 │   └── Startup/
-│       ├── GameLoop.cs                         # Основной цикл взаимодействия с пользователем.
+│       ├── GameLoop.cs                         # Основной цикл: меню, приказы, ход времени, скриптовый противник.
 │       └── ServiceRegistration.cs              # Композиция и регистрация зависимостей приложения.
 ├── Kriegsspiel.Core/                           # Ядро симуляции, доменная модель и правила.
 │   ├── Kriegsspiel.Core.csproj                 # Проект библиотеки ядра.
-│   ├── Ai/                                     # AI-пайплайны: промпты, схемы, worldview и fallback-и.
-│   │   ├── AiPipelines.cs                      # Валидация AI-ответов и интерфейсы интерпретации.
-│   │   ├── AiPromptBuilder.cs                  # Сборка промптов из игрового контекста.
-│   │   ├── AiReplayLog.cs                      # Журнал AI-вызовов для воспроизводимости.
-│   │   ├── AiSchemas.cs                        # Схемы AI-приказов/нарратива и проверки.
-│   │   ├── AiStableId.cs                       # Стабильные идентификаторы для AI-контекста.
-│   │   ├── AiWorldView.cs                      # Представление мира для AI.
-│   │   ├── DeterministicRandomSource.cs        # Детерминированный источник случайности.
-│   │   ├── DoctrineOrderFallback.cs            # Fallback-приказы по доктрине при сбое AI.
-│   │   ├── ILLmClient.cs                       # Контракт LLM-клиента и делегирующая реализация.
-│   │   └── NarrationFallback.cs                # Fallback-нарратив при сбое AI.
+│   ├── Ai/                                     # Исторический каталог; LLM-проекта/адаптеров в v0.4 нет.
+│   │   └── DeterministicRandomSource.cs        # Детерминированный PRNG (Seed/State/Restore/Reset).
 │   ├── Arbitration/                            # Оркестрация хода и разрешение игровых подсистем.
-│   │   ├── Arbiter.cs                          # Координация игрового шага и диспетчеризация событий.
-│   │   ├── CombatResolver.cs                   # Разрешение боевых столкновений.
-│   │   ├── ContactGeometryResolver.cs          # Разрешение геометрии контакта сторон.
-│   │   ├── CourierPool.cs                      # Пул курьеров и диспетчеризация сообщений.
-│   │   ├── EnemyDoctrine.cs                    # Доктрина противника и его решения.
-│   │   ├── ExecutionResolver.cs                # Исполнение приказов и связанные игровые действия.
+│   │   ├── Arbiter.cs                          # Координация шага: фазы, доставка, движение, бой/отдых, победа.
+│   │   ├── CombatResolver.cs                   # Разрешение боя по §7 (power, потери, отход/уничтожение).
+│   │   ├── CourierPool.cs                      # Пул курьеров и диспетчеризация сообщений/запросов.
+│   │   ├── EnemyDoctrine.cs                    # Детерминированный скриптовый контроллер противника.
+│   │   ├── ExecutionResolver.cs                # Исполнение приказов, движение и донесения о прибытии.
 │   │   ├── ICombatResolver.cs                  # Контракт разрешения боя.
 │   │   ├── IExecutionResolver.cs               # Контракт исполнения приказов.
 │   │   ├── ITransmissionResolver.cs            # Контракт передачи сообщений/приказов.
 │   │   ├── IUnderstandingResolver.cs           # Контракт интерпретации и понимания приказов.
-│   │   ├── KnowledgeUpdater.cs                 # Обновление знаний стороны о противнике и местности.
-│   │   ├── ObjectiveEvaluator.cs               # Оценка выполнения целей сценария.
+│   │   ├── KnowledgeUpdater.cs                 # Обновление знаний стороны по доставленным донесениям.
+│   │   ├── ObjectiveEvaluator.cs               # Оценка контроля целей и победы.
 │   │   ├── PathPlanner.cs                      # Построение маршрутов движения по зонам.
-│   │   ├── ReconResolver.cs                    # Разведка и обнаружение противника.
-│   │   ├── TransmissionResolver.cs             # Реализация передачи и задержек сообщений.
-│   │   ├── TurnResult.cs                       # Результаты шага и передачи.
-│   │   └── UnderstandingResolver.cs            # Реализация понимания и искажения приказов.
+│   │   ├── ReconResolver.cs                    # Разведка, обнаружение и контакт.
+│   │   ├── TransmissionResolver.cs             # Передача приказов/запросов, ETA курьеров, потери.
+│   │   ├── TurnResult.cs                       # Результат шага: доставленные донесения и оценка.
+│   │   └── UnderstandingResolver.cs            # Понимание, неоднозначность и искажение приказов.
 │   ├── Assessment/                             # Оценка результатов боя и after-action отчёты.
 │   │   ├── AfterActionReport.cs                # Формирование after-action отчёта.
-│   │   └── MetricCalculator.cs                 # Расчёт метрик задержек приказов и боя.
+│   │   └── MetricCalculator.cs                 # Расчёт метрик §7 (задержки, неоднозначность, сбои).
 │   ├── Content/                                # Загрузка и модели игрового контента.
-│   │   ├── ContentLoader.cs                    # Загрузка сценариев, параметров и шаблонов из данных.
-│   │   ├── FrictionTable.cs                    # Модель параметров трения.
-│   │   ├── Objective.cs                        # Модель целей сценария.
+│   │   ├── ContentLoader.cs                    # Загрузка, нормализация и валидация сценариев/таблиц/шаблонов.
+│   │   ├── FrictionTable.cs                    # Модель параметров трения v0.4.
+│   │   ├── Objective.cs                        # Модель целей сценария (ObjectiveType/ControlState).
 │   │   ├── ReportTemplates.cs                  # Набор и выбор шаблонов донесений.
 │   │   ├── Scenario.cs                         # Модель сценария.
 │   │   └── ScenarioBundle.cs                   # Пакет загруженного контента и создание начального состояния.
 │   ├── Contracts/                              # Контракты ядра для взаимодействия подсистем.
-│   │   ├── IGameRules.cs                       # Контракт доступа к правилам и игровым параметрам.
+│   │   ├── IGameRules.cs                       # Контракт доступа к порогам/константам v0.4.
 │   │   ├── IKnowledgeUpdater.cs                # Контракт обновления знаний стороны.
 │   │   ├── IRandomSource.cs                    # Контракт источника случайности.
-│   │   └── IReportFactory.cs                   # Контракт создания донесений.
+│   │   └── IReportFactory.cs                   # Контракт единого unit-aware создания донесений.
 │   ├── Domain/                                 # Доменные сущности и состояние игры.
-│   │   ├── Cargo.cs                            # Модель груза.
-│   │   ├── CivilianGroup.cs                    # Модель группы гражданских.
-│   │   ├── Clock.cs                            # Игровое время и очередь событий.
-│   │   ├── CommanderTraits.cs                  # Характеристики командиров.
-│   │   ├── ContactGeometry.cs                  # Модель геометрии контакта сторон.
+│   │   ├── Clock.cs                            # Игровое время, `ScheduledAt` (minute/phase/sequence) и очередь событий.
+│   │   ├── CommanderTraits.cs                  # Характеристики командира (Init/Caution/Pedantry/Honesty).
 │   │   ├── Courier.cs                          # Модель курьера и состояний доставки.
-│   │   ├── EffectiveOrder.cs                   # Модель фактически исполняемого приказа.
+│   │   ├── EffectiveOrder.cs                   # Снимок фактически исполняемого приказа.
 │   │   ├── GameEvent.cs                        # Базовые и конкретные игровые события.
 │   │   ├── GameState.cs                        # Состояние игры и его ключевые коллекции.
-│   │   ├── MovableObject.cs                    # Модель перемещаемого объекта.
-│   │   ├── Order.cs                            # Модель исходного приказа.
-│   │   ├── PendingCasualty.cs                  # Модель отложенных потерь.
+│   │   ├── Order.cs                            # Модель исходного приказа (intent/outcome/сроки).
 │   │   ├── PlayerKnowledge.cs                  # Модель знаний стороны об обстановке.
-│   │   ├── Report.cs                           # Модель донесения.
-│   │   ├── Unit.cs                             # Модель подразделения.
-│   │   ├── Zone.cs                             # Модель зоны местности.
+│   │   ├── Report.cs                           # Модель донесения (kind/confidence/strength-поля).
+│   │   ├── Unit.cs                             # Модель подразделения (Faction/UnitType/Posture/edge-локация).
+│   │   ├── Zone.cs                             # Модель зоны местности (граф, edge-типы, оборона, обзор).
 │   │   └── ZoneObject.cs                       # Модель объекта, расположенного в зоне.
 │   ├── Orders/                                 # Логика оценки, конфликтов и вариантов понимания приказов.
-│   │   ├── AmbiguityScorer.cs                  # Оценка неоднозначности приказа.
-│   │   ├── ConflictResolver.cs                 # Разрешение конфликтов приказов.
-│   │   ├── Misinterpretation.cs                # Типы и варианты неверного понимания приказа.
-│   │   └── OrderBranch.cs                      # Ветвление приказов и правила вычисления ветвей.
+│   │   ├── AmbiguityScorer.cs                  # Оценка неоднозначности приказа A.
+│   │   ├── ConflictResolver.cs                 # Разрешение конфликтов приказа (target/forbidden).
+│   │   └── Misinterpretation.cs                # Типы и варианты неверного понимания приказа.
 │   ├── Persistence/                            # DTO, маппинг и сериализация состояния игры.
 │   │   ├── ClockDto.cs                         # DTO игрового времени и очереди событий.
-│   │   ├── CourierDtos.cs                      # DTO курьеров и отложенных потерь.
+│   │   ├── CourierDtos.cs                      # DTO курьеров.
 │   │   ├── GameEventDto.cs                     # DTO игровых событий.
 │   │   ├── GameStateDto.cs                     # DTO полного состояния игры.
 │   │   ├── GameStateMapper.cs                  # Маппинг состояния в DTO и обратно.
-│   │   ├── GameStatePersistence.cs             # Загрузка/сохранение состояния игры.
+│   │   ├── GameStatePersistence.cs             # Сериализация/десериализация и применение сохранения.
 │   │   ├── KnowledgeDtos.cs                    # DTO знаний стороны.
-│   │   ├── OrderDtos.cs                        # DTO приказов и их ветвей.
-│   │   ├── PersistenceJson.cs                  # Общие JsonSerializerOptions сохранений.
-│   │   ├── PersistenceSchema.cs                # Версия и проверка схемы сохранения.
+│   │   ├── OrderDtos.cs                        # DTO приказов и эффективных приказов.
+│   │   ├── PersistenceJson.cs                  # Общие JsonSerializerOptions сохранений (camelCase).
+│   │   ├── PersistenceSchema.cs                # Версия схемы сохранения.
 │   │   ├── ReportDto.cs                        # DTO донесений.
-│   │   ├── UnitDtos.cs                         # DTO подразделений и командиров.
-│   │   └── ZoneDtos.cs                         # DTO зон, объектов и грузов.
+│   │   ├── UnitDtos.cs                         # DTO подразделений и характеристик командиров.
+│   │   └── ZoneDtos.cs                         # DTO зон и объектов в зонах.
 │   └── Reporting/                              # Формирование и представление текста донесений.
-│       └── IReportNarrator.cs                  # Контракт и базовая реализация нарратива донесений.
-└── Kriegsspiel.Core.Tests/                     # Модульные тесты ядра.
-    ├── Kriegsspiel.Core.Tests.csproj           # Проект тестов ядра.
-    ├── AIAdapterTests.cs                       # Тесты AI-адаптеров и fallback-ов.
+│       └── IReportNarrator.cs                  # Нарратор, `ReportFactory` (CreateWithHonesty) и доставка донесений.
+└── Kriegsspiel.Core.Tests/                     # Модульные и интеграционные тесты ядра.
+    ├── Kriegsspiel.Core.Tests.csproj           # Проект тестов ядра (xUnit, coverlet).
     ├── AmbiguityScorerTests.cs                 # Тесты оценки неоднозначности приказов.
     ├── ArbiterIntegrationTests.cs              # Интеграционные тесты шага арбитра.
-    ├── ClockTests.cs                           # Тесты игрового времени и очереди событий.
+    ├── ClockTests.cs                           # Тесты игрового времени, фаз и очереди событий.
     ├── CombatResolverTests.cs                  # Тесты разрешения боя.
     ├── ContentLoaderTests.cs                   # Тесты загрузки и валидации контента.
     ├── DomainInvariantsTests.cs                # Тесты доменных инвариантов.
-    ├── EnemyDoctrineTests.cs                   # Тесты доктрины противника.
+    ├── EnemyDoctrineTests.cs                   # Тесты скриптового контроллера противника.
     ├── ExecutionResolverTests.cs               # Тесты исполнения приказов.
     ├── FogOfWarTests.cs                        # Тесты тумана войны и знаний стороны.
-    ├── Fs005ScaleContentTests.cs               # Тесты масштабированного контента FS-005.
     ├── ObjectiveEvaluatorTests.cs              # Тесты оценки целей.
     ├── PersistenceTests.cs                     # Тесты сохранения/загрузки состояния.
     ├── ReportTests.cs                          # Тесты формирования донесений.
@@ -273,4 +208,7 @@ Kriegsspiel/
 ## Примечания
 - В описаниях указано только краткое назначение файлов и каталогов.
 - Служебные и генерируемые каталоги (`.git`, `.vs`, `bin`, `obj`, `saves`) в дерево не включены.
+- `Kriegsspiel.AI` (LLM-проект), `Ai/`-адаптеры/промпты и extended-типы (`Cargo`, `CivilianGroup`, `ContactGeometry`, `PendingCasualty`, `MovableObject`, `OrderBranch`, `ContactGeometryResolver`) в v0.4 отсутствуют; в `Kriegsspiel.Core/Ai/` остаётся только `DeterministicRandomSource`.
+- Рендеры (`MapRenderer`, `JournalRenderer`, `ReportRenderer`) физически лежат в `Kriegsspiel.Console/Commands/`, но объявлены в namespace `Kriegsspiel.Console.Rendering`.
+- Отчёты `reports/task-*.md` и `reports/handoffs/*` перечислены шаблонами путей; фактический состав каталога — источник истины.
 - При добавлении, удалении или существенном изменении назначения файлов структуру необходимо актуализировать.
