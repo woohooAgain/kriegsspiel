@@ -129,3 +129,55 @@
 - **Предлагаемые действия:** удалить/перевести на `IReportFactory` в `T-64`/`T-65`; до этого не использовать `NarrationFallback` на production-пути.
 - **Связи:** `docs/gameDocs/rules.md §6`; `T-64`, `T-65`; PI-024.
 - **Закрытие:** n/a (open).
+
+## TD-007 — Латентные случайные `Guid`-defaults в id доменных типов
+- **Тип:** debt
+- **Severity:** n/a
+- **Статус:** open
+- **Дата:** 2026-12-07
+- **Контекст:** Wave 7 / `T-67` r2; residual после детерминизма saved JSON.
+- **Источник:** `Kriegsspiel.Core/Domain/Order.cs:70`, `Kriegsspiel.Core/Domain/Courier.cs:14`, `Kriegsspiel.Core/Domain/MovableObject.cs:23`, `Kriegsspiel.Core/Domain/ZoneObject.cs:20`; `task-T-67-deterministic-report-id.md` («Заметки / tech-debt»), `handoffs/implementer-T-67-r2.md`.
+- **Описание:** у части доменных типов `Id` по умолчанию остаётся `Guid.NewGuid()`. Production-пути сохранения переопределяют id (`OrderBuilder`, content JSON, `CourierPool`/`ScenarioBundle`), два `test_01`-прогона дают байт-идентичный save; однако прямой `new`-путь или новая persistence-точка без переопределения снова внесёт недетерминизм.
+- **Риск / почему может выстрелить:** скрытая случайность в default может попасть в сохраняемое/сравниваемое состояние при новом production-пути; нарушение `rules.md §1 п.6/§2` проявится не сразу.
+- **Предлагаемые действия:** убрать случайные defaults или сделать id обязательным/explicit-factory; покрыть аудитом persist-путей (`PI-032`); кандидат — `T-65`.
+- **Связи:** `docs/gameDocs/rules.md §1 п.6/§2`; `T-50`, `T-67`, `T-65`; PI-032.
+- **Закрытие:** n/a (open).
+
+## TD-008 — Мёртвый `Llm`-scaffolding в файлах ownership `T-65` после удаления LLM
+- **Тип:** debt
+- **Severity:** n/a
+- **Статус:** open
+- **Дата:** 2026-12-07
+- **Контекст:** Wave 7 / `T-64` (LLM removal), wave-verification; wave-7-report «Наблюдения» §1.
+- **Источник:** `Kriegsspiel.Core/Content/FrictionTable.cs:14,192` (`LlmParameters`), `Kriegsspiel.Core/Content/ContentLoader.cs:544` (валидация `f.Llm.FallbackMode`), `Kriegsspiel.Core.Tests/ArbiterIntegrationTests.cs:340` (инициализация `LlmParameters`); `handoffs/wave7-r1-evidence.md` §6.
+- **Описание:** после удаления `Kriegsspiel.AI` буквальный grep `Llm` находит только мёртвый config-scaffolding `FrictionTable` и его потребителей; `Enabled=false` по умолчанию, для поведения не читается, production-путь LLM отсутствует. Файлы не входят в ownership `T-64`, поэтому остались; acceptance `T-64` выполнен по существу (нет `Kriegsspiel.AI`/`UseLlm`/dual-engine), буквальная repo-wide grep-строка — нет.
+- **Риск / почему может выстрелить:** мёртвые поля вводят в заблуждение (кажется, что LLM-путь есть), ломают буквальные acceptance-проверки и усложняют чтение контента.
+- **Предлагаемые действия:** `T-65` удаляет `LlmParameters` + валидацию + тест-инициализацию; либо `architect` сужает grep-скоуп сценария (triage — `PI-034`).
+- **Связи:** `docs/gameDocs/rules.md` (v0.4 без LLM); `T-61`, `T-64`, `T-65`; PI-034.
+- **Закрытие:** n/a (open).
+
+## TD-009 — Extended-scaffolding в сохраняемом DTO (`pendingCasualties`/`pendingEvents`)
+- **Тип:** debt
+- **Severity:** n/a
+- **Статус:** open
+- **Дата:** 2026-12-07
+- **Контекст:** Wave 7 / `T-63` persistence; wave-7-report «Наблюдения» §3.
+- **Источник:** сохранённый `saves/*.json` (DTO `T-63`, `GameStateDto`/`GameStateMapper`); `task-T-63-persistence-v04.md`; `handoffs/wave7-r1-evidence.md`.
+- **Описание:** в сохранённом JSON присутствуют `pendingCasualties`/`pendingEvents` — extended-scaffolding; механизм `PendingCasualty` не входит в v0.4 и подлежит удалению в `T-65` (Wave 8). Round-trip их сохраняет, критерий Wave 7 их не покрывает.
+- **Риск / почему может выстрелить:** persisted-схема закрепляет не-v0.4 понятия; будущие потребители могут опереться на мёртвые поля; схема засоряется.
+- **Предлагаемые действия:** `T-65` удаляет поля/маппинг (при необходимости — bump схемы), сохранив детерминизм saved JSON; сверить с `TD-003`.
+- **Связи:** `T-63`, `T-65`; `TD-003`; PI-032.
+- **Закрытие:** n/a (open).
+
+## TD-010 — RNG-контракт: `System.Random` в контрактах резолверов vs «единый seed-PRNG» §1 п.6
+- **Тип:** debt
+- **Severity:** n/a
+- **Статус:** open
+- **Дата:** 2026-12-07
+- **Контекст:** Wave 7 / `T-61`; wave-7-report «Наблюдения» §4.
+- **Источник:** `Kriegsspiel.Core/Arbitration/Arbiter.cs` (единый `new Random(seed)`), контракты резолверов принимают `System.Random`; `Kriegsspiel.Core/Ai/DeterministicRandomSource.cs` (`IRandomSource`); `handoffs/implementer-T-61-r1.md` (TD RNG-контракт).
+- **Описание:** `rules.md §1 п.6` требует единый детерминированный seed-PRNG; фактически `Arbiter` использует единый `System.Random`, а `DeterministicRandomSource` (`IRandomSource`) не является типом контрактов резолверов. Детерминизм подтверждён тестами/идентичным save, но контрактная форма расходится с формулировкой канона.
+- **Риск / почему может выстрелить:** будущий резолвер может использовать независимый/не-seeded источник; два PRNG-абстракции затрудняют аудит детерминизма.
+- **Предлагаемые действия:** унифицировать контракт (`IRandomSource`/детерминированный адаптер) либо задокументировать допустимость `System.Random` с единым seed; решить на `T-65`/планировании; связать с аудитом `PI-032`.
+- **Связи:** `docs/gameDocs/rules.md §1 п.6`; `T-50`, `T-51`, `T-61`, `T-65`; PI-028, PI-032.
+- **Закрытие:** n/a (open).
