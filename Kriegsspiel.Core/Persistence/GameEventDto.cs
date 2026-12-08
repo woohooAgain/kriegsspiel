@@ -19,18 +19,10 @@ public sealed class GameEventDto
         [nameof(QuerySent)] = typeof(QuerySent),
         [nameof(QueryAnswered)] = typeof(QueryAnswered),
         [nameof(QuerySilence)] = typeof(QuerySilence),
-        [nameof(EdgeDestroyed)] = typeof(EdgeDestroyed),
-        [nameof(CamouflageRevealed)] = typeof(CamouflageRevealed),
-        [nameof(GuardRelieved)] = typeof(GuardRelieved),
-        [nameof(PendingCasualties)] = typeof(PendingCasualties),
         [nameof(ReportDelivered)] = typeof(ReportDelivered),
-        [nameof(OrderSuperseded)] = typeof(OrderSuperseded),
         [nameof(ReportLost)] = typeof(ReportLost),
         [nameof(CourierLost)] = typeof(CourierLost),
-        [nameof(CourierReturned)] = typeof(CourierReturned),
-        [nameof(ZoneControlChanged)] = typeof(ZoneControlChanged),
-        [nameof(PoorControlEntered)] = typeof(PoorControlEntered),
-        [nameof(PoorControlExited)] = typeof(PoorControlExited)
+        [nameof(CourierReturned)] = typeof(CourierReturned)
     };
 
     public required string Type { get; init; }

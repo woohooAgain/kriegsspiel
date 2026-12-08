@@ -26,7 +26,6 @@ public sealed class ContentLoaderTests : IDisposable
         Assert.Equal(0.05, test.Scenario.CourierLossProbability, 6);
         Assert.Equal(0.03, test.Scenario.ReportLossProbability, 6);
         Assert.Equal(0.7, test.Scenario.WinThreshold, 6);
-        Assert.Equal(0.7, test.Scenario.VictoryThreshold, 6);
         Assert.False(string.IsNullOrWhiteSpace(test.Scenario.Name));
         Assert.DoesNotContain(test.Scenario.Units, u => u.Type == UnitType.HQ);
         Assert.All(test.Scenario.Units, u => Assert.True(u.Faction is Faction.Blue or Faction.Red));
@@ -38,6 +37,11 @@ public sealed class ContentLoaderTests : IDisposable
             Assert.All(z.EdgeTypes.Values, e => Assert.True(e is EdgeType.Road or EdgeType.Offroad));
         });
         Assert.Equal(1.0, test.Scenario.Objectives.Sum(o => o.Weight), 6);
+        Assert.All(test.Scenario.Objectives, objective =>
+        {
+            Assert.Equal(ObjectiveType.HoldZone, objective.Type);
+            Assert.False(string.IsNullOrWhiteSpace(objective.Zone));
+        });
 
         var crossing = LoadRepository("crossing_01");
         Assert.Equal("crossing_01", crossing.Scenario.Id);
@@ -48,6 +52,27 @@ public sealed class ContentLoaderTests : IDisposable
         Assert.Equal(1, east.Observation);
         Assert.Equal(EdgeType.Road, crossing.Scenario.Zones.Single(z => z.Id == "B3").EdgeTypes["B4"]);
         Assert.Equal(1.0, crossing.Scenario.Objectives.Sum(o => o.Weight), 6);
+        var objective = Assert.Single(crossing.Scenario.Objectives);
+        Assert.Equal(ObjectiveType.HoldZone, objective.Type);
+        Assert.Equal("B3", objective.Zone);
+        Assert.Equal(1.0, objective.Weight, 6);
+        Assert.Contains(crossing.Scenario.Zones, z => z.Id == objective.Zone);
+    }
+
+    [Fact]
+    public void Load_HoldZoneWithoutZone_Throws()
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadWith(scenarioMutator: root => Objective(root, 0).Remove("zone")));
+        Assert.Contains("zone", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Load_NonZoneObjectiveType_Throws()
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadWith(scenarioMutator: root => Objective(root, 0)["type"] = "PreserveStrength"));
+        Assert.Contains("ObjectiveType", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -79,6 +104,45 @@ public sealed class ContentLoaderTests : IDisposable
         Assert.Equal(2, bundle.Scenario.Zones.Single(z => z.Id == "A").Observation);
         Assert.Equal(10, bundle.Scenario.Zones.Single(z => z.Id == "A").CourierMinutes["B"]);
         Assert.NotNull(bundle.ScenarioRaw);
+    }
+
+    [Fact]
+    public void Load_RepositoryFriction_ExactV04KeySet()
+    {
+        var root = FindRepoRoot();
+        var node = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "Content", "friction.json")))!.AsObject();
+        var keys = FlattenKeys(node).OrderBy(k => k, StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(
+            new[]
+            {
+                "combat.position.attack",
+                "combat.position.defense",
+                "combat.position.march",
+                "combat.terrainDefenseFactor",
+                "hq.courierLossBase",
+                "hq.couriers",
+                "hq.defaultDeliveryTimeMinutes",
+                "hq.defaultReturnTimeMinutes",
+                "hq.reportLossBase"
+            },
+            keys);
+    }
+
+    [Fact]
+    public void Load_RepositoryReports_ExactV04KindsWithoutLegacyPlaceholders()
+    {
+        var root = FindRepoRoot();
+        var node = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "Content", "reports.json")))!.AsObject();
+        var kinds = node["byKind"]!.AsObject()
+            .Select(kv => kv.Key)
+            .OrderBy(k => k, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(new[] { "Arrival", "Contact", "Impossible", "Request", "Status" }, kinds);
+        var text = node.ToJsonString();
+        Assert.DoesNotContain("fact" + "Key", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Combat" + "Result", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -319,6 +383,9 @@ public sealed class ContentLoaderTests : IDisposable
 
     private static JsonObject Pool(JsonNode root) => root["courierPool"]!.AsObject();
 
+    private static JsonObject Objective(JsonNode root, int index) =>
+        root["objectives"]!.AsArray()[index]!.AsObject();
+
     private static JsonNode CreateBaseScenarioNode()
     {
         return new JsonObject
@@ -387,6 +454,29 @@ public sealed class ContentLoaderTests : IDisposable
 
     private static JsonNode CreateBaseFrictionNode() => JsonNode.Parse(SerializeFriction(new FrictionTable()))!;
     private static JsonNode CreateBaseReportsNode() => JsonNode.Parse(SerializeReports(TestContent.Bundle().Reports))!;
+
+    private static IEnumerable<string> FlattenKeys(JsonNode node, string prefix = "")
+    {
+        if (node is not JsonObject obj)
+        {
+            if (!string.IsNullOrEmpty(prefix)) yield return prefix;
+            yield break;
+        }
+
+        foreach (var (key, value) in obj)
+        {
+            var path = string.IsNullOrEmpty(prefix) ? key : prefix + "." + key;
+            if (value is JsonObject)
+            {
+                foreach (var nested in FlattenKeys(value, path))
+                    yield return nested;
+            }
+            else
+            {
+                yield return path;
+            }
+        }
+    }
 
     private string WriteTemp(string name, string content)
     {

@@ -112,7 +112,6 @@ public sealed class ReconResolver
             ContactConfidence,
             ReportKind.Contact,
             $"{unit.Name}: контакт в {zone.Id}.",
-            "contact:" + zone.Id,
             honesty: unit.Traits.ReportHonesty,
             observedZoneId: zone.Id,
             observedEnemies: enemies);
@@ -128,7 +127,7 @@ public sealed class ReconResolver
         string text)
     {
         var value = confidence >= ReconSuccessConfidence
-            ? enemies.Count > 0 ? enemies.First().Faction.ToString() : KnowledgeClaim.EmptyValue
+            ? enemies.Count > 0 ? enemies.First().Faction.ToString() : ZoneKnowledge.EmptyValue
             : "UNKNOWN";
         var facts = new Dictionary<string, string>
         {
@@ -143,7 +142,6 @@ public sealed class ReconResolver
             confidence,
             ReportKind.Recon,
             text,
-            "recon:" + zone.Id,
             facts,
             honesty: observer.Traits.ReportHonesty,
             observedZoneId: zone.Id,
@@ -156,7 +154,7 @@ public sealed class ReconResolver
         foreach (var id in zone.PresentUnitIds)
         {
             if (!state.Units.TryGetValue(id, out var other)) continue;
-            if (other.Strength > 0 && !other.Captured && other.IsEnemyOf(observerFaction))
+            if (other.Strength > 0 && other.IsEnemyOf(observerFaction))
                 enemies.Add(other);
         }
         return enemies;

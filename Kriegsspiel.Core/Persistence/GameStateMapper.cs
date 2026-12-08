@@ -36,7 +36,6 @@ public static class GameStateMapper
             InTransitReports = state.InTransitReports.Select(ReportDto.From).ToList(),
             LostReports = state.LostReports.Select(ReportDto.From).ToList(),
             Couriers = state.Couriers.Select(CourierDto.From).ToList(),
-            PendingCasualties = state.PendingCasualties.Select(PendingCasualtyDto.From).ToList(),
             PendingEvents = state.PendingEvents.Select(GameEventDto.From).ToList(),
             EffectiveOrders = state.EffectiveOrders.Select(kv => new EffectiveOrderEntryDto
             {
@@ -106,7 +105,6 @@ public static class GameStateMapper
         state.InTransitReports.AddRange(dto.InTransitReports.Select(r => r.ToDomain()));
         state.LostReports.AddRange(dto.LostReports.Select(r => r.ToDomain()));
         state.Couriers.AddRange(dto.Couriers.Select(c => c.ToDomain()));
-        state.PendingCasualties.AddRange(dto.PendingCasualties.Select(c => c.ToDomain()));
         state.PendingEvents.AddRange(dto.PendingEvents.Select(e => e.ToDomain()));
         state.EventLog.AddRange(dto.EventLog.Select(e => e.ToDomain()));
         return state;
@@ -135,8 +133,6 @@ public static class GameStateMapper
         target.LostReports.AddRange(loaded.LostReports);
         target.Couriers.Clear();
         target.Couriers.AddRange(loaded.Couriers);
-        target.PendingCasualties.Clear();
-        target.PendingCasualties.AddRange(loaded.PendingCasualties);
         target.PendingEvents.Clear();
         target.PendingEvents.AddRange(loaded.PendingEvents);
         target.EventLog.Clear();
@@ -145,9 +141,6 @@ public static class GameStateMapper
         target.Knowledge.Zones.Clear();
         foreach (var (key, value) in loaded.Knowledge.Zones)
             target.Knowledge.Zones[key] = value;
-        target.Knowledge.Facts.Clear();
-        foreach (var (key, value) in loaded.Knowledge.Facts)
-            target.Knowledge.Facts[key] = value;
         target.Knowledge.LastUpdatedMinute = loaded.Knowledge.LastUpdatedMinute;
 
         target.Seed = loaded.Seed;

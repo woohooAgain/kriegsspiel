@@ -185,12 +185,13 @@ public class ExecutionResolverTests
         Assert.Equal(Posture.Attack, unit.Posture);
         Assert.False(unit.IsOnEdge);
         Assert.Null(unit.PendingOrder);
-        Assert.Contains(reports, report => report.Kind == ReportKind.Contact && report.FactKey == "contact:B");
+        Assert.Contains(reports, report => report.Kind == ReportKind.Contact);
         var contactReport = reports.Single(report => report.Kind == ReportKind.Contact);
         Assert.Equal(112, contactReport.ReportedOwnStrength);
         Assert.Equal(88, contactReport.ReportedEnemyStrength);
         Assert.Equal("B", contactReport.ObservedZoneId);
         Assert.Equal(2, contactReport.Confidence);
+        Assert.Equal(362 + 5, contactReport.DeliveryMinute);
         Assert.DoesNotContain(state.Clock.PendingKeys, key => key.Phase == EventPhase.Movement);
         Assert.Contains(state.Clock.PendingKeys, key => key.Phase == EventPhase.Combat && key.Minute == 390);
     }
@@ -210,6 +211,7 @@ public class ExecutionResolverTests
         Assert.Equal(112, arrival.ReportedOwnStrength);
         Assert.Equal(0, arrival.ReportedEnemyStrength);
         Assert.Equal(3, arrival.Confidence);
+        Assert.Equal(362 + 5, arrival.DeliveryMinute);
     }
 
     [Fact]
@@ -258,6 +260,7 @@ public class ExecutionResolverTests
         Assert.Equal(112, status.ReportedOwnStrength);
         Assert.Equal(0, status.ReportedEnemyStrength);
         Assert.Equal(2, status.Confidence);
+        Assert.Equal(360 + 5, status.DeliveryMinute);
     }
 
     [Fact]
@@ -467,8 +470,6 @@ public class ExecutionResolverTests
         Strength = 100,
         InitialStrengthSnapshot = 100,
         Readiness = 80,
-        Morale = 80,
-        Fatigue = 0,
         Ammo = 100,
         LocationZoneId = zoneId,
         Traits = traits ?? new CommanderTraits(1, 1, 1, 2),

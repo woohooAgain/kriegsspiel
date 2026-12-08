@@ -39,11 +39,8 @@ public sealed class ReportTemplates
             ["targetUnit"] = "",
             ["strength"] = "",
             ["losses"] = "",
-            ["morale"] = "",
             ["ammo"] = "",
             ["readiness"] = "",
-            ["fatigue"] = "",
-            ["factKey"] = "",
             ["status"] = "",
             ["number"] = "",
             ["count"] = ""

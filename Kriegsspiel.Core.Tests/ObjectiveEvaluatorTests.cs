@@ -95,6 +95,32 @@ public class ObjectiveEvaluatorTests
     }
 
     [Fact]
+    public void ObjectiveType_IsExactlyHoldZone()
+    {
+        Assert.Equal(new[] { "HoldZone" }, Enum.GetNames<ObjectiveType>());
+    }
+
+    [Fact]
+    public void ObjectiveWithoutZone_IsFailedAndContributesZero()
+    {
+        var objective = new Objective
+        {
+            Type = ObjectiveType.HoldZone,
+            Weight = 1
+        };
+        var scenario = ScenarioWith([objective], 0.7);
+        var state = NewState(scenario, [Zone("A")], [Unit("U1", Faction.Blue, "A", 100)]);
+
+        var evaluation = new ObjectiveEvaluator().EvaluateObjective(objective, state, scenario);
+        Assert.Equal(ControlState.Failed, evaluation.Checks[0].Control);
+        Assert.Equal(0.0, evaluation.Fraction, 6);
+
+        var result = new ObjectiveEvaluator().Evaluate(scenario, state);
+        Assert.Equal(0.0, result.Score, 6);
+        Assert.False(result.IsVictory);
+    }
+
+    [Fact]
     public void Metrics_ExposeExactlyThreeV04Metrics()
     {
         var scenario = ScenarioWith(
@@ -172,7 +198,7 @@ public class ObjectiveEvaluatorTests
             scenario,
             [Zone("A")],
             [Unit("U1", Faction.Blue, "A", 100)]);
-        state.Knowledge.Facts["route"] = [];
+        state.Knowledge.GetOrCreate("A").Confidence = 2;
 
         var sent = new Order
         {
@@ -200,7 +226,7 @@ public class ObjectiveEvaluatorTests
         effective.Intent = OrderIntent.Hold;
         state.EffectiveOrders[effective.Id] = effective;
 
-        var knowledgeFacts = state.Knowledge.Facts.Count;
+        var knowledgeZones = state.Knowledge.Zones.Count;
         var report = AfterActionReport.Build(scenario, state);
 
         Assert.Equal(2, report.Orders.Count);
@@ -219,7 +245,7 @@ public class ObjectiveEvaluatorTests
         Assert.Equal(report.Objectives.IsVictory, report.IsVictory);
         Assert.Same(report.Metrics, report.StaffWork);
         Assert.Equal(480, report.EndMinute);
-        Assert.Equal(knowledgeFacts, state.Knowledge.Facts.Count);
+        Assert.Equal(knowledgeZones, state.Knowledge.Zones.Count);
     }
 
     [Fact]
@@ -266,7 +292,6 @@ public class ObjectiveEvaluatorTests
         EndMinute = 480,
         Seed = 42,
         WinThreshold = winThreshold,
-        VictoryThreshold = 0.99,
         Objectives = objectives.ToList()
     };
 
@@ -309,7 +334,6 @@ public class ObjectiveEvaluatorTests
         LocationZoneId = zoneId,
         Strength = strength,
         InitialStrengthSnapshot = snapshot,
-        Morale = 80,
         Readiness = 80,
         Ammo = 10,
         Traits = new CommanderTraits(1, 1, 1, 1)

@@ -201,15 +201,12 @@ public class PersistenceTests
 
         var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
 
-        Assert.True(loaded.Knowledge.Zones["B"].Conflicting);
-        Assert.Equal(state.Knowledge.Zones["B"].Versions.Count, loaded.Knowledge.Zones["B"].Versions.Count);
-        Assert.Equal(
-            state.Knowledge.Zones["B"].Versions.Select(v => (v.Value, v.Confidence, v.SourceId, v.DeliveryMinute)),
-            loaded.Knowledge.Zones["B"].Versions.Select(v => (v.Value, v.Confidence, v.SourceId, v.DeliveryMinute)));
+        Assert.Equal("Red", loaded.Knowledge.Zones["B"].ReportedOwner);
+        Assert.Equal(Faction.Red, loaded.Knowledge.Zones["B"].ReportedFaction);
+        Assert.Equal(state.Knowledge.Zones["B"].Presence, loaded.Knowledge.Zones["B"].Presence);
         Assert.Equal(state.Knowledge.Zones["B"].Confidence, loaded.Knowledge.Zones["B"].Confidence);
         Assert.Equal(state.Knowledge.Zones["B"].DeliveryMinute, loaded.Knowledge.Zones["B"].DeliveryMinute);
         Assert.Equal(state.Knowledge.LastUpdatedMinute, loaded.Knowledge.LastUpdatedMinute);
-        Assert.Equal(state.Knowledge.Facts["zone:B"].Count, loaded.Knowledge.Facts["zone:B"].Count);
 
         Assert.Equal(
             state.EventLog.Select(e => (e.GetType().Name, e.Minute)),
@@ -227,7 +224,6 @@ public class PersistenceTests
         var delivered = Assert.IsType<ReportDelivered>(loaded.EventLog[2]);
         Assert.Equal("R1", delivered.ReportId);
         Assert.Equal("R1", delivered.Payload?.Id);
-        Assert.Equal("zone:B", delivered.Payload?.FactKey);
     }
 
     [Fact]
@@ -298,7 +294,8 @@ public class PersistenceTests
         Assert.Equal(state.RngState, target.RngState);
         Assert.Equal(state.EffectiveOrders.Count, target.EffectiveOrders.Count);
         Assert.Equal(state.InTransitReports.Count, target.InTransitReports.Count);
-        Assert.Equal(state.Knowledge.Zones["B"].Versions.Count, target.Knowledge.Zones["B"].Versions.Count);
+        Assert.Equal(state.Knowledge.Zones["B"].Confidence, target.Knowledge.Zones["B"].Confidence);
+        Assert.Equal(state.Knowledge.Zones["B"].ReportedOwner, target.Knowledge.Zones["B"].ReportedOwner);
     }
 
     [Fact]
@@ -314,6 +311,7 @@ public class PersistenceTests
     private static string SerializeWithGeneratedReports(int seed)
     {
         var factory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(seed));
+        var source = ReportSource();
         var state = new GameState
         {
             ScenarioId = "s",
@@ -326,13 +324,23 @@ public class PersistenceTests
 
         for (var index = 0; index < 3; index++)
         {
-            var report = factory.Create(100 + index, 130 + index, "U1", 2, ReportKind.Contact, "contact");
+            var report = factory.CreateWithHonesty(100 + index, 130 + index, source, 2, ReportKind.Contact, "contact");
             state.InTransitReports.Add(report);
             state.Knowledge.Apply(report);
         }
 
         return GameStatePersistence.Serialize(state);
     }
+
+    private static Unit ReportSource() => new()
+    {
+        Id = "U1",
+        Name = "U1",
+        LocationZoneId = "B",
+        Strength = 100,
+        InitialStrengthSnapshot = 100,
+        Traits = new CommanderTraits(1, 1, 1, 3)
+    };
 
     [Fact]
     public void Serialize_DeterministicIdsProduceIdenticalJson()
@@ -365,6 +373,7 @@ public class PersistenceTests
     {
         var friction = new FrictionTable();
         var factory = new ReportFactory(friction, new DeterministicRandomSource(42));
+        var source = ReportSource();
         var order = new Order
         {
             Id = "O1",
@@ -391,7 +400,7 @@ public class PersistenceTests
 
         for (var index = 0; index < 3; index++)
         {
-            var report = factory.Create(100 + index, 130 + index, "U1", 2, ReportKind.Contact, "contact");
+            var report = factory.CreateWithHonesty(100 + index, 130 + index, source, 2, ReportKind.Contact, "contact");
             state.InTransitReports.Add(report);
             state.Knowledge.Apply(report);
         }
@@ -417,7 +426,6 @@ public class PersistenceTests
             Assert.Equal(source.ObservedZoneId, result.ObservedZoneId);
             Assert.Equal(source.ReportedOwnStrength, result.ReportedOwnStrength);
             Assert.Equal(source.ReportedEnemyStrength, result.ReportedEnemyStrength);
-            Assert.Equal(source.FactKey, result.FactKey);
             Assert.Equal(source.Facts, result.Facts);
             Assert.Equal(source.ReportedBy, result.ReportedBy);
         }
@@ -530,15 +538,15 @@ public class PersistenceTests
         };
         unit.EffectiveOrderId = "custom-ref";
 
-        var transit = Report.Create(360, 400, "U1", 2, ReportKind.Status, "status", "zone:B", Faction.Blue, "U1",
+        var transit = Report.Create(360, 400, "U1", 2, ReportKind.Status, "status", Faction.Blue, "U1",
             new Dictionary<string, string> { ["zoneId"] = "B", ["strength"] = "80" },
             observedZoneId: "B", reportedOwnStrength: 40);
         transit.Id = "R1";
-        var delivered = Report.Create(370, 375, "U1", 3, ReportKind.Contact, "contact", "zone:B", Faction.Blue, "U1",
+        var delivered = Report.Create(370, 375, "U1", 3, ReportKind.Contact, "contact", Faction.Blue, "U1",
             new Dictionary<string, string> { ["zoneId"] = "B", ["strength"] = "40" },
             observedZoneId: "B", reportedOwnStrength: 40, reportedEnemyStrength: 25);
         delivered.Id = "R3";
-        var lost = Report.Create(365, 395, "ENEMY_1", 1, ReportKind.Silence, "silence", "zone:A", Faction.Red);
+        var lost = Report.Create(365, 395, "ENEMY_1", 1, ReportKind.Silence, "silence", Faction.Red);
         lost.Id = "R2";
 
         var state = new GameState
@@ -602,7 +610,6 @@ public class PersistenceTests
             Text = "Blue",
             Confidence = 2,
             ObservedZoneId = "B",
-            FactKey = "zone:B",
             Facts = new Dictionary<string, string> { ["zoneId"] = "B", ["value"] = "Blue" }
         });
         state.Knowledge.Apply(new Report
@@ -614,13 +621,12 @@ public class PersistenceTests
             Text = "Red",
             Confidence = 2,
             ObservedZoneId = "B",
-            FactKey = "zone:B",
             Facts = new Dictionary<string, string> { ["zoneId"] = "B", ["value"] = "Red" }
         });
         state.EventLog.Add(new OrderIssued(360, "O1"));
         state.EventLog.Add(new QueryAnswered(370, "U1", delivered));
         state.EventLog.Add(new ReportDelivered(380, "R1", "U1", transit));
-        state.EventLog.Add(new ZoneControlChanged(375, "B", Faction.Blue));
+        state.EventLog.Add(new ReportLost(375, "R2"));
         state.EventLog.Add(new CourierLost(385, "C1", "return"));
         return state;
     }

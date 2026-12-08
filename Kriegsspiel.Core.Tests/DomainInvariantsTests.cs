@@ -10,7 +10,6 @@ public class DomainInvariantsTests
     private static Unit NewUnit(
         int strength = 100,
         int snapshot = 100,
-        int morale = 0,
         int readiness = 0,
         int ammo = 0) => new()
     {
@@ -20,7 +19,6 @@ public class DomainInvariantsTests
         Traits = new CommanderTraits(1, 1, 1, 1),
         Strength = strength,
         InitialStrengthSnapshot = snapshot,
-        Morale = morale,
         Readiness = readiness,
         Ammo = ammo
     };
@@ -34,9 +32,9 @@ public class DomainInvariantsTests
     }
 
     [Fact]
-    public void CombatEffective_TrueAtExactThirtyPercentAndIgnoresMoraleReadinessAmmo()
+    public void CombatEffective_TrueAtExactThirtyPercentAndIgnoresReadinessAmmo()
     {
-        var unit = NewUnit(strength: 30, morale: 0, readiness: 0, ammo: 0);
+        var unit = NewUnit(strength: 30, readiness: 0, ammo: 0);
 
         Assert.True(unit.IsCombatEffective);
     }
@@ -153,7 +151,7 @@ public class DomainInvariantsTests
     {
         var report = Report.Create(
             100, 120, "U1", 1,
-            ReportKind.Contact, "contact", "zone:A", Faction.Red, "XO",
+            ReportKind.Contact, "contact", Faction.Red, "XO",
             observedZoneId: "A", reportedOwnStrength: 80, reportedEnemyStrength: 40);
 
         Assert.Equal(100, report.EventMinute);
@@ -173,7 +171,7 @@ public class DomainInvariantsTests
     {
         var report = Report.Create(
             100, 110, "SCOUT", 3,
-            ReportKind.Recon, "", "zone:B", Faction.Blue,
+            ReportKind.Recon, "", Faction.Blue,
             observedZoneId: "B", reportedOwnStrength: null, reportedEnemyStrength: 0);
 
         Assert.Null(report.ReportedOwnStrength);
@@ -188,9 +186,9 @@ public class DomainInvariantsTests
 
         var empty = Report.Create(
             100, 110, "SCOUT", 3,
-            ReportKind.Recon, "", "zone:A",
+            ReportKind.Recon, "",
             observedZoneId: "A",
-            facts: new Dictionary<string, string> { ["value"] = KnowledgeClaim.EmptyValue });
+            facts: new Dictionary<string, string> { ["value"] = ZoneKnowledge.EmptyValue });
         knowledge.Apply(empty);
 
         Assert.True(knowledge.HasZoneData("A"));
@@ -200,38 +198,37 @@ public class DomainInvariantsTests
     }
 
     [Fact]
-    public void Knowledge_KeepsEveryVersionWithoutMergingOrConfidenceChange()
+    public void Knowledge_LatestReportOverwritesZoneWithoutMergingOrConfidenceChange()
     {
         var knowledge = new PlayerKnowledge();
         var first = Report.Create(
-            100, 110, "S1", 2, ReportKind.Contact, "Blue", "fact:bridge",
+            100, 110, "S1", 2, ReportKind.Contact, "Blue",
             facts: new Dictionary<string, string> { ["zoneId"] = "B", ["value"] = "Blue" });
         var second = Report.Create(
-            105, 120, "S2", 3, ReportKind.Contact, "Red", "fact:bridge",
+            105, 120, "S2", 3, ReportKind.Contact, "Red",
             facts: new Dictionary<string, string> { ["zoneId"] = "B", ["value"] = "Red" });
 
         knowledge.Apply(first);
         knowledge.Apply(second);
 
-        var claims = knowledge.Facts["fact:bridge"];
-        Assert.Equal(2, claims.Count);
-        Assert.Equal(2, claims[0].Confidence);
-        Assert.Equal(3, claims[1].Confidence);
-        Assert.Equal(2, knowledge.Zones["B"].Versions.Count);
-        Assert.True(knowledge.Zones["B"].Conflicting);
+        Assert.Equal("Red", knowledge.Zones["B"].ReportedOwner);
+        Assert.Equal(Faction.Red, knowledge.Zones["B"].ReportedFaction);
+        Assert.Equal(3, knowledge.Zones["B"].Confidence);
         Assert.Equal(KnowledgePresence.Occupied, knowledge.Zones["B"].Presence);
         Assert.Equal(120, knowledge.LastUpdatedMinute);
     }
 
     [Fact]
-    public void Knowledge_SameValueFromTwoSourcesIsStillTwoAppendedVersions()
+    public void Knowledge_SameValueFromTwoSourcesStaysSingleZoneState()
     {
         var knowledge = new PlayerKnowledge();
-        knowledge.Apply(Report.Create(100, 110, "S1", 2, ReportKind.Contact, "Blue", "f"));
-        knowledge.Apply(Report.Create(101, 111, "S2", 2, ReportKind.Contact, "Blue", "f"));
+        knowledge.Apply(Report.Create(100, 110, "S1", 2, ReportKind.Contact, "Blue", observedZoneId: "B"));
+        knowledge.Apply(Report.Create(101, 111, "S2", 3, ReportKind.Contact, "Blue", observedZoneId: "B"));
 
-        Assert.Equal(2, knowledge.Facts["f"].Count);
-        Assert.All(knowledge.Facts["f"], claim => Assert.Equal(2, claim.Confidence));
+        var zone = knowledge.Zones["B"];
+        Assert.Equal("Blue", zone.ReportedOwner);
+        Assert.Equal(3, zone.Confidence);
+        Assert.Equal(111, zone.DeliveryMinute);
     }
 
     [Fact]
@@ -259,15 +256,13 @@ public class DomainInvariantsTests
         };
 
         new KnowledgeUpdater().Apply(state.Knowledge, Report.Create(
-            100, 110, "S1", 2, ReportKind.Contact, "Red", "zone:B",
+            100, 110, "S1", 2, ReportKind.Contact, "Red",
             observedZoneId: "B", facts: new Dictionary<string, string> { ["value"] = "Red" }));
 
         var serialized = string.Join(
             "|",
-            state.Knowledge.Facts.SelectMany(pair => pair.Value.Select(claim =>
-                $"{claim.FactKey}:{claim.Value}:{claim.SourceId}")),
-            state.Knowledge.Zones.SelectMany(pair => pair.Value.Versions.Select(claim =>
-                $"{claim.FactKey}:{claim.Value}:{claim.SourceId}")));
+            state.Knowledge.Zones.Select(pair =>
+                $"{pair.Key}:{pair.Value.ReportedOwner}:{pair.Value.ReportedFaction}"));
 
         Assert.DoesNotContain("SECRET_UNIT", serialized);
         Assert.DoesNotContain("Concealed", serialized);
@@ -375,9 +370,9 @@ public class DomainInvariantsTests
         Assert.Equal(1, rules.ClampConfidence(0));
 
         var knowledge = new PlayerKnowledge();
-        updater.Apply(knowledge, Report.Create(10, 20, "U1", 1));
-        Assert.Single(knowledge.Facts);
-        Assert.StartsWith("report:", knowledge.Facts.Keys.Single());
+        updater.Apply(knowledge, Report.Create(10, 20, "U1", 1, ReportKind.Status, "", observedZoneId: "A"));
+        Assert.True(knowledge.HasZoneData("A"));
+        Assert.Equal(20, knowledge.LastUpdatedMinute);
     }
 
     private sealed class RulesStub : IGameRules

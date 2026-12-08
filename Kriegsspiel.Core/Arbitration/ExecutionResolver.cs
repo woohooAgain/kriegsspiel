@@ -101,8 +101,7 @@ public sealed class ExecutionResolver : IExecutionResolver
             yield return StatusReport(
                 s, f, rng, unit, minute,
                 $"{unit.Name}: контакт в {unit.LocationZoneId}, движение остановлено.",
-                ReportKind.Contact,
-                $"contact:{unit.LocationZoneId}");
+                ReportKind.Contact);
             yield break;
         }
 
@@ -198,8 +197,7 @@ public sealed class ExecutionResolver : IExecutionResolver
                 reports.Add(StatusReport(
                     s, f, rng, unit, minute,
                     $"{unit.Name}: цель {target} занята противником.",
-                    ReportKind.Contact,
-                    $"contact:{target}"));
+                    ReportKind.Contact));
             }
             else
             {
@@ -312,8 +310,7 @@ public sealed class ExecutionResolver : IExecutionResolver
             StatusReport(
                 s, f, rng, unit, minute,
                 $"{unit.Name}: не может выполнить приказ ({reason}).",
-                ReportKind.Impossible,
-                $"impossible:{unit.Id}")
+                ReportKind.Impossible)
         ];
     }
 
@@ -356,7 +353,6 @@ public sealed class ExecutionResolver : IExecutionResolver
         s.Zones.TryGetValue(zoneId, out var zone) &&
         zone.PresentUnitIds.Any(id => id != unit.Id &&
                                      s.Units.TryGetValue(id, out var other) &&
-                                     !other.Captured &&
                                      other.Strength > 0 &&
                                      unit.IsEnemyOf(other.Faction));
 
@@ -385,11 +381,9 @@ public sealed class ExecutionResolver : IExecutionResolver
         Unit unit,
         int minute,
         string text,
-        ReportKind kind = ReportKind.Status,
-        string? factKey = null)
+        ReportKind kind = ReportKind.Status)
     {
-        int jitter = Math.Max(0, f.ReportJitterMinutes);
-        int delivery = minute + Math.Max(0, f.ReportBaseDelayMinutes) + rng.Next(0, jitter + 1);
+        int delivery = minute + ReportDeliveryResolver.ResolveLegBackMinutes(s, unit);
         int confidence = kind switch
         {
             ReportKind.Arrival or ReportKind.Impossible or ReportKind.Recon => 3,
@@ -402,7 +396,6 @@ public sealed class ExecutionResolver : IExecutionResolver
             _rules.ClampConfidence(confidence),
             kind,
             text,
-            factKey,
             reportedBy: unit.CommanderLost ? $"{unit.Id}-XO" : null,
             honesty: unit.Traits.ReportHonesty,
             observedZoneId: kind == ReportKind.Contact ? unit.LocationZoneId : null,

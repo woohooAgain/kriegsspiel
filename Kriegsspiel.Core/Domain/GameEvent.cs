@@ -16,15 +16,7 @@ public sealed record ReportDue(int Minute, string UnitId, ReportKind Kind) : Gam
 public sealed record QuerySent(int Minute, string RequesterId, string TargetId) : GameEvent(Minute);
 public sealed record QueryAnswered(int Minute, string SourceId, Report Report) : GameEvent(Minute);
 public sealed record QuerySilence(int Minute, string TargetId, int Confidence = 1) : GameEvent(Minute);
-public sealed record EdgeDestroyed(int Minute, string EdgeId, string? ZoneId = null) : GameEvent(Minute);
-public sealed record CamouflageRevealed(int Minute, string UnitId, string Reason) : GameEvent(Minute);
-public sealed record GuardRelieved(int Minute, string OldUnitId, string NewUnitId) : GameEvent(Minute);
-public sealed record PendingCasualties(int Minute, string UnitId, int Amount) : GameEvent(Minute);
 public sealed record ReportDelivered(int Minute, string ReportId, string? UnitId = null, Report? Payload = null) : GameEvent(Minute);
-public sealed record OrderSuperseded(int Minute, string OldOrderId, string NewOrderId) : GameEvent(Minute);
 public sealed record ReportLost(int Minute, string ReportId) : GameEvent(Minute);
 public sealed record CourierLost(int Minute, string CourierId, string Leg) : GameEvent(Minute);
 public sealed record CourierReturned(int Minute, string CourierId) : GameEvent(Minute);
-public sealed record ZoneControlChanged(int Minute, string ZoneId, Faction? ControllingFaction) : GameEvent(Minute);
-public sealed record PoorControlEntered(int Minute, string UnitId, string Reason) : GameEvent(Minute);
-public sealed record PoorControlExited(int Minute, string UnitId) : GameEvent(Minute);

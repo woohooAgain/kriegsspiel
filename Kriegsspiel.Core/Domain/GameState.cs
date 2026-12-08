@@ -18,7 +18,6 @@ public sealed class GameState
     public List<Report> InTransitReports { get; init; } = new();
     public List<Report> LostReports { get; init; } = new();
     public List<Courier> Couriers { get; init; } = new();
-    public List<PendingCasualty> PendingCasualties { get; init; } = new();
     public List<GameEvent> PendingEvents { get; init; } = new();
     public Dictionary<string, EffectiveOrder> EffectiveOrders { get; init; } = new();
     public int Seed { get; set; }
@@ -30,6 +29,5 @@ public sealed class GameState
 
     public bool HasPendingDeliveryWork =>
         InTransitReports.Count > 0 ||
-        PendingEvents.Count > 0 ||
-        PendingCasualties.Count > 0;
+        PendingEvents.Count > 0;
 }
