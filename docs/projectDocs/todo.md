@@ -1,4 +1,4 @@
-# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r9 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`)
+# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r11 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`; r11: `T-72` ownership delta по review; r10/TD-001 `T-73` — отдельная ветка `arch/wave8-td001-r1@4166302`)
 
 Источник требований: `docs/gameDocs/rules.md` (редакция «Ядро движка v0.4», упрощённый MVP-scope). `docs/gameDocs/rules_extended.md` — только архив/справка, **не** целевые требования.
 
@@ -10,6 +10,7 @@
 - **Правка плана r7 (A2, добавляет `T-56a`):** продолжение ветки `arch/a1-t56-t59-todo-r1` (новый коммит поверх r6) от `wave/6-v04-core-mechanics`; по авторитетному заключению rules-auditor (`docs/projectDocs/reports/handoffs/rules-auditor-A2-status-string-r1.md §5`) канонический код-токен статуса — `"FailedRejected"` (единый бакет `Failed/Rejected` §7), `rules.md` не меняется. Residue `ExecutionResolver.FailOrder` (`"Failed/Rejected"`) приводится отдельной малой задачей `T-56a` (ownership вне `T-56`) до `T-59`, чтобы метрика §7 не зависела от двух написаний.
 - **Правка плана r8 (Wave 8 gate fix, B1–B5):** ветка `arch/wave8-gatefix-r1` от `master` @ `c613f50` (worktree `/tmp/opencode/ks-arch-wave8-gatefix-r1`); закрывает gate-блокеры `docs/projectDocs/reports/handoffs/verifier-gate-wave8-r1.md` B1–B5: явная база волны 8 `master@c613f50`, пункт PI-024 в критерии волны, pathspec-проверка и ownership `Content/friction.json`/`Content/reports.json` в `T-65`, явная база диффа в `T-66`. `rules.md`/`AGENTS.md` не меняются.
 - **Правка плана r9 (Wave 8, блокер W8-1 после `wave_failed`):** ветка `arch/wave8-triage-r1` от `wave/8-cleanup-docs` @ `d1d50a6` (worktree `/tmp/opencode/ks-arch-wave8-triage-r1`); по `docs/projectDocs/reports/wave-8-report.md` @ `verifier/wave8-mainline-merge-r1@cceddfb` подтверждён и уточнён residual excluded-механик, получивший owning `T-72`: `fact key`/противоречия, residual `ReportKind`/`GameEvent`, extended/мёртвые ключи `Content/friction.json`/`Content/reports.json`; добавлены machine-checkable negative-list проверки и точный v0.4-набор ключей/значений enum, чтобы критерий волны не зависел от «Заметок». Дополнительно в `T-72` включён `VictoryThreshold` (`TD-003`); non-zone `PreserveStrength` (`TD-001`) оставлен отдельной эскалацией `rules-auditor`. `rules.md`/`AGENTS.md` не меняются.
+- **Правка плана r11 (`T-72` ownership delta по review r1):** ветка `arch/wave8-t72-ownership-r1` от `wave/8-cleanup-docs` @ `8a8818b` (worktree `/tmp/opencode/ks-arch-wave8-t72-own-r1`); по `docs/projectDocs/reports/handoffs/verifier-T-72-r1-review.md` @ `verifier/T-72-r1@e6fe322` (`changes_requested`, только ownership) в карточку `T-72` точечно добавлены 3 вынужденных compile/negative-list файла с явными разрешёнными участками и устранено противоречие «прочие тестовые классы vs compile-fixup»: `Contracts/IGameRules.cs` (default-members `CourierReplacementMinutes`/`QuerySilenceMinutes`), `Persistence/GameStateMapper.cs` (перенос `Knowledge.Facts`), `Core.Tests/ObjectiveEvaluatorTests.cs` (`Knowledge.Facts`/`VictoryThreshold` fixups). `rules.md`/`AGENTS.md` не меняются; код не меняется. `r10`/`T-73` (TD-001) остаётся отдельной веткой `arch/wave8-td001-r1@4166302` до sync после merge `T-72` — здесь не дублируется.
 - **Предыдущий план r2** (`docs/arch-mvp-refactor-plan-r2` @ `13f197a`) **заменён полностью**: он сохранял совместимость, legacy-fallback и выносил удаление extended-кода за пределы плана. Эти требования отменены. Исторические отчёты не переписываются; `T-30`–`T-47` из r2 не выполняются.
 - **FS-*:** `N/A` — это миграция действующего канона `rules.md` на упрощённый MVP, а не новая фича/механика. Трассировка — напрямую к `rules.md §1–§7`.
 - **Техдолг:** не планируется; записи по переходу не создаются, задачи плана на них не ссылаются. §6-разрыв на resolver-пути закрывается задачами `T-54a`/`T-56`/`T-57`/`T-58`, а не `TD-*`.
@@ -884,6 +885,7 @@
   - `Kriegsspiel.Core/Content/Scenario.cs`
   - `Kriegsspiel.Core/Content/Objective.cs`
   - `Kriegsspiel.Core/Contracts/IReportFactory.cs`
+  - `Kriegsspiel.Core/Contracts/IGameRules.cs` — **только** default-members `CourierReplacementMinutes`, `QuerySilenceMinutes` (удаление; см. r11 basis)
   - `Kriegsspiel.Core/Orders/AmbiguityScorer.cs`
   - `Kriegsspiel.Core/Reporting/IReportNarrator.cs`
   - `Kriegsspiel.Core/Arbitration/ExecutionResolver.cs`
@@ -891,6 +893,7 @@
   - `Kriegsspiel.Core/Arbitration/ReconResolver.cs`
   - `Kriegsspiel.Core/Arbitration/CombatResolver.cs`
   - `Kriegsspiel.Core/Arbitration/CourierPool.cs`
+  - `Kriegsspiel.Core/Persistence/GameStateMapper.cs` — **только** блок переноса `target.Knowledge.Facts` (`Clear()` + цикл; base `:144-146`) и связанные compile-fixup; остальное не трогать
   - `Kriegsspiel.Core/Persistence/KnowledgeDtos.cs`
   - `Kriegsspiel.Core/Persistence/ReportDto.cs`
   - `Kriegsspiel.Core/Persistence/GameEventDto.cs`
@@ -908,11 +911,13 @@
   - `Kriegsspiel.Core.Tests/PersistenceTests.cs`
   - `Kriegsspiel.Core.Tests/ReportTests.cs`
   - `Kriegsspiel.Core.Tests/ContentLoaderTests.cs`
+  - `Kriegsspiel.Core.Tests/ObjectiveEvaluatorTests.cs` — **только** compile-fixups: `Knowledge.Facts["route"]`, `Knowledge.Facts.Count` (→ `Zones.Count`), удаление `VictoryThreshold = 0.99` (base `:175,203,222,269`); прочие assertions не менять
   - `Kriegsspiel.Core.Tests/Fixtures/TestContent.cs`
   - `Content/friction.json`
   - `Content/reports.json`
-  - Не трогать `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`, прочие docs и `tech-debt.md`; `Content/scenarios/**`; `Kriegsspiel.Console/Startup/**`, `appsettings.json`, `Kriegsspiel.Console/Fixtures/*.stdin`; прочие тестовые классы. Не создавать новые типы/проекты (удаление существующих допустимо).
+  - Не трогать `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`, прочие docs и `tech-debt.md`; `Content/scenarios/**`; `Kriegsspiel.Console/Startup/**`, `appsettings.json`, `Kriegsspiel.Console/Fixtures/*.stdin`; остальные тестовые классы, не перечисленные выше (кроме разрешённых compile-fixups в `ObjectiveEvaluatorTests.cs`). Не создавать новые типы/проекты (удаление существующих допустимо).
 - **Зависимости:** `T-65` (merged в `wave/8-cleanup-docs`); `T-66` — нет code-зависимости. База task-ветки — `wave/8-cleanup-docs@d1d50a6`. Не параллелить с другими задачами волны (их нет в работе).
+- **Основание расширения ownership (r11):** `docs/projectDocs/reports/handoffs/verifier-T-72-r1-review.md` @ `verifier/T-72-r1@e6fe322` — `changes_requested` только по ownership; 3 файла добавлены как вынужденные (compile/negative-list) с разрешёнными участками: `IGameRules.cs` (2 default-member), `GameStateMapper.cs` (перенос `Knowledge.Facts`), `ObjectiveEvaluatorTests.cs` (compile-fixups). Выход за указанные участки запрещён.
 - **Что сделать:**
   1. **Удалить механику `fact key`/противоречий.** `Report`: убрать `FactKey` и параметр `factKey` из `Create` (внутренний `Facts`-bag оставить только для `zoneId`/`value`/`tLegBack`). `IReportFactory.CreateWithHonesty`: убрать `factKey`, обновить производственные call-sites (`ExecutionResolver`, `UnderstandingResolver`, `ReconResolver`, `CombatResolver`, `CourierPool`) и удалить литералы `contact:`/`recon:`/`impossible:`/`clarify:`/`distorted:`/`status:`-ключей. Внутреннюю константу `LegBackFactKey` переименовать в `LegBackKey` (ключ `Facts` для фиксации `T_leg_back`, не механика `fact key`). `PlayerKnowledge`: удалить `KnowledgeClaim`, `PlayerKnowledge.Facts`, `ZoneKnowledge.Versions`, `ZoneKnowledge.Conflicting`; применять донесение к `ZoneKnowledge` напрямую (зона — `ObservedZoneId`/`Facts["zoneId"]`; значение — `Facts["value"]`/`Text`), без слияния версий и приоритизации (`rules.md:94`).
   2. **Убрать UI-поверхности противоречий.** `SituationCommand` (`RenderContradictions`, счётчик `Contradiction`, колонка «Версии»); `ReportRenderer` (`RenderClaims`, `IsConflicting`, `ClaimValueCell`, `factKey` в `BodyCell`); `MapRenderer`/`MapCommand` (`OnlyConflicting`/«Только противоречия», колонка/`Versions`, `VersionSummary`, стат «противоречия»); сохранить доставленные донесения и сигналы Impossible/QueryAnswer/Silence.
@@ -944,7 +949,7 @@
 
 ```yaml
 base: master@c613f50
-plan_revision: r9
+plan_revision: r11
 plan_branch: docs/arch-wave6-plan
 plan_worktree: /tmp/opencode/ks-arch-wave6-plan
 plan_fix_branch: arch/a1-t56-t59-todo-r1
@@ -957,6 +962,10 @@ plan_fix_r9_branch: arch/wave8-triage-r1
 plan_fix_r9_worktree: /tmp/opencode/ks-arch-wave8-triage-r1
 plan_fix_r9_base: wave/8-cleanup-docs@d1d50a6
 plan_fix_r9_scope: "r9: Wave 8 W8-1 corrective — add T-72 (fact key/contradictions, residual ReportKind/GameEvent, exact v0.4 config key-set, deliveryMinute = eventMinute + T_leg_back, TD-003 VictoryThreshold); machine-checkable negative lists; TD-001 non-zone objectives escalated to rules-auditor"
+plan_fix_r11_branch: arch/wave8-t72-ownership-r1
+plan_fix_r11_worktree: /tmp/opencode/ks-arch-wave8-t72-own-r1
+plan_fix_r11_base: wave/8-cleanup-docs@8a8818b
+plan_fix_r11_scope: "r11: T-72 ownership delta per verifier review @verifier/T-72-r1@e6fe322 — add IGameRules.cs (CourierReplacementMinutes/QuerySilenceMinutes), GameStateMapper.cs (Knowledge.Facts transfer), ObjectiveEvaluatorTests.cs (Knowledge.Facts/VictoryThreshold compile-fixups) with explicit allowed regions; no code changes"
 wave_branch_pattern: "wave/<N>-<slug>"
 task_branch_pattern: "task/T-XX-<kebab-slug>"
 merge_policy: per-task-after-verified (no batch)
