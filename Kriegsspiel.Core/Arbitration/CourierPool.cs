@@ -400,13 +400,12 @@ public sealed class CourierPool
             source,
             2,
             ReportKind.QueryAnswer,
-            "",
-            $"query:{message.MessageId}",
-            facts,
-            null,
-            source.Traits.ReportHonesty,
-            zoneId,
-            enemies);
+            text: "",
+            facts: facts,
+            reportedBy: null,
+            honesty: source.Traits.ReportHonesty,
+            observedZoneId: zoneId,
+            observedEnemies: enemies);
 
         if (Roll(rng, message.ReportLossChance))
         {

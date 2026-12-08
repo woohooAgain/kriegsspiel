@@ -172,7 +172,7 @@ public class ObjectiveEvaluatorTests
             scenario,
             [Zone("A")],
             [Unit("U1", Faction.Blue, "A", 100)]);
-        state.Knowledge.Facts["route"] = [];
+        state.Knowledge.GetOrCreate("A").Confidence = 2;
 
         var sent = new Order
         {
@@ -200,7 +200,7 @@ public class ObjectiveEvaluatorTests
         effective.Intent = OrderIntent.Hold;
         state.EffectiveOrders[effective.Id] = effective;
 
-        var knowledgeFacts = state.Knowledge.Facts.Count;
+        var knowledgeZones = state.Knowledge.Zones.Count;
         var report = AfterActionReport.Build(scenario, state);
 
         Assert.Equal(2, report.Orders.Count);
@@ -219,7 +219,7 @@ public class ObjectiveEvaluatorTests
         Assert.Equal(report.Objectives.IsVictory, report.IsVictory);
         Assert.Same(report.Metrics, report.StaffWork);
         Assert.Equal(480, report.EndMinute);
-        Assert.Equal(knowledgeFacts, state.Knowledge.Facts.Count);
+        Assert.Equal(knowledgeZones, state.Knowledge.Zones.Count);
     }
 
     [Fact]
@@ -266,7 +266,6 @@ public class ObjectiveEvaluatorTests
         EndMinute = 480,
         Seed = 42,
         WinThreshold = winThreshold,
-        VictoryThreshold = 0.99,
         Objectives = objectives.ToList()
     };
 

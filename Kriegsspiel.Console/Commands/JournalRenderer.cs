@@ -68,9 +68,6 @@ public sealed class JournalRenderer
                 case OrderMisinterpreted om:
                     entries.Add(new JournalEntry(om.Minute, 31, seq++, "Приказ понят с искажением", $"Приказ {om.OrderId}: {om.Type}."));
                     break;
-                case OrderSuperseded os:
-                    entries.Add(new JournalEntry(os.Minute, 32, seq++, "Приказ заменён", $"Приказ {os.OldOrderId} заменён приказом {os.NewOrderId} (суперсессия)."));
-                    break;
                 case ReportDelivered rd:
                     entries.Add(new JournalEntry(rd.Minute, 50, seq++, "Получение донесения (факт)", DescribeReportDelivered(state, rd)));
                     break;
@@ -334,14 +331,7 @@ public sealed class JournalRenderer
         _ => 5
     };
 
-    private static string DescribeGeneric(GameEvent evt) => evt switch
-    {
-        CamouflageRevealed cr => $"Подразделение {cr.UnitId}, причина: {cr.Reason}.",
-        EdgeDestroyed ed => $"Ребро {ed.EdgeId}" + (ed.ZoneId is null ? "" : $", зона {ed.ZoneId}") + ".",
-        GuardRelieved gr => $"Смена охраны: {gr.OldUnitId} -> {gr.NewUnitId}.",
-        ZoneControlChanged zc => $"Зона {zc.ZoneId}, контроль: {zc.ControllingFaction?.ToString() ?? "нет"}.",
-        _ => evt.ToString() ?? evt.GetType().Name
-    };
+    private static string DescribeGeneric(GameEvent evt) => evt.ToString() ?? evt.GetType().Name;
 
     private static string FormatClock(int minute) => $"{minute / 60:00}:{minute % 60:00}";
 

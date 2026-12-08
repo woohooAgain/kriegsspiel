@@ -15,7 +15,6 @@ public sealed class ReportDto
     public string? ObservedZoneId { get; init; }
     public int? ReportedOwnStrength { get; init; }
     public int? ReportedEnemyStrength { get; init; }
-    public string FactKey { get; init; } = "";
     public Dictionary<string, string> Facts { get; init; } = new();
     public string? ReportedBy { get; init; }
 
@@ -32,7 +31,6 @@ public sealed class ReportDto
         ObservedZoneId = report.ObservedZoneId,
         ReportedOwnStrength = report.ReportedOwnStrength,
         ReportedEnemyStrength = report.ReportedEnemyStrength,
-        FactKey = report.FactKey,
         Facts = new Dictionary<string, string>(report.Facts),
         ReportedBy = report.ReportedBy
     };
@@ -50,7 +48,6 @@ public sealed class ReportDto
         ObservedZoneId = ObservedZoneId,
         ReportedOwnStrength = ReportedOwnStrength,
         ReportedEnemyStrength = ReportedEnemyStrength,
-        FactKey = FactKey,
         Facts = new Dictionary<string, string>(Facts),
         ReportedBy = ReportedBy
     };

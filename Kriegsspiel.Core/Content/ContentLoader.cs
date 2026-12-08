@@ -28,7 +28,6 @@ public sealed class ContentLoader
     private static readonly HashSet<string> Factions = new(StringComparer.OrdinalIgnoreCase) { "Blue", "Red" };
     private static readonly HashSet<string> Postures = new(StringComparer.OrdinalIgnoreCase) { "March", "Defend", "Attack" };
     private static readonly HashSet<string> ControlStates = new(StringComparer.OrdinalIgnoreCase) { "Achieved", "Contested", "Failed" };
-    private static readonly HashSet<string> PMinModifierTypes = new(StringComparer.OrdinalIgnoreCase) { "Additive", "Multiplicative" };
 
     public ScenarioBundle Load(string scenarioPath, string frictionPath, string reportsPath)
     {
@@ -181,8 +180,6 @@ public sealed class ContentLoader
 
     private static void ApplyScenarioDefaults(Scenario scenario)
     {
-        scenario.VictoryThreshold = scenario.WinThreshold;
-
         var hq = scenario.Units.FirstOrDefault(u => u.Type == UnitType.HQ && u.Faction == Faction.Blue);
         if (hq is not null)
         {
@@ -428,60 +425,15 @@ public sealed class ContentLoader
     {
         if (f.Hq.Couriers < 1)
             throw new ContentValidationException("Friction hq.couriers must be >= 1.");
-        ValidatePositive(f.Hq.CourierReplacementMinutes, "friction.hq.courierReplacementMinutes");
         ValidatePositive(f.Hq.DefaultDeliveryTimeMinutes, "friction.hq.defaultDeliveryTimeMinutes");
         ValidatePositive(f.Hq.DefaultReturnTimeMinutes, "friction.hq.defaultReturnTimeMinutes");
         ValidateProbability(f.Hq.CourierLossBase, "friction.hq.courierLossBase");
-        ValidateNonNegative(f.Hq.CourierLossPerKm, "friction.hq.courierLossPerKm");
-        ValidateProbability(f.Hq.CourierLossHostileBonus, "friction.hq.courierLossHostileBonus");
         ValidateProbability(f.Hq.ReportLossBase, "friction.hq.reportLossBase");
 
-        ValidateProbability(f.Orders.P0, "friction.orders.p0");
-        ValidateProbability(f.Orders.PMin, "friction.orders.pMin");
-        ValidateProbability(f.Orders.PMax, "friction.orders.pMax");
-        if (f.Orders.PMin > f.Orders.PMax)
-            throw new ContentValidationException("friction.orders.pMin must be <= pMax.");
-        if (f.Orders.P0 < f.Orders.PMin)
-            throw new ContentValidationException("friction.orders.p0 must be >= pMin (consistent with Pmin floor).");
-        ValidateEnumString(f.Orders.PMinModifierType, PMinModifierTypes, "friction.orders.pMinModifierType");
-
-        ValidateNonNegative(f.Orders.Ambiguity.MissingTarget, "friction.orders.ambiguity.missingTarget");
-        ValidateNonNegative(f.Orders.Ambiguity.VagueFormulation, "friction.orders.ambiguity.vagueFormulation");
-        ValidateNonNegative(f.Orders.Ambiguity.MissingDeadline, "friction.orders.ambiguity.missingDeadline");
-        ValidateNonNegative(f.Orders.Ambiguity.MissingReportTime, "friction.orders.ambiguity.missingReportTime");
-        ValidateNonNegative(f.Orders.Ambiguity.PerBranch, "friction.orders.ambiguity.perBranch");
-        ValidateNonNegative(f.Orders.Traits.Literalism, "friction.orders.traits.literalism");
-        ValidateNonNegative(f.Orders.Traits.Caution, "friction.orders.traits.caution");
-        ValidateNonNegative(f.Orders.Traits.Initiative, "friction.orders.traits.initiative");
-
-        ValidateNonNegative(f.Combat.LethalitySelf, "friction.combat.lethalitySelf");
-        ValidateNonNegative(f.Combat.LethalityEnemy, "friction.combat.lethalityEnemy");
         ValidatePositive(f.Combat.Position.March, "friction.combat.position.march");
         ValidatePositive(f.Combat.Position.Attack, "friction.combat.position.attack");
         ValidatePositive(f.Combat.Position.Defense, "friction.combat.position.defense");
         ValidateNonNegative(f.Combat.TerrainDefenseFactor, "friction.combat.terrainDefenseFactor");
-        ValidateNonNegative(f.Combat.AmmoConsumptionPerTick, "friction.combat.ammoConsumptionPerTick");
-
-        ValidateProbability(f.Recon.DetectionBase, "friction.recon.detectionBase");
-        ValidateNonNegative(f.Recon.DetectionObservabilityWeight, "friction.recon.detectionObservabilityWeight");
-        ValidateNonNegative(f.Recon.OpDetectionBonus, "friction.recon.opDetectionBonus");
-        ValidateNonNegative(f.Recon.CamouflageStealthBonus, "friction.recon.camouflageStealthBonus");
-        ValidateProbability(f.Recon.DetectionMin, "friction.recon.detectionMin");
-        ValidateProbability(f.Recon.DetectionMax, "friction.recon.detectionMax");
-        if (f.Recon.DetectionMin > f.Recon.DetectionMax)
-            throw new ContentValidationException("friction.recon.detectionMin must be <= detectionMax.");
-        ValidateProbability(f.Recon.SuccessBase, "friction.recon.successBase");
-        ValidateProbability(f.Recon.UnconsciousFailBase, "friction.recon.unconsciousFailBase");
-        ValidateProbability(f.Recon.UnconsciousFailCap, "friction.recon.unconsciousFailCap");
-        ValidatePositive(f.Recon.FactKeyWindowMinutes, "friction.recon.factKeyWindowMinutes");
-
-        ValidatePositive(f.Reports.BaseDelayMinutes, "friction.reports.baseDelayMinutes");
-        ValidateNonNegative(f.Reports.JitterMinutes, "friction.reports.jitterMinutes");
-        ValidateNonNegative(f.Reports.StrengthNoise, "friction.reports.strengthNoise");
-        ValidateNonNegative(f.Reports.HonestyDistortionPerLevel, "friction.reports.honestyDistortionPerLevel");
-        ValidateNonNegative(f.Reports.ObserverError, "friction.reports.observerError");
-        ValidatePositive(f.Reports.QuerySilenceMinutes, "friction.reports.querySilenceMinutes");
-        ValidateNonNegative(f.Reports.ImpossibleReactionPenaltyMinutes, "friction.reports.impossibleReactionPenaltyMinutes");
     }
 
     private static void ValidateReports(ReportTemplates reports)

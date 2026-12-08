@@ -22,8 +22,6 @@ public sealed class Scenario
     public double CourierLossProbability { get; set; }
     public double ReportLossProbability { get; set; }
 
-    public double VictoryThreshold { get; set; } = 0.7;
-
     public List<Zone> Zones { get; init; } = new();
     public List<Unit> Units { get; init; } = new();
     public List<Objective> Objectives { get; init; } = new();

@@ -15,66 +15,47 @@ public class FogOfWarTests
         int eventMinute = 100,
         int deliveryMinute = 120,
         int confidence = 2,
-        string factKey = "fact:owner",
         string zoneId = "B") =>
         Report.Create(
             eventMinute, deliveryMinute, sourceId, confidence,
-            ReportKind.Contact, value, factKey, Faction.Blue, null,
-            new Dictionary<string, string> { ["zoneId"] = zoneId, ["value"] = value });
+            ReportKind.Contact, value, observedZoneId: zoneId,
+            facts: new Dictionary<string, string> { ["zoneId"] = zoneId, ["value"] = value });
 
     [Fact]
-    public void Apply_ContradictionKeepsAllVersionsWithoutChangingConfidence()
+    public void Apply_LatestReportOverwritesZoneWithoutKeepingVersions()
     {
         var knowledge = new PlayerKnowledge();
         var updater = new KnowledgeUpdater();
 
         updater.Apply(knowledge, Claim("S1", "Blue", confidence: 2));
-        updater.Apply(knowledge, Claim("S2", "Red", eventMinute: 105, deliveryMinute: 125, confidence: 2));
+        updater.Apply(knowledge, Claim("S2", "Red", eventMinute: 105, deliveryMinute: 125, confidence: 3));
 
-        var claims = knowledge.Facts["fact:owner"];
-        Assert.Equal(2, claims.Count);
-        Assert.Equal(2, claims[0].Confidence);
-        Assert.Equal(2, claims[1].Confidence);
-        Assert.True(knowledge.Zones["B"].Conflicting);
-        Assert.Equal(2, knowledge.Zones["B"].Versions.Count);
-        Assert.Equal(KnowledgePresence.Occupied, knowledge.Zones["B"].Presence);
+        var zone = knowledge.Zones["B"];
+        Assert.Equal("Red", zone.ReportedOwner);
+        Assert.Equal(Faction.Red, zone.ReportedFaction);
+        Assert.Equal(3, zone.Confidence);
+        Assert.Equal(KnowledgePresence.Occupied, zone.Presence);
+        Assert.Equal(125, zone.DeliveryMinute);
     }
 
     [Fact]
-    public void Apply_SameValueFromDifferentSourcesDoesNotMergeVersions()
-    {
-        var knowledge = new PlayerKnowledge();
-        var updater = new KnowledgeUpdater();
-
-        updater.Apply(knowledge, Claim("S1", "Blue", confidence: 2));
-        updater.Apply(knowledge, Claim("S2", "Blue", eventMinute: 101, deliveryMinute: 121, confidence: 3));
-
-        var claims = knowledge.Facts["fact:owner"];
-        Assert.Equal(2, claims.Count);
-        Assert.Equal(2, claims[0].Confidence);
-        Assert.Equal(3, claims[1].Confidence);
-        Assert.Equal(2, knowledge.Zones["B"].Versions.Count);
-        Assert.False(knowledge.Zones["B"].Conflicting);
-    }
-
-    [Fact]
-    public void Apply_EmptyReportIsDifferentFromNoDataAndKeepsPriorVersions()
+    public void Apply_EmptyReportIsDifferentFromNoData()
     {
         var knowledge = new PlayerKnowledge();
         Assert.False(knowledge.HasZoneData("A"));
-        Assert.Equal(KnowledgePresence.NoData, knowledge.Zones.GetValueOrDefault("A")?.Presence ?? KnowledgePresence.NoData);
 
         var updater = new KnowledgeUpdater();
-        updater.Apply(knowledge, Claim("S1", "Red", factKey: "zone:A", zoneId: "A"));
+        updater.Apply(knowledge, Claim("S1", "Red", zoneId: "A"));
         var empty = Report.Create(
-            100, 110, "SCOUT", 3, ReportKind.Recon, "", "zone:A",
+            100, 110, "SCOUT", 3, ReportKind.Recon, "",
             observedZoneId: "A",
-            facts: new Dictionary<string, string> { ["value"] = KnowledgeClaim.EmptyValue });
+            facts: new Dictionary<string, string> { ["value"] = ZoneKnowledge.EmptyValue });
         updater.Apply(knowledge, empty);
 
         Assert.True(knowledge.HasZoneData("A"));
         Assert.True(knowledge.Zones["A"].IsEmpty);
-        Assert.Equal(2, knowledge.Zones["A"].Versions.Count);
+        Assert.Null(knowledge.Zones["A"].ReportedOwner);
+        Assert.Equal(110, knowledge.Zones["A"].DeliveryMinute!.Value);
     }
 
     [Fact]
@@ -85,9 +66,6 @@ public class FogOfWarTests
 
         updater.Apply(knowledge, Claim("S1", "Red", eventMinute: 95, deliveryMinute: 130));
 
-        var claim = Assert.Single(knowledge.Facts["fact:owner"]);
-        Assert.Equal(95, claim.EventMinute);
-        Assert.Equal(130, claim.DeliveryMinute);
         Assert.Equal(95, knowledge.Zones["B"].EventMinute);
         Assert.Equal(130, knowledge.Zones["B"].DeliveryMinute);
         Assert.Equal(130, knowledge.Zones["B"].LastReportMinute);
@@ -101,12 +79,12 @@ public class FogOfWarTests
         var updater = new KnowledgeUpdater();
 
         updater.Apply(knowledge, Report.Create(
-            100, 120, "S1", 2, ReportKind.Contact, "Red", "",
+            100, 120, "S1", 2, ReportKind.Contact, "Red",
             observedZoneId: "C", reportedEnemyStrength: 30));
 
         Assert.True(knowledge.HasZoneData("C"));
         Assert.Equal(KnowledgePresence.Occupied, knowledge.Zones["C"].Presence);
-        Assert.Single(knowledge.Zones["C"].Versions);
+        Assert.Equal("Red", knowledge.Zones["C"].ReportedOwner);
     }
 
     [Fact]
@@ -136,10 +114,8 @@ public class FogOfWarTests
         new KnowledgeUpdater().Apply(state.Knowledge, Claim("S1", "Red"));
         var serialized = string.Join(
             "|",
-            state.Knowledge.Facts.SelectMany(pair => pair.Value.Select(claim =>
-                $"{claim.FactKey}:{claim.Value}:{claim.SourceId}")),
-            state.Knowledge.Zones.SelectMany(pair => pair.Value.Versions.Select(claim =>
-                $"{claim.FactKey}:{claim.Value}:{claim.SourceId}")));
+            state.Knowledge.Zones.Select(pair =>
+                $"{pair.Key}:{pair.Value.ReportedOwner}:{pair.Value.ReportedFaction}"));
 
         Assert.DoesNotContain("SECRET_UNIT", serialized);
         Assert.DoesNotContain("Concealed", serialized);

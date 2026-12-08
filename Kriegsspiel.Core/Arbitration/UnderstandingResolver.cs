@@ -66,8 +66,7 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
         {
             Reject(order, effective, unit);
             yield return BuildReport(s, unit, e.Minute, ReportKind.Impossible,
-                $"{unit.Name}: не может выполнить приказ {order.Id} ({conflict.Note}).",
-                "impossible:" + order.Id);
+                $"{unit.Name}: не может выполнить приказ {order.Id} ({conflict.Note}).");
             yield break;
         }
 
@@ -86,7 +85,7 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
             effective.IsClarification = true;
             Reject(order, effective, unit);
             yield return BuildReport(s, unit, e.Minute, ReportKind.Request,
-                $"{unit.Name}: уточните приказ {order.Id}.", "clarify:" + order.Id);
+                $"{unit.Name}: уточните приказ {order.Id}.");
             yield break;
         }
 
@@ -115,7 +114,7 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
         {
             Reject(order, effective, unit);
             yield return BuildReport(s, unit, e.Minute, ReportKind.Impossible,
-                $"{unit.Name}: срок приказа {order.Id} истёк.", "impossible:" + order.Id);
+                $"{unit.Name}: срок приказа {order.Id} истёк.");
             yield break;
         }
 
@@ -126,7 +125,7 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
 
         if (outcome == DistortedOutcome)
             yield return BuildReport(s, unit, e.Minute, ReportKind.Status,
-                $"{unit.Name}: приказ {order.Id} понят с искажением.", "distorted:" + order.Id);
+                $"{unit.Name}: приказ {order.Id} понят с искажением.");
     }
 
     public static double Probability(double ambiguity, CommanderTraits traits)
@@ -202,8 +201,7 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
         Unit unit,
         int minute,
         ReportKind kind,
-        string text,
-        string factKey)
+        string text)
     {
         var delivery = minute + ReportDeliveryResolver.ResolveLegBackMinutes(s, unit);
         return _reports.CreateWithHonesty(
@@ -213,7 +211,6 @@ public sealed class UnderstandingResolver : IUnderstandingResolver
             ConfidenceFor(kind),
             kind,
             text,
-            factKey,
             honesty: unit.Traits.ReportHonesty,
             observedZoneId: ConflictResolver.CurrentZone(unit),
             observedEnemies: EnemiesInZone(s, unit));

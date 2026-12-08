@@ -32,14 +32,13 @@ public class ReportTests
         var source = NewUnit("U1", honesty: 3);
 
         var report = factory.CreateWithHonesty(
-            100, 130, source, 2, ReportKind.Contact, "контакт", "zone:B", reportedBy: "XO");
+            100, 130, source, 2, ReportKind.Contact, "контакт", reportedBy: "XO");
 
         Assert.True(report.HasRequiredFields);
         Assert.Equal(100, report.EventMinute);
         Assert.Equal(130, report.DeliveryMinute);
         Assert.Equal("U1", report.SourceId);
         Assert.Equal(2, report.Confidence);
-        Assert.Equal("zone:B", report.FactKey);
         Assert.Equal(Faction.Blue, report.SourceFaction);
         Assert.Equal("XO", report.ReportedBy);
 
@@ -141,23 +140,27 @@ public class ReportTests
     }
 
     [Fact]
-    public void Factory_DerivedFactKeyIsDeterministic()
+    public void ReportKind_MatchesV04Set()
     {
-        var firstFactory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(42));
-        var secondFactory = new ReportFactory(new FrictionTable(), new DeterministicRandomSource(42));
-        var source = NewUnit("U1", honesty: 3);
+        Assert.Equal(
+            ["Status", "Contact", "Request", "Arrival", "Impossible", "QueryAnswer", "Silence", "Recon"],
+            Enum.GetNames<ReportKind>());
+    }
 
-        var first = firstFactory.CreateWithHonesty(100, 120, source, 2, ReportKind.Status);
-        var second = secondFactory.CreateWithHonesty(100, 120, source, 2, ReportKind.Status);
-        var firstKnowledge = new PlayerKnowledge();
-        var secondKnowledge = new PlayerKnowledge();
-        firstKnowledge.Apply(first);
-        secondKnowledge.Apply(second);
+    [Fact]
+    public void Knowledge_LatestReportOverwritesZoneWithoutKeepingVersions()
+    {
+        var knowledge = new PlayerKnowledge();
 
-        var key = Assert.Single(firstKnowledge.Facts.Keys);
-        Assert.Equal("report:" + first.Id, key);
-        Assert.Equal(first.Id, second.Id);
-        Assert.Equal(firstKnowledge.Facts.Keys, secondKnowledge.Facts.Keys);
+        knowledge.Apply(Report.Create(100, 110, "S1", 2, ReportKind.Contact, "Blue", observedZoneId: "B"));
+        knowledge.Apply(Report.Create(105, 120, "S2", 3, ReportKind.Contact, "Red", observedZoneId: "B"));
+
+        var zone = knowledge.Zones["B"];
+        Assert.Equal("Red", zone.ReportedOwner);
+        Assert.Equal(Faction.Red, zone.ReportedFaction);
+        Assert.Equal(3, zone.Confidence);
+        Assert.Equal(120, zone.DeliveryMinute);
+        Assert.Equal(120, knowledge.LastUpdatedMinute);
     }
 
     [Fact]
@@ -233,7 +236,7 @@ public class ReportTests
     }
 
     [Fact]
-    public void Delivery_KeepsEveryVersionWithoutMerging()
+    public void Delivery_KeepsEveryReportInTransitWithoutMerging()
     {
         var state = NewState();
         var resolver = new ReportDeliveryResolver(new FrictionTable(), new SequenceRandomSource());
@@ -242,10 +245,10 @@ public class ReportTests
         var facts = new Dictionary<string, string> { ["zoneId"] = "B", ["value"] = "Red" };
 
         var first = factory.CreateWithHonesty(
-            100, 0, source, 2, ReportKind.Contact, "v1", "zone:B", facts,
+            100, 0, source, 2, ReportKind.Contact, "v1", facts,
             observedZoneId: "B", honesty: 3);
         var second = factory.CreateWithHonesty(
-            100, 0, source, 2, ReportKind.Contact, "v2", "zone:B", facts,
+            100, 0, source, 2, ReportKind.Contact, "v2", facts,
             observedZoneId: "B", honesty: 0);
 
         Assert.True(resolver.TryDeliver(first, state, source));
@@ -253,7 +256,6 @@ public class ReportTests
 
         Assert.Equal(2, state.InTransitReports.Count);
         Assert.Equal(2, state.InTransitReports.Select(report => report.Id).Distinct().Count());
-        Assert.All(state.InTransitReports, report => Assert.Equal("zone:B", report.FactKey));
         Assert.NotEqual(first.ReportedOwnStrength, second.ReportedOwnStrength);
     }
 
@@ -270,11 +272,11 @@ public class ReportTests
         {
             ByKind = new Dictionary<string, List<string>>
             {
-                ["Contact"] = ["{sourceId}|{eventMinute}|{deliveryMinute}|{confidence}|{factKey}"]
+                ["Contact"] = ["{sourceId}|{eventMinute}|{deliveryMinute}|{confidence}"]
             }
         };
         var fact = Report.Create(
-            90, 130, "REAL_SOURCE", 2, ReportKind.Contact, "", "fact:real",
+            90, 130, "REAL_SOURCE", 2, ReportKind.Contact, "",
             Faction.Blue, null,
             new Dictionary<string, string>
             {
@@ -294,7 +296,7 @@ public class ReportTests
 
         var narrated = new TemplateReportNarrator().Narrate(ctx);
 
-        Assert.Equal("REAL_SOURCE|90|130|2|fact:real", narrated.Text);
+        Assert.Equal("REAL_SOURCE|90|130|2", narrated.Text);
         Assert.Equal(fact.Id, narrated.Id);
         Assert.Equal("B", narrated.ObservedZoneId);
         Assert.Equal(77, narrated.ReportedOwnStrength);

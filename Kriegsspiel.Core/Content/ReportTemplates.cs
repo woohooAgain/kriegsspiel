@@ -41,7 +41,6 @@ public sealed class ReportTemplates
             ["losses"] = "",
             ["ammo"] = "",
             ["readiness"] = "",
-            ["factKey"] = "",
             ["status"] = "",
             ["number"] = "",
             ["count"] = ""

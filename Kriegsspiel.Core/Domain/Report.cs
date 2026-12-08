@@ -7,16 +7,11 @@ public enum ReportKind
     Status = 0,
     Contact = 1,
     Request = 2,
-    CombatResult = 3,
-    Arrival = 4,
-    Impossible = 5,
-    QueryAnswer = 6,
-    Silence = 7,
-    Recon = 8,
-    CivilianRumor = 9,
-    Interrogation = 10,
-    Loss = 11,
-    Contradiction = 12
+    Arrival = 3,
+    Impossible = 4,
+    QueryAnswer = 5,
+    Silence = 6,
+    Recon = 7
 }
 
 public sealed class Report
@@ -98,7 +93,6 @@ public sealed class Report
     }
 
     public Faction SourceFaction { get; set; } = Faction.Blue;
-    public string FactKey { get; set; } = "";
     public Dictionary<string, string> Facts { get; init; } = new();
     public string? ReportedBy { get; set; }
 
@@ -121,7 +115,6 @@ public sealed class Report
         int confidence,
         ReportKind kind = ReportKind.Status,
         string text = "",
-        string? factKey = null,
         Faction sourceFaction = Faction.Blue,
         string? reportedBy = null,
         Dictionary<string, string>? facts = null,
@@ -140,7 +133,6 @@ public sealed class Report
             Text = text,
             Kind = kind,
             Confidence = confidence,
-            FactKey = factKey ?? "",
             SourceFaction = sourceFaction,
             ReportedBy = reportedBy,
             ObservedZoneId = observedZoneId,

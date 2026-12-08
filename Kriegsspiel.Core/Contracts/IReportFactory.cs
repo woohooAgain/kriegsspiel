@@ -11,7 +11,6 @@ public interface IReportFactory
         int confidence,
         ReportKind kind = ReportKind.Status,
         string text = "",
-        string? factKey = null,
         Dictionary<string, string>? facts = null,
         string? reportedBy = null,
         int? honesty = null,

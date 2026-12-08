@@ -15,8 +15,6 @@ public interface IGameRules
     double CombatStrengthThreshold => 0.30;
     int CombatReadinessThreshold => 20;
     int MaxConfidence => 3;
-    int CourierReplacementMinutes => 60;
-    int QuerySilenceMinutes => 60;
     double BaseMisinterpretationProbability => 0.03;
     double MinMisinterpretationProbability => 0.03;
     double MaxMisinterpretationProbability => 0.90;

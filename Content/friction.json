@@ -1,62 +1,17 @@
 {
   "hq": {
     "couriers": 2,
-    "courierReplacementMinutes": 60,
     "defaultDeliveryTimeMinutes": 25,
     "defaultReturnTimeMinutes": 25,
     "courierLossBase": 0.05,
-    "courierLossPerKm": 0.01,
-    "courierLossHostileBonus": 0.1,
     "reportLossBase": 0.03
   },
-  "orders": {
-    "p0": 0.03,
-    "pMin": 0.03,
-    "pMax": 0.9,
-    "pMinModifierType": "Additive",
-    "ambiguity": {
-      "missingTarget": 0.7,
-      "vagueFormulation": 0.25,
-      "missingDeadline": 0.1,
-      "missingReportTime": 0.1,
-      "perBranch": 0.05
-    },
-    "traits": {
-      "literalism": 0.15,
-      "caution": 0.1,
-      "initiative": 0.1
-    }
-  },
   "combat": {
-    "lethalitySelf": 0.35,
-    "lethalityEnemy": 0.35,
     "position": {
       "march": 0.5,
       "attack": 1.0,
       "defense": 1.3
     },
-    "terrainDefenseFactor": 0.1,
-    "ammoConsumptionPerTick": 5.0
-  },
-  "recon": {
-    "detectionBase": 0.2,
-    "detectionObservabilityWeight": 0.15,
-    "opDetectionBonus": 0.0,
-    "camouflageStealthBonus": 0.15,
-    "detectionMin": 0.05,
-    "detectionMax": 0.95,
-    "successBase": 0.5,
-    "unconsciousFailBase": 0.3,
-    "unconsciousFailCap": 0.8,
-    "factKeyWindowMinutes": 30
-  },
-  "reports": {
-    "baseDelayMinutes": 20,
-    "jitterMinutes": 20,
-    "strengthNoise": 0.25,
-    "honestyDistortionPerLevel": 0.15,
-    "observerError": 0.1,
-    "querySilenceMinutes": 60,
-    "impossibleReactionPenaltyMinutes": 30
+    "terrainDefenseFactor": 0.1
   }
 }

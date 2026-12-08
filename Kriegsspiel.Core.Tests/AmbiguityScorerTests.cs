@@ -1,5 +1,4 @@
-﻿using Kriegsspiel.Core.Content;
-using Kriegsspiel.Core.Orders;
+﻿using Kriegsspiel.Core.Orders;
 
 public class AmbiguityScorerTests
 {
@@ -64,22 +63,6 @@ public class AmbiguityScorerTests
         Assert.Equal(0.70, actual.MissingTarget, 6);
         Assert.Equal(0.15, actual.MissingDeadline, 6);
         Assert.Equal(0.85, actual.Total, 6);
-    }
-
-    [Fact]
-    public void LegacyScoringParameters_DoNotChangeV04Score()
-    {
-        var order = Order(OrderIntent.Move, target: "B", deadline: 450);
-        var friction = new FrictionTable
-        {
-            Orders = new FrictionTable.OrderParameters
-            {
-                Ambiguity = new FrictionTable.AmbiguityWeights { MissingTarget = 0.4 }
-            }
-        };
-
-        Assert.Equal(0.0, AmbiguityScorer.Score(order, friction), 6);
-        Assert.Equal(0.0, AmbiguityScorer.Score(order, new OrderScoringContext(ReserveZoneId: "R")), 6);
     }
 
     [Fact]
