@@ -1,15 +1,18 @@
-# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r14 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`; r10: TD-001 zone-only `T-73`; r11: `T-72` ownership delta по review; r12: sync r10 `T-73` после merge `T-72`; r13: FS-027 plan-fix r2, B1–B5; r14: FS-028/FS-029 декомпозиция)
+# TODO: переход на канон `rules.md` v0.5 (in-place, без сохранения совместимости) — план r15 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`; r10: TD-001 zone-only `T-73`; r11: `T-72` ownership delta по review; r12: sync r10 `T-73` после merge `T-72`; r13: FS-027 plan-fix r2, B1–B5; r14: FS-028/FS-029 декомпозиция; r15: plan-fix v0.5 — per-side штаб/пул, strict-схема, миграция контента `T-87`)
 
-Источник требований: `docs/gameDocs/rules.md` (редакция «Ядро движка v0.4», упрощённый MVP-scope). `docs/gameDocs/rules_extended.md` — только архив/справка, **не** целевые требования.
+Источник требований: `docs/gameDocs/rules.md` (редакция «Ядро движка v0.5», N-10; упрощённый MVP-scope). Waves 5–12 реализованы под v0.4 — исторический факт (обратной силы нет). `docs/gameDocs/rules_extended.md` — только архив/справка, **не** целевые требования.
 
 > **r13 (FS-027):** добавлена декомпозиция `FS-027` (BL-1, штабная карта) — Wave 10–12, `T-74`–`T-78`; план v0.4 (Wave 5–8) не меняется. Правка r2 закрывает gate r1 B1–B5 (`docs/projectDocs/reports/handoffs/verifier-gate-fs027-r1.md` @ `verifier/fs027-gate-r1@dd6a3dd`).
 
 > **r14 (FS-028/FS-029):** добавлена декомпозиция `FS-028` (BL-2, продвинутый ИИ-соперник) — Wave 13–14, `T-79`–`T-83`, и `FS-029` (BL-3, читаемость штабной карты) — Wave 15–16, `T-84`–`T-86`. План r13/Wave 5–12 не меняется; `FS-027` остаётся в силе. FS-028 — модельный/интеграционный scope (знание стороны, доктрина, C1–C6); FS-029 — только слой представления (TTY M1–M9). Оба плана используют базу `master@e223621`; ветки волн не создаются до `gate_passed`.
 
+> **r15 (plan-fix v0.5, FS-028/FS-029):** канон обновлён до `rules.md` v0.5 (N-10: у каждой стороны собственный `hqZone_s` и пул `K_s`; strict-схема сценария без legacy-дефолта и alias `hqZone`; Red-логистика и Red-донесения скрыты от player). План r14 актуализирован по impact-list `docs/projectDocs/reports/handoffs/rules-auditor-enemy-hq-r1.md` §6–§7 (P-1…P-18, M1–M8). Добавлена foundation-задача `T-87` (strict-схема/loader, per-side `GameState`/`Courier`/`CourierPool`, persistence-схема v3, миграция всех 5 сценариев и тестов) в Wave 13; `T-79`–`T-83` перенесены в Wave 14 (знание/доктрина/интеграция/приёмка); Wave 15/16 FS-029 сохраняет состав `T-84`–`T-86`. База плана — `master@6e9de5d` (merge v0.5), ветка `arch/fs028-029-v05-fix-r1`; `rules.md`/`AGENTS.md`/код/спеки этим планом не меняются. Решение по старым сейвам v0.4: явный отказ с сообщением + bump `PersistenceSchema.CurrentVersion` (2→3), без миграции (M8; продуктовый импорт старых сейвов — отдельный запрос).
+
 ## База плана и границы
 
 - **База плана r13 (FS-027):** `master@c8f1b9e` (Wave 8 merged; `git rev-parse c8f1b9e` = `c8f1b9e`); ветка плана `arch/fs027-decomp-r1`, worktree `/tmp/opencode/ks-arch-fs027-decomp-r1`; правка — только `docs/projectDocs/todo.md`. Волны FS-027: 10–12; задачи `T-74`–`T-78`.
 - **База плана r14 (FS-028/FS-029):** `master@e223621` (`git rev-parse e223621` = `e223621`; BL-3/FS-029 уже в `master`); ветка плана `arch/fs028-029-decomp-r1`, worktree `/tmp/opencode/ks-arch-fs028-029-decomp-r1`; правка — только `docs/projectDocs/todo.md`. Волны FS-028: 13–14 (`T-79`–`T-83`); FS-029: 15–16 (`T-84`–`T-86`). `Content/scenarios/fs027_staff_map_10x10.json` фактически tracked в `e0b1baf`/`master@e223621` (не untracked); не коммитится/не удаляется и не входит в ownership задач — используется read-only как приёмочный контент FS-029.
+- **База плана r15 (plan-fix v0.5):** `master@6e9de5d` (`git rev-parse 6e9de5d` = `6e9de5d`; merge канона v0.5, `rules.md` + handoff `rules-auditor-enemy-hq-r1.md`); ветка плана `arch/fs028-029-v05-fix-r1`, worktree `/tmp/opencode/ks-arch-fs028-029-v05-fix-r1`; правка — `docs/projectDocs/todo.md` + handoff `docs/projectDocs/reports/handoffs/architect-fs028-029-v05-fix-r1.md`. Wave 13 — `T-87` (v0.5 foundation); Wave 14 — `T-79`–`T-83` (FS-028); Wave 15 — `T-84`; Wave 16 — `T-85`/`T-86` (FS-029). Все 5 сценариев `Content/scenarios/*.json` мигрируются `T-87` до старта Wave 14; новые FS-028-сценарии создаются сразу в v0.5.
 - **Историческая база плана (Wave 6, r5):** `master` @ `9d01004` — содержит влитую Wave 5 (`T-50`–`T-54a`, включая unit-aware `IReportFactory.CreateWithHonesty`), PI-023/024/025/027 и обновлённые скиллы. Историческая база r4 (`wave/5-v04-foundation` @ `85573dc`) — предок `master`; канон-предок: `docs/rules-simplified-mvp` @ `adb8ba4`.
 - **Ветка плана r5 (актуализация Wave 6):** `docs/arch-wave6-plan` от `master` @ `9d01004`. Работа — в отдельном linked worktree `/tmp/opencode/ks-arch-wave6-plan`; коммиты только в эту ветку. Правка r5 синхронизирует базу Wave 6 и вносит PI-023/024/025/027 в сценарий/constraint-проверки и seam-ограничения карточек `T-55`–`T-60`.
 - **Правка плана r6 (A1, только `T-56`/`T-59`):** `arch/a1-t56-t59-todo-r1` от `wave/6-v04-core-mechanics` @ `a07552b`; устраняет невыполнимое «A сохранять в `Order`»: `Order.AmbiguityScore` — `init`-only и `Order.cs` вне ownership `T-56`; `A` хранится снимком в `EffectiveOrder.AmbiguityScore`, а `T-59` считает метрику `A>0` через публичный `AmbiguityScorer.Score(Order)` (включая недоставленные/отклонённые приказы) и поэтому зависит от `T-56`.
@@ -26,8 +29,8 @@
 
 ## Приоритетные требования перехода
 
-1. **Совместимость не сохраняется.** Разрешено ломать существующие API/поведение/тесты, если это требуется для v0.4. Никаких legacy-fallback, dual-engine, `Engine=Legacy|Mvp`, «старых методов ради AI/тестов» и временных обходов в итоговом состоянии.
-2. **Тесты не являются контрактом.** Устаревшие тесты и сценарии переписываются или удаляются; добавляются проверки под v0.4. Новые тестовые классы не создаются — проверки добавляются в существующие тестовые классы (иначе — эскалация).
+1. **Совместимость не сохраняется.** Разрешено ломать существующие API/поведение/тесты, если это требуется для v0.4 (Waves 5–12) или v0.5 (Waves 13+). Никаких legacy-fallback, dual-engine, `Engine=Legacy|Mvp`, «старых методов ради AI/тестов» и временных обходов в итоговом состоянии.
+2. **Тесты не являются контрактом.** Устаревшие тесты и сценарии переписываются или удаляются; добавляются проверки под действующий канон (v0.4 для Waves 5–12; v0.5 для Waves 13+). Новые тестовые классы не создаются — проверки добавляются в существующие тестовые классы (иначе — эскалация).
 3. **Только необходимые изменения.** Планируется ровно то, что нужно для перехода на v0.4; расширенные механики не добавляются и не «доделываются».
 4. **`docs/projectDocs/todo.md` очищен и содержит только этот план.** Старый план r2/r1 в нём не сохраняется.
 5. **Без техдолга.** Переходные задачи закрываются в рамках плана; переходные записи не создаются.
@@ -1477,32 +1480,32 @@ waves:
 
 ---
 
-# FS-028 — Продвинутый ИИ-соперник (BL-2) — декомпозиция r1
+# FS-028 — Продвинутый ИИ-соперник (BL-2) — декомпозиция r2 (plan-fix v0.5, r15)
 
-- **Статус:** decomposition r1 (готово к gate; ветка волны не создана).
-- **Спека:** `docs/gameDocs/featureSpecs/FS-028-advanced-ai-opponent.md` @ `master@e223621` — `ready_for_decomposition`, критерии C1–C6, «Открытые вопросы: Нет»; аудит `docs/projectDocs/reports/handoffs/rules-auditor-BL2-B1-r1.md` @ `rules-auditor/BL2-B1-r1@52eb132`.
+- **Статус:** decomposition r2 (plan-fix v0.5; готово к повторному gate; ветка волны не создана).
+- **Спека:** `docs/gameDocs/featureSpecs/FS-028-advanced-ai-opponent.md` актуализируется `analyst` параллельно под v0.5. **Источник истины для этого plan-fix** — impact-list `docs/projectDocs/reports/handoffs/rules-auditor-enemy-hq-r1.md` §6–§7 (M1–M8, I-1…I-14, P-1…P-18). До повторного gate спека должна быть `ready_for_decomposition` и соответствовать v0.5; при расхождении — эскалация `analyst`, не домысливание.
 - **Источник:** `docs/gameDocs/featureBacklog.md` `## BL-2 — продвинутый соперник` (BL-2 → FS-028).
-- **База:** `master@e223621` (`git rev-parse e223621` = `e223621`; Wave 12/FS-027 уже влита). Волны 13–14; ветки волн создаются только после `gate_passed`.
-- **Канон:** `docs/gameDocs/rules.md` v0.4 `§1 п.6` (детерминизм), `§2` (P-01), `§4` (курьеры/депеши), `§5` (приказы), `§6` (донесения/знание), `§7` (бой/победа). Правки `rules.md`/`AGENTS.md` не предусмотрены.
-- **Границы:** только модель принятия решений, изоляция знания по сторонам и UI-фильтрация enemy-донесений; без новых типов/проектов, новых `intent`, новых механик, LLM/сети, enemy-HQ/отдельного пула.
-- **ID-резервирование (PI-040):** `T-79`–`T-83` — max(mainline `T-78` ∪ открытые plan-refs `T-67`, `T-68`–`T-71`) + 1; `T-68`–`T-71` (Wave 9/FS-012, не влита) не занимаются; `T-67` — другие ветки. В путях/командах FS-028 — только `fs028-*`/`fs028_*`, без draft-ID чужих волн.
-- **TD cross-check (PI-039):** см. «FS-028 — TD cross-check (PI-039)» ниже. Блокирующего открытого `TD-*` на production-пути FS-028 нет; TD-кандидат из FS-028 закрывается owning `T-80`/`T-82` в этой же декомпозиции (отдельный `TD-*` не создаётся).
+- **База:** `master@6e9de5d` (merge v0.5; `git rev-parse 6e9de5d` = `6e9de5d`). Волны 13–14; ветки волн создаются только после `gate_passed`.
+- **Канон:** `docs/gameDocs/rules.md` v0.5 (N-10): `§1 п.1/п.3` (`hqZoneBlue`/`hqZoneRed`, `courierPool.blue/red`), `§1 п.6` (детерминизм), `§2` (P-01; порядок штабов `player` → `enemy`), `§4` (пулы/плечи/видимость логистики), `§5` (принадлежность приказа стороне), `§6` (донесения в штаб своей стороны; изоляция знания и видимости), `§7` (не меняется). Волны реализуют v0.5; `rules.md`/`AGENTS.md` волнами не меняются.
+- **Границы:** strict-схема сценария, per-side `hqZone_s`/пулы/сторона курьера/`T_leg`/доставка, миграция 5 существующих сценариев (`T-87`); модель знания/доктрины, изоляция знания и скрытие Red-логистики; persistence-схема расширяется (v3). Без новых типов/проектов, новых `intent`, новых механик, LLM/сети; legacy-alias `hqZone` и legacy-дефолт не поддерживаются.
+- **ID-резервирование (PI-040):** `T-79`–`T-83` (AI/integration) + `T-87` (v0.5 foundation/migration); `T-67` — другие ветки, `T-68`–`T-71` (Wave 9/FS-012, не влита) не занимаются, `T-72`–`T-86` заняты/зарезервированы. `T-87` — следующий свободный после `T-86`; `T-88+` не резервируются. В путях/командах — только `fs028-*`/`fs028_*`, без draft-ID чужих волн.
+- **TD cross-check (PI-039):** см. «FS-028 — TD cross-check (PI-039)» ниже. Блокирующего открытого `TD-*` на production-пути FS-028 нет; TD-кандидат из FS-028 закрывается owning `T-87`/`T-80`/`T-81`/`T-82`/`T-83`; миграция схемы/контента — `T-87`.
 
 ## Формат и правила работы (FS-028)
 
 - Карточка: `ID`, `Волна`, `Покрывает`, `Владеет файлами`, `Зависимости`, `Что сделать`, `Как проверить`, `Готово, если`.
 - File ownership: исполнитель меняет только файлы из `Владеет файлами`; внутри волны ownership не пересекается; параллельные `implementer` — только по launch-плану.
 - Валидация/merge — строго по одной `T-XX`; `implementer` не мержит; `verifier` мержит после `verified`; batch запрещён. Ветки: `task/T-XX-<kebab-slug>` от ветки волны, `wave/<N>-<slug>` создаёт `architect` после `gate_passed`.
-- Проверки: `dotnet build Kriegsspiel.slnx`, `dotnet test Kriegsspiel.slnx`; TTY — `script` + закоммиченный `.stdin`-fixture (PI-042). `AGENTS.md`/`rules.md`/`tech-debt.md` не меняются.
-- Новые типы (`class|record|struct|interface|enum`, включая nested/private/тестовые) и проекты не создаются; расширение существующих типов членами допустимо. Если реализация объективно требует нового типа — эскалация `orchestrator`, не молчаливое расширение.
-- `PlayerKnowledge` не переиспользуется/не перезаписывается для enemy; вражеское знание выводится из общего журнала `DeliveredReports` фильтром `SourceFaction`/`FromUnitId` на каждом CommandPhase.
+- Проверки: `dotnet build Kriegsspiel.slnx`, `dotnet test Kriegsspiel.slnx`; TTY — `script` + закоммиченный `.stdin`-fixture (PI-042). `AGENTS.md`/`rules.md`/`tech-debt.md` не меняются (волны реализуют v0.5).
+- Новые типы (`class|record|struct|interface|enum`, включая nested/private/тестовые) и проекты не создаются; расширение существующих типов членами допустимо. Сторона пула/курьера — существующий `Faction` (`Blue`/`Red`), не новый enum. Если реализация объективно требует нового типа — эскалация `orchestrator`, не молчаливое расширение.
+- `PlayerKnowledge` не переиспользуется/не перезаписывается для enemy; вражеское знание выводится из общего журнала `DeliveredReports` фильтром `SourceFaction`/`FromUnitId` на каждом CommandPhase. Пулы, `T_leg`/`T_leg_back` и доставка — по стороне; игроку не показываются Red-донесения и Red-логистика (курьеры/`CourierLost`/ETA/счётчики), журнал симуляции хранит обе стороны.
 
 ## Карта волн (FS-028)
 
 | Волна | Задачи | Зависимости | Параллельные группы (launch-план) | Сценарий проверок волны (gate) | Заметки |
 |---|---|---|---|---|---|
-| Wave 13 — FS-028: знание и доктрина (foundation) | `T-79`, `T-80` | нет; `T-79`/`T-80` без пересечения ownership | G1=`T-79`,`T-80` | Build/test; `EnemyDoctrineTests` C3/детерминизм; `ArbiterIntegrationTests`/`DomainInvariantsTests`/`FogOfWarTests` C1/C2/C5; pathspec; PI-024 | База `master@e223621`; ветка `wave/13-fs028-ai-knowledge-foundation`; модельный слой + изоляция знания, без Console-фильтра. |
-| Wave 14 — FS-028: интеграция и приёмка | `T-81`, `T-82`, `T-83` | Wave 13; `T-82` после `T-81`; `T-83` после `T-81`/`T-82` | G1=`T-81`; G2=`T-82`; G3=`T-83` | Build/test; TTY `fs028_ai_doctrine` ×2 (детерминизм); C4/C6; отсутствие Red-донесений в экранах игрока; save/load; pathspec; PI-024 | База — ветка Wave 13 после merge; ветка `wave/14-fs028-integration-acceptance`; приёмка C1–C6. |
+| Wave 13 — FS-028: v0.5 foundation (strict-схема, per-side HQ/пул, миграция контента) | `T-87` | нет | G1=`T-87` | Build/test; `ContentLoaderTests` (5 сценариев, M1/M4 strict-негативы); `DomainInvariantsTests`/`PersistenceTests` (M2/M3/M8 per-side); TTY 5 сценариев (baseline после миграции); pathspec; PI-024 | База `master@6e9de5d`; ветка `wave/13-fs028-v05-foundation`; схема/состояние/пулы/persistence/контент/тесты; без AI-доктрины. |
+| Wave 14 — FS-028: знание, доктрина, интеграция и приёмка | `T-79`, `T-80`, `T-81`, `T-82`, `T-83` | Wave 13; `T-81` после `T-79`/`T-80`; `T-82` после `T-80`/`T-81`; `T-83` после `T-81`/`T-82` | G1=`T-79`,`T-80`; G2=`T-81`; G3=`T-82`; G4=`T-83` | Build/test; `EnemyDoctrineTests` C3/детерминизм; `ArbiterIntegrationTests`/`DomainInvariantsTests`/`FogOfWarTests` C1/C2/C5; TTY `fs028_ai_doctrine` ×2; C4/C6; отсутствие Red-донесений/логистики в экранах игрока; save/load (M8); pathspec; PI-024 | База — ветка Wave 13 после merge; ветка `wave/14-fs028-ai-integration-acceptance`; приёмка C1–C6 + M1–M8. |
 
 ## Сценарии проверок волн (FS-028, для verifier)
 
@@ -1512,71 +1515,140 @@ waves:
 - «Дублировать `Как проверить` `T-XX`» = выполнить команды/шаги задачи и подтвердить утверждения.
 - **PI-024:** известное неразрешённое нарушение `rules.md` на production-пути (включая показ enemy-донесений/скрытой истины игроку) — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «Заметки» task-отчёта не закрывают acceptance-остаток (PI-037).
 - **Pathspec (PI-025):** для «нет новых типов/проектов» — `git diff <base>...<head> -- '*.cs'`/`'*.slnx'`/`'*.csproj'`, не несфильтрованный diff; LSP не заменяет pathspec (PI-027).
-- **Ограничения:** FS-028 не меняет `Content/friction.json`, `Content/reports.json`, `Content/scenarios/test_01.json`, `Content/scenarios/crossing_01.json`, `Kriegsspiel.Core/Persistence/**`, `AGENTS.md`, `docs/gameDocs/rules.md`.
+- **Ограничения:** FS-028 меняет `Content/scenarios/*.json` (только поля штабов/пулов; `T-87`) и `Kriegsspiel.Core/Persistence/**` (per-side схема v3; `T-87`/`T-83`); `Content/friction.json`, `Content/reports.json`, `AGENTS.md`, `docs/gameDocs/rules.md` не меняются. Единый `hqZone`/`courierPool{count,p_*}` (v0.4) и alias `hqZone` в контенте отсутствуют.
 
 **Контрольные negative-list (PI-037; `<base>` — база соответствующей волны):**
-- `git diff --unified=0 <base>...<head> -- '*.cs' | grep -E '^\+.*\b(class|record|struct|interface|enum)\b'` — пусто (новых объявлений типов нет).
+- `git diff --unified=0 <base>...<head> -- '*.cs' | grep -E '^\+.*\b(class|record|struct|interface|enum)\b'` — пусто (новых объявлений типов нет; сторона — существующий `Faction`).
 - `git diff --name-only <base>...<head> -- '*.slnx' '*.csproj'` — пусто (новых/изменённых проектов нет).
-- `git diff --name-only <base>...<head> -- Content/friction.json Content/reports.json Content/scenarios/test_01.json Content/scenarios/crossing_01.json Kriegsspiel.Core/Persistence/** AGENTS.md docs/gameDocs/rules.md` — пусто.
-- `git grep -nE 'enemyHq|EnemyHq|enemyHQ' -- '*.cs' '*.json'` — пусто (C1: нет второго штаба).
-- `git grep -nE 'class Courier|Faction Faction' -- Kriegsspiel.Core/Domain/Courier.cs` — пусто (C2: у курьера нет стороны; фактическая проверка — рефлекшен-тест).
+- `git diff --name-only <base>...<head> -- Content/friction.json Content/reports.json AGENTS.md docs/gameDocs/rules.md` — пусто.
+- `git grep -n '"hqZone"' -- Content/scenarios` — пусто (alias v0.4 не принимается; M1/M4).
+- `git grep -l '"hqZoneRed"' -- Content/scenarios/*.json` — все 5 сценариев содержат `hqZoneRed`; `git grep -L '"hqZoneRed"' -- Content/scenarios/*.json` — пусто.
+- `git grep -l '"courierPool"' -- Content/scenarios/*.json` — все 5 содержат `courierPool.blue`/`courierPool.red`; `git grep -l '"blue"' -- Content/scenarios/*.json`/`"red"` — все 5.
+- `git grep -n 'Faction Faction\|Faction Side' -- Kriegsspiel.Core/Domain/Courier.cs` — непусто (M3: у курьера есть сторона; основная проверка — тест).
 - `git grep -nE 'GameState|Unit|Zone' -- Kriegsspiel.Core/Arbitration/EnemyDoctrine.cs | grep -E 'EnemyDoctrineInput|public .*GameState|public .*Unit |public .*Zone '` — не расширяет вход скрытой истиной (основная проверка — `Input_DoesNotExposeHiddenTruthTypes`).
+- `git grep -n 'CurrentVersion = 3' -- Kriegsspiel.Core/Persistence/PersistenceSchema.cs` — непусто (M8: схема v3; v2-сейвы отклоняются).
 
-### Wave 13 — FS-028: знание и доктрина (foundation)
+### Wave 13 — FS-028: v0.5 foundation (strict-схема, per-side HQ/пул, миграция контента)
 
-- **База волны:** `master@e223621`; ветка `wave/13-fs028-ai-knowledge-foundation`; волновой дифф — `git diff master@e223621..wave/13-fs028-ai-knowledge-foundation`.
-- **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`; `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~EnemyDoctrineTests|FullyQualifiedName~ArbiterIntegrationTests|FullyQualifiedName~DomainInvariantsTests|FullyQualifiedName~FogOfWarTests"`.
+- **База волны:** `master@6e9de5d`; ветка `wave/13-fs028-v05-foundation`; волновой дифф — `git diff master@6e9de5d..wave/13-fs028-v05-foundation`.
+- **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`; `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ContentLoaderTests|FullyQualifiedName~PersistenceTests|FullyQualifiedName~DomainInvariantsTests|FullyQualifiedName~TransmissionResolverTests|FullyQualifiedName~UnderstandingResolverTests|FullyQualifiedName~ReportTests|FullyQualifiedName~ArbiterIntegrationTests|FullyQualifiedName~EnemyDoctrineTests"`.
+- **Проверки `T-87` (M1–M4, M7, M8; strict-схема + миграция):**
+  - `ContentLoaderTests` утверждает (M1): все 5 сценариев (`crossing_01`, `test_01`, `fs027_staff_map_10x10`, `_30`, `_partial`) загружаются; у каждого непустые `HqZoneBlueId`/`HqZoneRedId` и оба пула (`K_blue`/`K_red`, вероятности в `[0,1]`).
+  - M4 (strict-негативы, мутаторы JSON на каждом из 5 сценариев): удаление `hqZoneRed` ⇒ `ContentValidationException` с упоминанием `hqZoneRed`; удаление `courierPool.red` ⇒ ошибка с упоминанием Red-пула; замена `hqZoneBlue` на legacy `hqZone` ⇒ ошибка (alias не принят); `hqZoneRed` вне `V` ⇒ ошибка; `K_s < 1`, вероятность вне `[0,1]`, отсутствие `courierPool.blue`/`blue.*`/`red.*` ⇒ ошибка. `ApplyScenarioDefaults` (подстановка HQ из юнита `Type=HQ`) отсутствует: `hqZoneBlue` задаётся явно.
+  - M2/M3 (`DomainInvariantsTests`/`TransmissionResolverTests`): `state.Couriers.Count(c => c.Faction == side) == K_s`; `Courier` имеет `Faction` (существующий enum); `TLeg`/`DeliverAt` для юнита стороны `s` — от `ownHQ(s)`, `TLegBack` донесения — до `ownHQ(s)` (min 5); при `N > K_s` депеш одной стороны — Query > Order, затем FIFO; отправка Red-приказа не меняет `sentMinute`/свободных Blue-курьеров и наоборот.
+  - M8 (`PersistenceTests`): round-trip сохраняет `HqZoneBlueId`/`HqZoneRedId`, размеры/вероятности пулов сторон, `Courier.Faction`; `PersistenceSchema.CurrentVersion == 3`; сейв v0.4-схемы (`SchemaVersion == 2`) отклоняется с сообщением, называющим версию (без миграции).
+  - **Миграция контента:** `git diff master@6e9de5d...HEAD -- Content/scenarios/crossing_01.json Content/scenarios/test_01.json Content/scenarios/fs027_staff_map_10x10.json Content/scenarios/fs027_staff_map_30.json Content/scenarios/fs027_staff_map_partial.json` — изменения только в полях `hqZone*`/`courierPool.*`; состав `units`/`objectives`/`zones`/`edges` и механика сценария не меняются; `extensions.staffMap` не трогается (`_10x10`/`_30`/`_partial`).
+  - M7: два прогона каждого сценария с одинаковым seed детерминированы; порядок обработки штабов фиксирован `player` → `enemy` (Blue=0, Red=1), не зависит от порядка словарей.
+  - TTY: существующие 5 `.stdin` (`crossing_01`, `test_01`, `fs027_map_grid`, `fs027_scale_narrow`, `fs027_unplaced`) по-прежнему проходят; изменения вывода (счётчики/логистика) зафиксированы в task-отчёте как новый baseline; `.stdin` не меняются.
+  - `git diff master@6e9de5d...HEAD -- '*.cs'` — нет новых объявлений `class|record|struct|interface|enum`; `git diff master@6e9de5d...HEAD --name-only -- '*.slnx' '*.csproj'` — пусто.
+- **Integration seam (PI-023):** `T-87` закрепляет шов `Scenario`→`GameStateFactory`→`CourierPool`/`Courier`/`Persistence` за одной задачей (без межзадачного seam); production-путь подтверждён `DomainInvariantsTests` (per-side пул/плечи) и TTY 5 сценариев.
+- **Критерий:** общие команды успешны; M1–M4/M7/M8 подтверждены; 5 сценариев мигрированы (только поля штабов/пулов); `rules.md` v0.5 реализован; новых типов/проектов/конфиг-ключей (кроме per-side полей схемы) нет; `AGENTS.md`/`rules.md` не изменены; PI-024/PI-037/PI-042 соблюдены.
+
+### Wave 14 — FS-028: знание, доктрина, интеграция и приёмка
+
+- **База волны:** ветка Wave 13 после merge; ветка `wave/14-fs028-ai-integration-acceptance`; волновой дифф — от базы Wave 14.
+- **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`; `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~EnemyDoctrineTests|FullyQualifiedName~ArbiterIntegrationTests|FullyQualifiedName~DomainInvariantsTests|FullyQualifiedName~FogOfWarTests|FullyQualifiedName~ContentLoaderTests|FullyQualifiedName~ReportTests|FullyQualifiedName~PersistenceTests"`.
 - **Проверки `T-79` (C3/модель):**
   - `EnemyDoctrineTests` утверждает: `EnemyDoctrineInput` не содержит `GameState`/`Unit`/`Zone` (расширенный `Input_DoesNotExposeHiddenTruthTypes`); `Author` не меняет приказы при изменении скрытых Blue-позиций/strength без новых Red-донесений; доставка Red-наблюдения меняет набор `Order` (позитивный тест); зона без данных даёт `recon`, а не слепой `move`; на сценарии с двумя целями распределение не «все в одну точку» (≥2 target-зоны либо резерв/hold); эквивалентный действующий приказ не дублируется; failed/просроченный приказ переотправляется; два прогона одинакового seed дают идентичный набор приказов.
-  - `git diff master@e223621...HEAD -- '*.cs'` — нет новых объявлений `class|record|struct|interface|enum`; `git diff master@e223621...HEAD --name-only -- '*.slnx' '*.csproj'` — пусто.
-- **Проверки `T-80` (C1/C2/C5):**
-  - `ArbiterIntegrationTests` утверждает: `state.Couriers.Count == K`; у `Courier` нет свойства стороны (рефлекшен); при конкуренции `N > K` порядок Query > Order, затем FIFO по `createdMinute`; для enemy-приказа `TLeg == max(5, PathPlanner.CourierLegMinutes(state, hqZone, Z))` и `DeliverAt - SentMinute == TLeg`; `Scenario`/DTO не содержат `enemyHq*`.
-  - `FogOfWarTests`/`DomainInvariantsTests` утверждают: доставка Red-донесения добавляет его в `DeliveredReports`, но `state.Knowledge` до/после идентично; доставка Blue-донесения по-прежнему обновляет `state.Knowledge`; Red-донесение сохраняет `SourceFaction == Red` и корректный `DeliveryMinute`.
+  - `git diff <wave-13-base>...HEAD -- '*.cs'` — нет новых объявлений `class|record|struct|interface|enum`; `git diff <wave-13-base>...HEAD --name-only -- '*.slnx' '*.csproj'` — пусто.
+- **Проверки `T-80` (C1/C2/C5; канал/изоляция):**
+  - `ArbiterIntegrationTests` утверждает: у `Courier` есть `Faction`, пул/курьеры обслуживают только свою сторону; `TLeg == max(5, PathPlanner.CourierLegMinutes(state, ownHQ(side), Z))` для Red и Blue-приказов (M2); при `N > K_s` одной стороны — Query > Order, затем FIFO по `createdMinute`; Red-приказ не меняет Blue-очередь/курьеров (M3).
+  - `FogOfWarTests`/`DomainInvariantsTests` утверждают: доставка Red-донесения добавляет его в `DeliveredReports`, но `state.Knowledge` до/после идентично; доставка Blue-донесения по-прежнему обновляет `state.Knowledge`; Red-донесение сохраняет `SourceFaction == Red` и корректный `DeliveryMinute = EventMinute + TLegBack(→ hqZoneRed)` (M5).
   - `ArbiterIntegrationTests` утверждает: `RunRecon` обрабатывает Red recon-юнита и создаёт Red-донесение (SourceFaction Red), не пополняя `state.Knowledge`; `ResolveContact` не меняется (TD-005 вне production-пути).
-- **Integration seam (PI-023):** `T-79` (модель) и `T-80` (канал/изоляция) не пересекаются по файлам; production-шов знание→доктрина проверяется в Wave 14 `T-81` (`GameLoop.AuthorEnemyOrders` заполняет `Observations` из `DeliveredReports`) и `T-83` (full-run). Здесь seam фиксируется явно, а не подразумевается.
-- **Критерий:** общие команды успешны; проверки `T-79`/`T-80` подтверждены; новых типов/проектов/конфиг-ключей нет; `AGENTS.md`/`rules.md` не изменены; PI-024 соблюдён.
-
-### Wave 14 — FS-028: интеграция и приёмка
-
-- **База волны:** ветка Wave 13 после merge; ветка `wave/14-fs028-integration-acceptance`; волновой дифф — от базы Wave 14.
-- **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`; `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ContentLoaderTests|FullyQualifiedName~ReportTests|FullyQualifiedName~PersistenceTests"`.
 - **Проверки `T-81` (production wiring/сценарий):**
-  - TTY `fs028_ai_doctrine`: `timeout 120 script -qec "stty cols 140 rows 45; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs028_ai_doctrine" /tmp/opencode/fs028-t81.log < Kriegsspiel.Console/Fixtures/fs028_ai.stdin` — код 0, `Сценарий завершён.`; меню/панель/журнал открываются; два прогона дают идентичные строки после нормализации.
-  - `ContentLoaderTests` утверждает: `fs028_ai_doctrine` загружается, objectives только `HoldZone`, сумма весов 1.0, `Warnings` пуст, юниты Blue/Red, `EndMinute` кратен 30.
-  - `git diff <wave-13-base>...HEAD --name-only -- Content/scenarios/test_01.json Content/scenarios/crossing_01.json AGENTS.md docs/gameDocs/rules.md` — пусто; `GameLoop.AuthorEnemyOrders` заполняет `Observations` только Red-донесениями (проверка тестом/логом; `EnemyDoctrineInput` без `GameState`/`Unit`/`Zone`).
-- **Проверки `T-82` (C5 UI):**
-  - TTY `fs028_ai_doctrine` с `fs028_ai.stdin`: `ОБСТАНОВКА`/`ЖУРНАЛ`/`КАРТА` не содержат текста/имён Red-донесений (`2-й батальон противника`, `разъезд противника`) и не считают их в сигналах; `ОБСТАНОВКА` показывает только `state.Knowledge`; `ЖУРНАЛ` не содержит `Report`-записей Red (ReportDelivered/QueryAnswered/ReportLost/ETA/in-transit).
+  - TTY `fs028_ai_doctrine`: `timeout 120 script -qec "stty cols 140 rows 45; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs028_ai_doctrine" /tmp/opencode/fs028-t81.log < Kriegsspiel.Console/Fixtures/fs028_ai.stdin` — код 0, `Сценарий завершён.`; меню/панель/журнал открываются; два прогона дают идентичные строки после нормализации; сценарий задаёт `hqZoneBlue`+`hqZoneRed`+`courierPool.blue`+`courierPool.red` (strict v0.5).
+  - `ContentLoaderTests` утверждает: `fs028_ai_doctrine` загружается, objectives только `HoldZone`, сумма весов 1.0, `Warnings` пуст, юниты Blue/Red, `EndMinute` кратен 30; негативные strict-тесты остаются в `T-87`.
+  - `git diff <wave-13-base>...HEAD --name-only -- Content/scenarios/test_01.json Content/scenarios/crossing_01.json AGENTS.md docs/gameDocs/rules.md` — пусто (5 сценариев уже мигрированы в Wave 13); `GameLoop.AuthorEnemyOrders` заполняет `Observations` только Red-донесениями (проверка тестом/логом; `EnemyDoctrineInput` без `GameState`/`Unit`/`Zone`); `GameLoop` печатает игроку только Blue-донесения.
+- **Проверки `T-82` (C5/C6 UI/логистика):**
+  - TTY `fs028_ai_doctrine` с `fs028_ai.stdin`: `ОБСТАНОВКА`/`ЖУРНАЛ`/`КАРТА` не содержат текста/имён Red-донесений (`2-й батальон противника`, `разъезд противника`) и не считают их в сигналах; `ОБСТАНОВКА` показывает только `state.Knowledge`; `ЖУРНАЛ` не содержит report-derived записей Red (`ReportDelivered`/`QueryAnswered`/`ReportDue`/`ReportLost`/ETA/in-transit) и не считает их в счётчиках; Red-логистика (`CourierLost`/возврат/ETA/счётчики пула Red) скрыта, Blue-логистика видна.
+  - Сторона order/courier-события определяется по `Order.ToUnitId`→`Unit.Faction`/`Courier.Faction` из `state`; если событие не позволяет определить сторону — эскалация `architect`, не «показывать как есть».
   - `git diff <t82-base>...HEAD -- '*.cs'` — нет новых типов; `GameLoop.cs`/`MapRenderer.cs`/`OrderBuilder.cs` не изменены в диффе `T-82` (дифф — от task-базы после merge `T-81`, а не от базы Wave 14).
-- **Проверки `T-83` (C4/C6/acceptance):**
-  - `ReportTests` утверждает: для Red и Blue `Report.ArrivesAt == EventMinute + T_leg_back` (min 5), `ReportLost` по единому `p_report_loss`, Red-донесение доставляется с `SourceFaction == Red`.
-  - `PersistenceTests` утверждает: save/load сохраняет Red-донесения в `DeliveredReports`, не добавляет enemy-знание в `state.Knowledge`; продолжение после load даёт идентичные решения; схема сохранения не меняется (`git diff --name-only ... Kriegsspiel.Core/Persistence/**` пусто).
-  - TTY `fs028_acceptance.stdin`: `fs028_ai_doctrine` → `ОБСТАНОВКА` → `ЖУРНАЛ` → `КАРТА` → `ВРЕМЯ` ×2 → `СОХРАНИТЬ` → `ЗАГРУЗИТЬ` → `ВЫЙТИ`; код 0; два прогона с одинаковым seed дают идентичные `saves/*.json` после нормализации имени; экраны игрока не содержат Red-донесений.
-- **Integration seam (PI-023):** `T-79`→`T-81` (модель получает `Observations` из `DeliveredReports`), `T-80`→`T-81`/`T-82` (изоляция знания→UI), `T-81`→`T-82` (сценарий/fixture), `T-82`→`T-83` (TTY-приёмка) — каждый шов подтверждён TTY/тестом, а не только unit-тестом.
-- **Критерий:** общие команды успешны; C1–C6 подтверждены; TTY ×2 детерминированы; новых типов/проектов/конфиг-ключей/схемы сохранения нет; `AGENTS.md`/`rules.md` не изменены; PI-024/PI-037/PI-042/PI-043 соблюдены.
+- **Проверки `T-83` (C4/C6/acceptance, M8):**
+  - `ReportTests` утверждает: для Red и Blue `Report.ArrivesAt == EventMinute + T_leg_back(→ ownHQ(side))` (min 5); `ReportLost` по `p_report_loss_s` стороны; Red-донесение доставляется с `SourceFaction == Red`; Red-донесение не сливается с Blue/не меняет confidence.
+  - `PersistenceTests` утверждает: save/load сохраняет `DeliveredReports` обеих сторон, Red-донесения в общем журнале, но не добавляет enemy-знание в `state.Knowledge`; round-trip сохраняет `HqZoneBlueId`/`HqZoneRedId`, пулы сторон, `Courier.Faction`; продолжение после load даёт идентичные решения; сейв v0.4 (`SchemaVersion == 2`) отклоняется с сообщением.
+  - TTY `fs028_acceptance.stdin`: `fs028_ai_doctrine` → `ОБСТАНОВКА` → `ЖУРНАЛ` → `КАРТА` → `ВРЕМЯ` ×2 → `СОХРАНИТЬ` → `ЗАГРУЗИТЬ` → `ВЫЙТИ`; код 0; два прогона с одинаковым seed дают идентичные `saves/*.json` после нормализации имени; экраны игрока не содержат Red-донесений/Red-логистики.
+- **Integration seam (PI-023):** `T-87`→`T-79`/`T-80` (per-side состояние/пул → доктрина/изоляция), `T-79`→`T-81` (модель получает `Observations` из `DeliveredReports`), `T-80`→`T-81`/`T-82` (изоляция знания/логистики→UI), `T-81`→`T-82` (сценарий/fixture), `T-82`→`T-83` (TTY-приёмка) — каждый шов подтверждён TTY/тестом, а не только unit-тестом.
+- **Критерий:** общие команды успешны; C1–C6 подтверждены; TTY ×2 детерминированы; M1–M8 подтверждены; новых типов/проектов/конфиг-ключей нет; `AGENTS.md`/`rules.md` не изменены; PI-024/PI-037/PI-042/PI-043 соблюдены.
 
 ## Карточки задач (FS-028)
 
+### T-87 — v0.5 foundation: strict-схема сценария, per-side штаб/пул, persistence v3 и миграция контента
+- **ID:** `T-87`
+- **Волна:** Wave 13
+- **Покрывает:** `rules.md` v0.5 `§1 п.1`/`п.3`/`п.6`, `§2` (P-01), `§4`, `§6`; impact-list §6 M1–M4/M7/M8, §7.3; FS-028 C1/C2 (модель per-side), C6 (детерминизм); FS-029 (мигрированный контент).
+- **Владеет файлами:**
+  - `Kriegsspiel.Core/Content/Scenario.cs`
+  - `Kriegsspiel.Core/Content/ContentLoader.cs`
+  - `Kriegsspiel.Core/Content/ScenarioBundle.cs`
+  - `Kriegsspiel.Core/Domain/GameState.cs`
+  - `Kriegsspiel.Core/Domain/Courier.cs`
+  - `Kriegsspiel.Core/Arbitration/CourierPool.cs`
+  - `Kriegsspiel.Core/Reporting/IReportNarrator.cs`
+  - `Kriegsspiel.Core/Persistence/GameStateDto.cs`
+  - `Kriegsspiel.Core/Persistence/GameStateMapper.cs`
+  - `Kriegsspiel.Core/Persistence/CourierDtos.cs`
+  - `Kriegsspiel.Core/Persistence/PersistenceSchema.cs`
+  - `Content/scenarios/crossing_01.json`
+  - `Content/scenarios/test_01.json`
+  - `Content/scenarios/fs027_staff_map_10x10.json`
+  - `Content/scenarios/fs027_staff_map_30.json`
+  - `Content/scenarios/fs027_staff_map_partial.json`
+  - `Kriegsspiel.Core.Tests/ContentLoaderTests.cs`
+  - `Kriegsspiel.Core.Tests/PersistenceTests.cs`
+  - `Kriegsspiel.Core.Tests/DomainInvariantsTests.cs`
+  - `Kriegsspiel.Core.Tests/TransmissionResolverTests.cs`
+  - `Kriegsspiel.Core.Tests/UnderstandingResolverTests.cs`
+  - `Kriegsspiel.Core.Tests/ReportTests.cs`
+  - `Kriegsspiel.Core.Tests/ArbiterIntegrationTests.cs`
+  - `Kriegsspiel.Core.Tests/EnemyDoctrineTests.cs`
+  - `Kriegsspiel.Core.Tests/Fixtures/TestContent.cs`
+  - В перечисленных тестах — **только** механические v0.5-fixups (`HqZoneId`→`HqZoneBlueId`/`HqZoneRedId`, пулы/`Courier.Faction`, компиляция); семантические проверки AI/UI — в Wave 14 (`T-79`/`T-80`/`T-83`).
+  - Не трогать `Kriegsspiel.Console/**`, `Content/friction.json`, `Content/reports.json`, `Kriegsspiel.Core/Arbitration/{Arbiter,EnemyDoctrine,ExecutionResolver,CombatResolver,ReconResolver,UnderstandingResolver}.cs`, `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`; не создавать новые типы/проекты.
+- **Зависимости:** нет (Wave 13 G1; до `T-79`–`T-83`).
+- **Что сделать:**
+  1. `Scenario`: заменить единый `HqZoneId` на `HqZoneBlueId`/`HqZoneRedId`; заменить единые `CourierCount`/`CourierLossProbability`/`ReportLossProbability` на per-side поля (Blue/Red) без нового типа; убрать legacy alias `hqZone`; отсутствие полей должно быть отличимо от `0` (nullable/присутствие в JSON).
+  2. `ContentLoader`: нормализовать `hqZoneBlue`/`hqZoneRed` и `courierPool.blue/red.{count,courierLossProbability,reportLossProbability}`; удалить alias-нормализацию `courierPool.*`→root и `ApplyScenarioDefaults` (подстановка HQ из юнита `Type=HQ`); strict-валидация присутствия/диапазонов/принадлежности `V` с ошибкой, называющей поле (`hqZoneRed`, `courierPool.red`, ...). `hqZone` (v0.4) — ошибка, не дефолт.
+  3. `GameState`/`ScenarioBundle`: два узла штабов + per-side конфигурация пулов (counts/probabilities) без новых типов; `GameStateFactory` создаёт `K_blue`/`K_red` курьеров с `Courier.Faction` (`Blue`/`Red`), не использует единый `HqZoneId`.
+  4. `Courier`/`CourierPool`: `Faction` на курьере (существующий enum); очередь/активные/возврат/потери — по стороне; `T_leg`/`T_leg_back` от `ownHQ(side)`; вероятности потерь — per-side из `courierPool.<side>` (friction-дефолт — только если у `GameState` нет сценарной конфигурации, напр. unit-тесты); Query > Order и FIFO — внутри пула стороны; межсторонней конкуренции нет; порядок обработки `player` → `enemy` (Blue=0, Red=1). `IReportNarrator.ReportDeliveryResolver.ResolveLegBackMinutes` — до `ownHQ(side)` по `unit.Faction`.
+  5. `Persistence`: DTO/mapper — `HqZoneBlueId`/`HqZoneRedId`, per-side pool config, `Courier.Faction`; `PersistenceSchema.CurrentVersion = 3`; загрузка v2-сейва отклоняется `NotSupportedException` с версией (без миграции/дефолта).
+  6. Миграция 5 сценариев: добавить `hqZoneBlue` (прежний `hqZone`), `hqZoneRed`, `courierPool.blue` (прежние значения) и `courierPool.red`; значения `hqZoneRed`: `crossing_01`=`B4`, `test_01`=`OBJ` (единственный красный узел — цель, альтернативы нет), `fs027_staff_map_10x10`=`E09`, `fs027_staff_map_30`=`Z30`, `fs027_staff_map_partial`=`P4` (красный стартовый узел; при наличии выбора — нецелевой, tie-break `zoneId`; финальное значение и обоснование — в task-отчёте). Red-пул: `count`/`p_*` = значения Blue, если отчёт не обоснует иное. `units`/`objectives`/`zones`/`extensions.staffMap` не менять.
+  7. `TestContent`/тесты: привести конструкторы `Scenario`/`GameState` к v0.5; добавить в `ContentLoaderTests` M1/M4 (все 5 сценариев + strict-негативы), в `DomainInvariantsTests`/`TransmissionResolverTests` M2/M3 (per-side `K_s`, `TLeg`/`TLegBack` от своего HQ, нет межсторонней конкуренции), в `PersistenceTests` M8 (round-trip per-side, v3, отказ v2); проверить неизменность состава `units`/`objectives`/`zones` каждого сценария относительно `master@6e9de5d`.
+- **Как проверить:**
+  - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
+  - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ContentLoaderTests|FullyQualifiedName~PersistenceTests|FullyQualifiedName~DomainInvariantsTests|FullyQualifiedName~TransmissionResolverTests"`
+  - `git grep -n '"hqZone"' -- Content/scenarios` — пусто; `git grep -L '"hqZoneRed"' -- Content/scenarios/*.json` — пусто; `git grep -L '"courierPool"' -- Content/scenarios/*.json` — пусто.
+  - TTY: 5 существующих `.stdin` (`crossing_01`, `test_01`, `fs027_map_grid`, `fs027_scale_narrow`, `fs027_unplaced`) — код 0, `Сценарий завершён.`; изменения baseline зафиксированы в task-отчёте.
+  - Утверждения: strict-негативы M4 дают `ContentValidationException` с именем поля; `state.Couriers` per side `K_s`; `TLeg`/`TLegBack` от `ownHQ(side)`; Red-приказ не влияет на Blue-пул; round-trip per-side; v2-сейв отклонён.
+  - `git diff master@6e9de5d...HEAD -- '*.cs'` — нет новых объявлений `class|record|struct|interface|enum`; `git diff master@6e9de5d...HEAD --name-only -- '*.slnx' '*.csproj'` — пусто.
+- **Готово, если:**
+  - [ ] Все 5 сценариев загружаются; `hqZoneBlue`/`hqZoneRed` и оба пула обязательны; alias `hqZone` и legacy-дефолт отклоняются.
+  - [ ] `GameState`/`Courier`/`CourierPool` — per-side; `T_leg`/`T_leg_back` от `ownHQ(side)`; межсторонней конкуренции нет; порядок `player`→`enemy`.
+  - [ ] Persistence v3: round-trip per-side; старые v2-сейвы отклоняются с сообщением; схема расширена.
+  - [ ] 5 сценариев мигрированы (только поля штабов/пулов; `units`/`objectives`/`zones`/`staffMap` без изменений); значения `hqZoneRed` обоснованы в отчёте.
+  - [ ] M1–M4/M7/M8 покрыты существующими тест-классами; новых типов/проектов нет; build/test/TTY зелёные.
+  - [ ] `AGENTS.md`/`rules.md`/`friction.json`/`reports.json` не изменены; PI-024/PI-037/PI-042 соблюдены.
+
 ### T-79 — Модель знания и детерминированная доктрина соперника
 - **ID:** `T-79`
-- **Волна:** Wave 13
-- **Покрывает:** `FS-028` §1–§4, §6, C3/C6; `rules.md §1 п.6, §2, §4, §5, §7`; BL-2; TD-007/TD-010 (ограничения, без изменения контракта).
+- **Волна:** Wave 14
+- **Покрывает:** `FS-028` §1–§4, §6, C3/C6; `rules.md` v0.5 `§1 п.6, §2, §4, §5, §7`; BL-2; TD-007/TD-010 (ограничения, без изменения контракта).
 - **Владеет файлами:**
   - `Kriegsspiel.Core/Arbitration/EnemyDoctrine.cs`
   - `Kriegsspiel.Core.Tests/EnemyDoctrineTests.cs`
   - Не трогать другие файлы; не создавать новые типы/проекты.
-- **Зависимости:** нет (Wave 13 G1).
+- **Зависимости:** Wave 13 (`T-87`); Wave 14 G1 (параллельно с `T-80`, ownership не пересекается).
 - **Что сделать:**
   1. Расширить существующие `EnemyObservation`/`EnemyUnitView` членами для собственного знания и текущего приказа: `SourceFaction`, `ReportKind`, `Age` (вычисляемая), `CurrentIntent`/`CurrentTargetZoneId`/`CurrentDeadline`/`CurrentOutcome`; сохранить `EnemyObservation.FromReport` и `EnemyUnitView.From(Unit, IGameRules)`; без новых типов.
   2. В `EnemyDoctrine.Author` строить картину только по `Observations` (валидировать `SourceFaction == input.Faction`): для каждой зоны — «известно/пусто/нет данных», уверенность, давность; статическая карта/цели — как сейчас; скрытую истину не читать.
   3. Заменить выбор одной primary-цели на детерминированную оценку распределения: для целевых зон `Σ W_v · ожидаемое_состояние` с учётом своих боеспособных юнитов и наблюдённого противника; резерв не бросать в неизвестную зону; для неизвестной/угрожаемой соседней зоны выбирать `recon`; tie-break — `(weight desc, zoneId, unitId)` без `System.Random`.
-  4. Генерировать `Order` только при содержательном изменении плана: эквивалентный действующий приказ (intent+target+deadline/forbidden) не дублировать; при failed/просроченном/потерянном (по доступному знанию) — переотправлять; при дефиците курьеров не отправлять косметические перестроения; порядок обхода — `unitId`, id — `enemy:<minute>:<unitId>` (TD-007).
+  4. Генерировать `Order` только при содержательном изменении плана: эквивалентный действующий приказ (intent+target+deadline/forbidden) не дублировать; при failed/просроченном/потерянном (по доступному знанию) — переотправлять; при дефиците курьеров **своего** пула (межсторонней конкуренции нет, `rules.md §4`) не отправлять косметические перестроения; порядок обхода — `unitId`, id — `enemy:<minute>:<unitId>` (TD-007).
   5. Генерировать только `move`/`hold`/`recon`; `targetZone` — существующий узел; `forbiddenZone` — сильнейшая наблюдённая угроза (не target/start); `deadline = min(minute + 2×TurnMinutes, EndMinute)`; `IsValidOrder` сохранить.
   6. Переписать/дополнить `EnemyDoctrineTests` (существующий класс): hidden-truth инвариант, позитивное Red-наблюдение, no-data→recon, распределение ≥2 target-зон/резерв, no-duplicate, reissue после failure, детерминизм, C3; сохранить `FullRun_Test01_IsDeterministic_AndVictoryIsEvaluated`.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~EnemyDoctrineTests"`
-  - `git diff master@e223621...HEAD -- '*.cs'` — нет новых объявлений `class|record|struct|interface|enum`; `git diff master@e223621...HEAD --name-only -- '*.slnx' '*.csproj'` — пусто.
-  - Утверждения: изменение скрытых Blue-позиций без Red-донесений не меняет `Order`; Red-наблюдение меняет план; unknown→recon; нет дублей; failed→reissue; два одинаковых seed → идентичные приказы; id `enemy:<minute>:<unitId>`.
+  - `git diff <wave-13-base>...HEAD -- '*.cs'` — нет новых объявлений `class|record|struct|interface|enum`; `git diff <wave-13-base>...HEAD --name-only -- '*.slnx' '*.csproj'` — пусто.
+  - Утверждения: изменение скрытых Blue-позиций без Red-донесений не меняет `Order`; Red-наблюдение меняет план; unknown→recon; нет дублей; failed→reissue; два одинаковых seed → идентичные приказы; id `enemy:<minute>:<unitId>`; дефицит **своего** пула не блокируется Blue-очередью.
 - **Готово, если:**
   - [ ] `EnemyDoctrineInput` не содержит `GameState`/`Unit`/`Zone`; знание строится только по `Observations` своей стороны.
   - [ ] Модель различает «известно/пусто/нет данных», использует `confidence`/давность и `recon` при неопределённости.
@@ -1587,119 +1659,121 @@ waves:
 
 ### T-80 — Изоляция знания по сторонам и донесения enemy
 - **ID:** `T-80`
-- **Волна:** Wave 13
-- **Покрывает:** `FS-028` §1 (изоляция), C1/C2/C5 (модель), канал Red-донесений; `rules.md §2, §4, §6, §7`; аудит B1 Q1–Q3; TD-кандидат FS-028.
+- **Волна:** Wave 14
+- **Покрывает:** `FS-028` §1 (изоляция), C1/C2/C5 (модель), канал Red-донесений; `rules.md` v0.5 `§2, §4, §6, §7`; impact-list M2/M3/M5; TD-кандидат FS-028.
 - **Владеет файлами:**
   - `Kriegsspiel.Core/Arbitration/Arbiter.cs`
   - `Kriegsspiel.Core.Tests/ArbiterIntegrationTests.cs`
   - `Kriegsspiel.Core.Tests/DomainInvariantsTests.cs`
   - `Kriegsspiel.Core.Tests/FogOfWarTests.cs`
   - Не трогать другие файлы; не создавать новые типы/проекты.
-- **Зависимости:** нет (Wave 13 G1; не параллелить с `T-79` по файлам — ownership не пересекается).
+- **Зависимости:** `T-87`; Wave 14 G1 (параллельно с `T-79`, ownership не пересекается).
 - **Что сделать:**
   1. В `Arbiter.DeliverReport` всегда добавлять донесение в `state.DeliveredReports`/журнал (канон «штаб сохраняет все Report»), но `_knowledge.Apply(state.Knowledge, report)` вызывать только для `report.SourceFaction == Faction.Blue`; Red-донесение не меняет `PlayerKnowledge` и не считается знанием игрока.
-  2. В `Arbiter.RunRecon` обрабатывать всех юнитов с `Strength > 0` (Blue и Red) в лексикографическом порядке `unit.Id`; Red recon создаёт донесение через существующий `ReconResolver` с `SourceFaction == Red`; Blue-поведение не меняется.
+  2. В `Arbiter.RunRecon` обрабатывать всех юнитов с `Strength > 0` (Blue и Red) в лексикографическом порядке `unit.Id`; Red recon создаёт донесение через существующий `ReconResolver` с `SourceFaction == Red` и `ArrivesAt` до `hqZoneRed` (механизм плеча — `T-87`); Blue-поведение не меняется.
   3. Не менять `ReconResolver.ResolveContact` (TD-005: не на production-пути; вне scope с причиной).
-  4. Добавить в существующие тестовые классы: `ArbiterIntegrationTests` — C1 (нет `enemyHq*`; `TLeg`/`DeliverAt` enemy-приказа от `hqZone`), C2 (`Couriers.Count == K`; `Courier` без стороны; Query>Order FIFO), Red recon создаёт Red-донесение; `FogOfWarTests`/`DomainInvariantsTests` — Red-донесение в `DeliveredReports`, но `state.Knowledge` идентично; Blue-донесение по-прежнему обновляет знание.
+  4. Добавить в существующие тестовые классы: `ArbiterIntegrationTests` — C1/C2/M2/M3 (`hqZoneBlue`/`hqZoneRed` обязательны; `Courier.Faction`; `Couriers.Count(c => c.Faction == side) == K_s`; `TLeg`/`DeliverAt` enemy-приказа от `hqZoneRed`, Blue — от `hqZoneBlue`; Query>Order/FIFO внутри стороны; Red-приказ не меняет Blue-пул); `FogOfWarTests`/`DomainInvariantsTests` — Red-донесение в `DeliveredReports`, но `state.Knowledge` идентично; Blue-донесение по-прежнему обновляет знание; Red recon создаёт Red-донесение.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ArbiterIntegrationTests|FullyQualifiedName~DomainInvariantsTests|FullyQualifiedName~FogOfWarTests"`
-  - `git grep -nE 'enemyHq|EnemyHq|enemyHQ' -- '*.cs' '*.json'` — пусто.
-  - Утверждения: Red-донесение доставлено с `SourceFaction == Red` и не меняет `state.Knowledge`; Blue-донесение меняет; `RunRecon` создаёт Red-донесение; `Courier` без стороны; `TLeg` от `hqZone`; pool `K`.
+  - `git grep -n '"hqZone"' -- Content/scenarios` — пусто; `git grep -n 'Faction Faction\|Faction Side' -- Kriegsspiel.Core/Domain/Courier.cs` — непусто.
+  - Утверждения: Red-донесение доставлено с `SourceFaction == Red` и не меняет `state.Knowledge`; Blue-донесение меняет; `RunRecon` создаёт Red-донесение; `TLeg` Red-приказа от `hqZoneRed`, не от Blue; пул/курьеры per-side; межсторонней конкуренции нет.
 - **Готово, если:**
   - [ ] Red-донесения остаются в общем журнале, но не пополняют `state.Knowledge`.
   - [ ] Blue-знание и существующие экраны не регрессируют.
-  - [ ] Red recon генерирует донесения через штатный пайплайн.
-  - [ ] C1/C2 проверки (reflection/TLeg/pool/FIFO) добавлены в существующие классы.
+  - [ ] Red recon генерирует донесения через штатный пайплайн и доставляет в `hqZoneRed`.
+  - [ ] C1/C2/M2/M3 проверки (per-side пул/сторона курьера/TLeg/FIFO) добавлены в существующие классы.
   - [ ] `ResolveContact`/TD-005 не расширены; новых типов/проектов нет; build/test зелёные.
 
 ### T-81 — Production-wiring доктрины, приёмочный сценарий и TTY-fixture
 - **ID:** `T-81`
 - **Волна:** Wave 14
-- **Покрывает:** `FS-028` §1–§3 (production), C3/C6, «Сценарии использования» 1–5; `rules.md §1 п.6, §2, §6`; PI-023/PI-042/PI-043.
+- **Покрывает:** `FS-028` §1–§3 (production), C3/C6, «Сценарии использования» 1–5; `rules.md` v0.5 `§1 п.1/п.6, §2, §4, §6`; impact-list M1/M2/M5/M7; PI-023/PI-042/PI-043.
 - **Владеет файлами:**
   - `Kriegsspiel.Console/Startup/GameLoop.cs`
   - `Content/scenarios/fs028_ai_doctrine.json` (новый)
   - `Kriegsspiel.Console/Fixtures/fs028_ai.stdin` (новый)
   - `Kriegsspiel.Core.Tests/ContentLoaderTests.cs`
   - Не трогать другие файлы; не создавать новые типы/проекты.
-- **Зависимости:** `T-79`, `T-80`; Wave 14 G1.
+- **Зависимости:** `T-79`, `T-80`, `T-87`; Wave 14 G2.
 - **Что сделать:**
   1. В `GameLoop.AuthorEnemyOrders` заполнить `Observations` из `_state.DeliveredReports.Where(r => r.SourceFaction == Faction.Red)` через `EnemyObservation.FromReport`; заполнить текущие приказы Red-юнитов из `_state.EffectiveOrders`/`_state.Orders` (только own state); `Units`/`Zones`/`Objectives` — как сейчас; без `GameState`/`Unit`/`Zone` в `EnemyDoctrineInput`; порядок — `unitId`.
   2. В `GameLoop.Advance` печатать игроку только `result.NewReports.Where(r => r.SourceFaction == Faction.Blue)`; Red-донесения остаются в состоянии/журнале для модели, но не показываются как донесения игрока (C5).
-  3. Создать `Content/scenarios/fs028_ai_doctrine.json`: 6–8 зон, связный симметричный граф, `hqZone` (единый штаб), 2 `HoldZone`-цели (веса в сумме 1.0), Blue пехота/разведка/артиллерия, Red пехота/разведка, `courierPool`, `seed`, `startMinute`, `endMinute` кратен 30; сценарий должен допускать видимое перераспределение/резерв и `recon` при неопределённости; без новых механик/полей; `type=HQ` не использовать как боевой юнит (v0.4 `ContentLoader` изымает HQ-юниты).
+  3. Создать `Content/scenarios/fs028_ai_doctrine.json` в strict-схеме v0.5: 6–8 зон, связный симметричный граф, обязательные `hqZoneBlue`/`hqZoneRed` (разные узлы; синие/красные штабы логистически правдоподобны), `courierPool.blue`/`courierPool.red` (`count`/`courierLossProbability`/`reportLossProbability`), 2 `HoldZone`-цели (веса в сумме 1.0), Blue пехота/разведка/артиллерия, Red пехота/разведка, `seed`, `startMinute`, `endMinute` кратен 30; сценарий должен допускать видимое перераспределение/резерв и `recon` при неопределённости; без новых механик/полей и без `type=HQ` юнитов.
   4. Создать `fs028_ai.stdin`: `ОБСТАНОВКА` → `КАРТА` → `ЖУРНАЛ` → `ВРЕМЯ` ×2 → `ВЫЙТИ`; зафиксировать точную последовательность в handoff.
   5. Дополнить `ContentLoaderTests` (существующий класс): сценарий загружается, `Objectives` только `HoldZone`, вес 1.0, `Warnings` пуст, Blue/Red юниты, `EndMinute % 30 == 0`.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ContentLoaderTests"`
   - TTY: `timeout 120 script -qec "stty cols 140 rows 45; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs028_ai_doctrine" /tmp/opencode/fs028-t81.log < Kriegsspiel.Console/Fixtures/fs028_ai.stdin` — код 0, `Сценарий завершён.`; два прогона — идентичные строки после нормализации.
-  - `git diff master@e223621...HEAD --name-only -- Content/scenarios/test_01.json Content/scenarios/crossing_01.json AGENTS.md docs/gameDocs/rules.md` — пусто.
+  - `git diff <wave-13-base>...HEAD --name-only -- Content/scenarios/test_01.json Content/scenarios/crossing_01.json AGENTS.md docs/gameDocs/rules.md` — пусто (5 сценариев мигрированы в Wave 13, `T-81` их не меняет).
+  - `git grep -n '"hqZone"' -- Content/scenarios/fs028_ai_doctrine.json` — пусто; `git grep -n '"hqZoneRed"\|"courierPool"' -- Content/scenarios/fs028_ai_doctrine.json` — непусто.
 - **Готово, если:**
   - [ ] `GameLoop` передаёт Red-наблюдения и own-приказы в доктрину; скрытая истина во вход не попадает.
-  - [ ] Игроку печатаются только Blue-донесения; Red остаются в общем журнале.
-  - [ ] Приёмочный сценарий валиден и покрыт `ContentLoaderTests`.
+  - [ ] Игроку печатаются только Blue-донесения; Red остаются в общем журнале; Red-логистика не печатается.
+  - [ ] Приёмочный сценарий валиден в strict v0.5 (`hqZoneBlue`/`hqZoneRed`/оба пула) и покрыт `ContentLoaderTests`.
   - [ ] `fs028_ai.stdin` закоммичен; TTY ×2 детерминирован; код 0.
-  - [ ] `test_01`/`crossing_01` не изменены; новых типов/проектов нет; build/test зелёные.
+  - [ ] `test_01`/`crossing_01` не изменены этим task-ом (мигрированы в `T-87`); новых типов/проектов нет; build/test зелёные.
 
 ### T-82 — Фильтрация enemy-донесений в экранах игрока
 - **ID:** `T-82`
 - **Волна:** Wave 14
-- **Покрывает:** `FS-028` C5 (UI), §1 (изоляция знания), PI-024; `rules.md §2, §6`.
+- **Покрывает:** `FS-028` C5/C6 (UI/логистика), §1 (изоляция знания/видимости), PI-024; `rules.md` v0.5 `§2, §4, §6`; impact-list M6.
 - **Владеет файлами:**
   - `Kriegsspiel.Console/Commands/ReportRenderer.cs`
   - `Kriegsspiel.Console/Commands/JournalRenderer.cs`
   - `Kriegsspiel.Console/Commands/SituationCommand.cs`
   - Не трогать `GameLoop.cs`, `MapRenderer.cs`, `MapCommand.cs`, `OrderBuilder.cs`, `Kriegsspiel.Core/**`, `Kriegsspiel.Core.Tests/**`, `Content/**`, `AGENTS.md`, `docs/gameDocs/rules.md`; не создавать новые типы/проекты.
-- **Зависимости:** `T-81` (сценарий/fixture), `T-80` (изоляция знания); Wave 14 G2.
+- **Зависимости:** `T-80` (изоляция знания), `T-81` (сценарий/fixture); Wave 14 G3.
 - **Что сделать:**
   1. `ReportRenderer.Render` отображать только `state.DeliveredReports.Where(r => r.SourceFaction == Faction.Blue)`; перегрузка `RenderReports` не печатает Red-текст/факты/ID, если ей передан нефильтрованный набор (фильтр на входе или в вызове).
-  2. `JournalRenderer` исключать report-derived записи Red: `ReportDelivered`/`QueryAnswered`/`ReportDue`/`ReportLost`/`InTransitReports` ETA и связанные с ними тексты; не печатать Red-донесения и не учитывать их в счётчиках. Order/courier события (общий штаб/пул) не фильтровать, если они не содержат текста Red-донесения.
-  3. `SituationCommand.RenderSignals` считать `Impossible`/`QueryAnswer`/`Silence` только по Blue-донесениям; `RenderKnowledge` продолжает читать `state.Knowledge` (уже отфильтровано `T-80`).
-  4. Проверить, что `MapRenderer` не печатает текст Red-донесений и не читает `state.DeliveredReports`; изменений в нём не требуется; при обнаружении утечки — эскалация `architect`, не правка чужого файла.
+  2. `JournalRenderer` исключать report-derived записи Red: `ReportDelivered`/`QueryAnswered`/`ReportDue`/`ReportLost`/`InTransitReports` ETA и связанные с ними тексты; не печатать Red-донесения и не учитывать их в счётчиках. Order/courier события фильтровать по стороне: Red-логистика (`OrderIssued`/`OrderDelivered`/`OrderLost`/`CourierLost`/`CourierReturned`/ETA/счётчики пула Red) игроку не показывается; Blue-логистика остаётся. Сторона события определяется по `Order.ToUnitId`→`Unit.Faction`/`Courier.Faction` из `state`; если определить нельзя — эскалация `architect`, не показывать «как есть».
+  3. `SituationCommand.RenderSignals` считать `Impossible`/`QueryAnswer`/`Silence` только по Blue-донесениям; `RenderKnowledge` продолжает читать `state.Knowledge` (уже отфильтровано `T-80`); счётчики курьеров/логистики — только Blue-пул.
+  4. Проверить, что `MapRenderer` не печатает текст Red-донесений/Red-логистику и не читает `state.DeliveredReports`; изменений в нём не требуется; при обнаружении утечки — эскалация `architect`, не правка чужого файла.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
-  - TTY `fs028_ai_doctrine` с `fs028_ai.stdin`: лог `ОБСТАНОВКА`/`ЖУРНАЛ`/`КАРТА` не содержит `2-й батальон противника`, `разъезд противника`, Red-текстов/ID донесений; `ОБСТАНОВКА` показывает только знание игрока; счётчики сигналов не включают Red.
+  - TTY `fs028_ai_doctrine` с `fs028_ai.stdin`: лог `ОБСТАНОВКА`/`ЖУРНАЛ`/`КАРТА` не содержит `2-й батальон противника`, `разъезд противника`, Red-текстов/ID донесений, Red-`CourierLost`/ETA/событий пула Red; Blue-логистика видна; `ОБСТАНОВКА` показывает только знание игрока; счётчики сигналов/курьеров не включают Red.
   - `git diff <t82-base>...HEAD -- '*.cs'` — нет новых типов; `GameLoop.cs`/`MapRenderer.cs`/`OrderBuilder.cs` не изменены в диффе `T-82`.
 - **Готово, если:**
-  - [ ] `ОБСТАНОВКА`/`ЖУРНАЛ`/`КАРТА` не содержат текста/имён/ID Red-донесений.
-  - [ ] Сигналы/счётчики учитывают только Blue-донесения.
+  - [ ] `ОБСТАНОВКА`/`ЖУРНАЛ`/`КАРТА` не содержат текста/имён/ID Red-донесений и Red-логистики.
+  - [ ] Сигналы/счётчики учитывают только Blue-донесения/Blue-пул.
   - [ ] `state.Knowledge` остаётся единственным источником карты/обстановки.
   - [ ] `GameLoop`/`MapRenderer`/`OrderBuilder` не менялись; новых типов/проектов нет; build/test зелёные.
 
 ### T-83 — Приёмка C4/C6, сохраняемость и TTY-детерминизм
 - **ID:** `T-83`
 - **Волна:** Wave 14
-- **Покрывает:** `FS-028` C4/C6, §6, «Сценарии использования» 5; `rules.md §1 п.6, §4, §6`; PI-042/PI-043/PI-044.
+- **Покрывает:** `FS-028` C4/C6, §6, «Сценарии использования» 5; `rules.md` v0.5 `§1 п.1/п.6, §4, §6`; impact-list M5/M7/M8; PI-042/PI-043/PI-044.
 - **Владеет файлами:**
   - `Kriegsspiel.Core.Tests/ReportTests.cs`
   - `Kriegsspiel.Core.Tests/PersistenceTests.cs`
+  - `Kriegsspiel.Core/Persistence/**` (только при выявленном несоответствии M8; ожидается без изменений после `T-87`)
   - `Kriegsspiel.Console/Fixtures/fs028_acceptance.stdin` (новый)
   - Не трогать другие файлы; не создавать новые типы/проекты.
-- **Зависимости:** `T-81`, `T-82`; Wave 14 G3.
+- **Зависимости:** `T-81`, `T-82`; Wave 14 G4.
 - **Что сделать:**
-  1. Дополнить `ReportTests` (существующий класс): для Red и Blue `ArrivesAt == EventMinute + T_leg_back` (min 5); Red-донесение сохраняет `SourceFaction == Red`; `p_report_loss` — единая сценарная величина; Red-донесение не сливается с Blue/не меняет confidence.
-  2. Дополнить `PersistenceTests` (существующий класс): round-trip сохраняет Red-донесения в `DeliveredReports` и не добавляет enemy-знание в `state.Knowledge`; продолжение после load даёт идентичные решения; схема сохранения не меняется (`git diff --name-only ... Kriegsspiel.Core/Persistence/**` пусто).
+  1. Дополнить `ReportTests` (существующий класс): для Red и Blue `ArrivesAt == EventMinute + T_leg_back(→ ownHQ(side))` (min 5); Red-донесение сохраняет `SourceFaction == Red` и доставляется в `hqZoneRed`; `p_report_loss_s` — по `courierPool.blue/red` стороны; Red-донесение не сливается с Blue/не меняет confidence.
+  2. Дополнить `PersistenceTests` (существующий класс): round-trip сохраняет Red-донесения в `DeliveredReports` и не добавляет enemy-знание в `state.Knowledge`; сохраняет `HqZoneBlueId`/`HqZoneRedId`, per-side pool config и `Courier.Faction`; продолжение после load даёт идентичные решения; сейв v0.4 (`SchemaVersion == 2`) отклоняется с сообщением, называющим версию (без миграции).
   3. Создать `fs028_acceptance.stdin`: `fs028_ai_doctrine` → `ОБСТАНОВКА` → `ЖУРНАЛ` → `КАРТА` → `ВРЕМЯ` ×2 → `СОХРАНИТЬ` → `ЗАГРУЗИТЬ` → `ВЫЙТИ`; зафиксировать последовательность в handoff.
-  4. TTY ×2 с одинаковым seed: нормализованные логи идентичны; `saves/*.json` идентичны после нормализации имени; экраны игрока не содержат Red-донесений.
+  4. TTY ×2 с одинаковым seed: нормализованные логи идентичны; `saves/*.json` идентичны после нормализации имени; экраны игрока не содержат Red-донесений/Red-логистики.
   5. Проверить `git merge-base --is-ancestor` для task-report (PI-043) и пересборку merge при сдвиге `master` (PI-044) — отразить в handoff/отчёте, не менять код.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ReportTests|FullyQualifiedName~PersistenceTests"`
-  - TTY ×2: `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs028_ai_doctrine" /tmp/opencode/fs028-accept-1.log < Kriegsspiel.Console/Fixtures/fs028_acceptance.stdin` (и `/tmp/opencode/fs028-accept-2.log`); код 0; `git diff --no-index` по нормализованным логам/сейвам пуст; Red-текст отсутствует.
-  - `git diff master@e223621...HEAD --name-only -- Kriegsspiel.Core/Persistence/** AGENTS.md docs/gameDocs/rules.md` — пусто.
+  - TTY ×2: `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs028_ai_doctrine" /tmp/opencode/fs028-accept-1.log < Kriegsspiel.Console/Fixtures/fs028_acceptance.stdin` (и `/tmp/opencode/fs028-accept-2.log`); код 0; `git diff --no-index` по нормализованным логам/сейвам пуст; Red-текст/логистика отсутствуют.
+  - `git diff master@6e9de5d...HEAD --name-only -- AGENTS.md docs/gameDocs/rules.md Content/friction.json Content/reports.json` — пусто.
 - **Готово, если:**
-  - [ ] C4-формула доставки подтверждена для обеих сторон; Red-донесение имеет `SourceFaction == Red`.
-  - [ ] Save/load не добавляет enemy-знание в `state.Knowledge`; продолжение детерминировано; схема не менялась.
-  - [ ] TTY ×2 детерминирован; `fs028_acceptance.stdin` закоммичен.
-  - [ ] Экраны игрока не содержат Red-донесений; C5 подтверждён.
+  - [ ] C4-формула доставки подтверждена для обеих сторон; Red-донесение имеет `SourceFaction == Red` и доставляется в `hqZoneRed`.
+  - [ ] M8: round-trip per-side (два HQ, пулы, сторона курьера); v2-сейв отклоняется; схема v3.
+  - [ ] Save/load не добавляет enemy-знание в `state.Knowledge`; продолжение детерминировано.
+  - [ ] TTY ×2 детерминирован; `fs028_acceptance.stdin` закоммичен; экраны игрока без Red-донесений/логистики.
   - [ ] Новых типов/проектов нет; build/test зелёные.
 
 ## FS-028 — TD cross-check (PI-039)
 
-Проверено по `docs/projectDocs/tech-debt.md` @ `master@e223621` (TD-001…TD-010) и фактическому дереву. Статусы `tech-debt.md` не переписываются (вне ownership плана); блокирующего открытого `TD-*` на production-пути FS-028 нет.
+Проверено по `docs/projectDocs/tech-debt.md` @ `master@6e9de5d` (TD-001…TD-010) и фактическому дереву (v0.5). Статусы `tech-debt.md` не переписываются (вне ownership плана); блокирующего открытого `TD-*` на production-пути FS-028 нет.
 
-| TD | Фактическое состояние на `e223621` | Влияние на FS-028 | Решение / owning |
+| TD | Фактическое состояние на `6e9de5d` | Влияние на FS-028 | Решение / owning |
 |---|---|---|---|
 | `TD-001` (non-zone `PreserveStrength`) | Закрыт `T-73` (Wave 8); `tech-debt.md` всё ещё `open` — наблюдение | Нет: FS-028 читает `Objective` только как цель `HoldZone`/`Zone` | Вне scope; отдельная docs-синхронизация, не блокер. |
 | `TD-002` (`MetricCalculator.Failures` semantics) | `open`; FS-028 не меняет `MetricCalculator`/AAR | Нет | Вне scope. |
@@ -1709,31 +1783,34 @@ waves:
 | `TD-006` (AI-scaffolding/legacy `Report.Create`) | Фактически устранён `T-64`/`T-65`; `tech-debt.md` `open` — наблюдение | Нет: FS-028 не использует LLM/legacy AI | Вне scope; не тянуть legacy. |
 | `TD-007` (случайные `Guid`-defaults) | `open`; production-пути переопределяют id | Да, ограничение: id enemy-приказов `enemy:<minute>:<unitId>` сохраняются | `T-79`/`T-81` проверяют детерминизм id; сам TD не закрывается (вне scope). |
 | `TD-008` (мёртвый `Llm`-scaffolding) | Фактически устранён `T-64`/`T-65`; `tech-debt.md` `open` — наблюдение | Нет | Вне scope. |
-| `TD-009` (extended DTO) | Фактически устранён `T-64`/`T-65`; `tech-debt.md` `open` — наблюдение | Нет: persistence не меняется | Вне scope. |
+| `TD-009` (extended DTO) | Фактически устранён `T-64`/`T-65`; `tech-debt.md` `open` — наблюдение | Нет: persistence расширяется **не** extended-полями, а per-side HQ/пулами по M8 (схема v3) | `T-87` (схема/round-trip), `T-83` (приёмка M8); `TD-009` не переоткрывается. |
 | `TD-010` (RNG-контракт `System.Random` vs seed-PRNG) | `open`; FS-028 опирается на существующий единый seed/`DeterministicRandomSource` | Да, риск: новый AI-путь не должен потреблять RNG иначе | `T-79` не использует RNG для порядка/плана (детерминированный tie-break); `T-81`/`T-83` проверяют детерминизм; TD-010 не расширяется. |
-| **TD-кандидат FS-028** (общий `DeliveredReports`/`PlayerKnowledge` без фильтра стороны; `Arbiter.cs:346-356`, `GameLoop.cs:143-144`, `SituationCommand`/`JournalRenderer`/`ReportRenderer`) | **Не TD-*; закрывается в этой декомпозиции** | Да, production-путь | `T-80` (модель/канал), `T-81` (GameLoop), `T-82` (экраны), `T-83` (C5 TTY). Отдельный `TD-*` не создаётся; при неполном закрытии — эскалация `architect` и `TD-*` по `tech-debt-intake`. |
+| **TD-кандидат FS-028** (общий `DeliveredReports`/`PlayerKnowledge`/логистика без фильтра стороны; `Arbiter.cs:346-356`, `GameLoop.cs:143-144`, `SituationCommand`/`JournalRenderer`/`ReportRenderer`) | **Не TD-*; закрывается в этой декомпозиции** | Да, production-путь | `T-87` (per-side состояние/пул/схема), `T-80` (модель/канал), `T-81` (GameLoop), `T-82` (экраны/логистика), `T-83` (C5/M8 TTY). Отдельный `TD-*` не создаётся; при неполном закрытии — эскалация `architect` и `TD-*` по `tech-debt-intake`. |
+| **Миграция v0.4→v0.5** (5 сценариев, сейвы v2) | Не TD-*; следствие strict-схемы (решение (b)) | Да, build/test падают без миграции | `T-87` (контент/схема/persistence v3); старые сейвы отклоняются с сообщением. |
 
-**Итог PI-039:** блокирующего residual нет; TD-кандидат имеет owning `T-80`/`T-81`/`T-82`/`T-83`; открытые TD-002/004/005/007/010 — вне scope с причиной, TD-007/TD-010 покрыты проверками детерминизма FS-028.
+**Итог PI-039:** блокирующего residual нет; TD-кандидат имеет owning `T-87`/`T-80`/`T-81`/`T-82`/`T-83`; открытые TD-002/004/005/007/010 — вне scope с причиной, TD-007/TD-010 покрыты проверками детерминизма FS-028; миграция v0.4→v0.5 закрывается `T-87`.
 
 ## FS-028 — принятые трактовки и риски
 
-- **Единый штаб/пул:** вердикт rules-auditor B1 (Q1–Q3) — один `hqZone`, один пул `K`, приказы enemy идут тем же пайплайном; enemy-HQ/отдельный пул не вводятся.
-- **Знание стороны:** `DeliveredReports` — общий журнал симуляции; `state.Knowledge` — только знание игрока (Blue); enemy-знание строится контроллером из Red-донесений. Это не ослабляет `rules.md §6`.
-- **UI:** экраны игрока не показывают Red-донесения и не считают их; order/courier события общего штаба остаются (это не донесения противника).
-- **Нет новых типов:** расширяются существующие `EnemyDoctrine`/`EnemyObservation`/`EnemyUnitView`; новый тип/проект — только через эскалацию.
-- **Детерминизм:** план/порядок — `unitId`/`zoneId`; RNG не влияет на порядок; id `enemy:<minute>:<unitId>`.
+- **Per-side штаб/пул (v0.5, N-10):** у каждой стороны обязательный `hqZone_s` и свой пул `K_s`; `T_leg`/`T_leg_back` — от/до штаба стороны; донесения — в штаб своей стороны; межсторонней конкуренции нет. Legacy v0.4 (единый `hqZone`/пул, alias) не поддерживается; старые сценарии мигрируются `T-87`.
+- **Знание стороны:** `DeliveredReports` — общий журнал симуляции; `state.Knowledge` — только знание игрока (Blue); enemy-знание строится контроллером из Red-донесений. `rules.md §6` (раздельное знание) не ослабляется.
+- **UI/логистика:** экраны игрока не показывают Red-донесения и Red-логистику (курьеры/`CourierLost`/ETA/счётчики) и не считают их; Blue-логистика остаётся. Сторона события — по `Order.ToUnitId`→`Unit.Faction`/`Courier.Faction`.
+- **Нет новых типов:** расширяются существующие `Scenario`/`GameState`/`Courier`/`CourierPool`/`EnemyDoctrine`; сторона — существующий `Faction`; новый тип/проект — только через эскалацию.
+- **Схема/persistence:** strict v0.5 без defaults/alias; persistence-схема расширяется до v3 (два HQ, пулы сторон, сторона курьера); v2-сейвы отклоняются с сообщением (без миграции). Продуктовый импорт старых сейвов — отдельный запрос, не блокер gate.
+- **Детерминизм:** план/порядок — `unitId`/`zoneId`; обработка штабов `player`→`enemy`; RNG не влияет на порядок; id `enemy:<minute>:<unitId>`.
 - **Риск «подсмотреть истину»:** инвариант `EnemyDoctrineInput` без `GameState`/`Unit`/`Zone` и hidden-truth тест обязательны; нарушение — `failed` по PI-024.
-- **Курьеры:** общий пул означает конкуренцию; AI не дублирует приказы и не отправляет косметику; приоритет Query>Order/FIFO остаётся движку.
-- **Производительность:** оценка ограниченная (без экспоненциального поиска/MCTS); сценарий приёмки 6–8 зон; `test_01`/`crossing_01` не перегружаются.
+- **Курьеры:** пул per-side; AI не дублирует приказы и не отправляет косметику; Query>Order/FIFO — внутри пула стороны.
+- **Производительность:** оценка ограниченная (без экспоненциального поиска/MCTS); сценарий приёмки 6–8 зон; мигрированные `test_01`/`crossing_01` не перегружаются.
+- **Миграция контента:** `T-87` меняет только поля штабов/пулов 5 сценариев; `units`/`objectives`/`zones`/`staffMap` и механика не меняются (проверяется тестом на состав).
 - **Процесс:** PI-036 self-check, PI-037 negative-list, PI-038 ownership, PI-039 TD, PI-040 ID, PI-042 TTY, PI-043 report, PI-044 rebuild, PI-045 handoff, PI-046 adoption — см. общий self-check ниже.
 
 ## Launch-план FS-028 (машиночитаемая часть для orchestrator)
 
 ```yaml
-base: master@e223621
-plan_revision: r14
-plan_branch: arch/fs028-029-decomp-r1
-plan_worktree: /tmp/opencode/ks-arch-fs028-029-decomp-r1
+base: master@6e9de5d
+plan_revision: r15
+plan_branch: arch/fs028-029-v05-fix-r1
+plan_worktree: /tmp/opencode/ks-arch-fs028-029-v05-fix-r1
 feature: FS-028
 wave_branch_pattern: "wave/<N>-<slug>"
 task_branch_pattern: "task/T-XX-<kebab-slug>"
@@ -1742,8 +1819,8 @@ id_reservations:
   occupied:
     "T-67": "other branches"
     "T-68..T-71": "Wave 9 (FS-012), unmarged"
-    "T-72..T-78": "Waves 8/10-12 merged"
-  reserved_for_fs028: [T-79, T-80, T-81, T-82, T-83]
+    "T-72..T-86": "Waves 8/10-12 merged or reserved (FS-028/FS-029)"
+  reserved_for_fs028: [T-79, T-80, T-81, T-82, T-83, T-87]
   reserved_for_fs029: [T-84, T-85, T-86]
 constraints:
   new_projects: forbidden
@@ -1752,49 +1829,51 @@ constraints:
   dual_engine: forbidden
   legacy_fallback: forbidden
   tech_debt: none
-  rules_md: unchanged
+  rules_md: "v0.5 merged at 6e9de5d; waves do not change rules.md"
   agents_md: unchanged
   content_friction_reports: unchanged
-  content_test_01_crossing_01: unchanged
-  persistence_schema: unchanged
+  content_scenarios: "migrated to v0.5 by T-87 (HQ/pool fields only); new fs028 scenario created in v0.5"
+  content_test_01_crossing_01: "migrated to v0.5 in Wave 13 (T-87); Wave 14 does not change them"
+  persistence_schema: "extends to v3 (T-87); old v2 saves rejected with message"
   order_builder: unchanged
 waves:
   - id: 13
     feature: FS-028
-    slug: fs028-ai-knowledge-foundation
-    base: master@e223621
-    branch_pattern: "wave/13-fs028-ai-knowledge-foundation"
+    slug: fs028-v05-foundation
+    base: master@6e9de5d
+    branch_pattern: "wave/13-fs028-v05-foundation"
     groups:
-      - [T-79, T-80]
-    merge: "T-79 (EnemyDoctrine knowledge/decision model) and T-80 (Arbiter side isolation/enemy reports) in parallel (no ownership overlap); per-task verify then merge; no Console filtering yet"
-    seam_ref: "T-79 EnemyDoctrineInput/Observations -> T-81 GameLoop.AuthorEnemyOrders (Wave 14); T-80 Arbiter.DeliverReport/RunRecon -> T-82 screens/T-83 TTY (cross-ownership assertions; PI-023)"
-    gate_ref: "docs/projectDocs/todo.md#wave-13--fs-028-знание-и-доктрина-foundation"
+      - [T-87]
+    merge: "T-87 only: strict scenario schema/loader, per-side GameState/Courier/CourierPool, persistence v3, migration of all 5 scenarios and mechanical test fixups; per-task verify then merge"
+    seam_ref: "T-87 Scenario/GameStateFactory/CourierPool/IReportNarrator/Persistence -> T-79/T-80/T-81/T-82/T-83; production assertions: DomainInvariantsTests per-side pool/legs + TTY 5 scenarios; PI-023/PI-042"
+    gate_ref: "docs/projectDocs/todo.md#wave-13--fs-028-v05-foundation-strict-схема-per-side-hqпул-миграция-контента"
   - id: 14
     feature: FS-028
-    slug: fs028-integration-acceptance
+    slug: fs028-ai-integration-acceptance
     depends: [13]
-    base: wave/13-fs028-ai-knowledge-foundation
-    branch_pattern: "wave/14-fs028-integration-acceptance"
+    base: wave/13-fs028-v05-foundation
+    branch_pattern: "wave/14-fs028-ai-integration-acceptance"
     groups:
+      - [T-79, T-80]
       - [T-81]
       - [T-82]
       - [T-83]
-    merge: "T-81 production wiring + acceptance scenario/fixture first; T-82 console filtering after T-81 (uses scenario/fixture); T-83 acceptance C4/C6/TTY after T-81/T-82; per-task verify then merge; no batch"
-    seam_ref: "T-79/T-81 model->production observations; T-80/T-81/T-82 knowledge isolation->player screens; T-81/T-82 scenario->TTY; T-83 full-run C4/C6; PI-023/PI-042/PI-043"
-    gate_ref: "docs/projectDocs/todo.md#wave-14--fs-028-интеграция-и-приёмка"
+    merge: "T-79/T-80 in parallel first (knowledge/doctrine + isolation); T-81 production wiring + acceptance scenario/fixture after both; T-82 console/report/logistics filtering after T-80/T-81; T-83 acceptance C4/C6/M8/TTY last; per-task verify then merge; no batch"
+    seam_ref: "T-87 per-side state -> T-79/T-80; T-79/T-81 model->production observations; T-80/T-81/T-82 knowledge/logistics isolation->player screens; T-81/T-82 scenario->TTY; T-83 full-run C4/C6/M8; PI-023/PI-042/PI-043"
+    gate_ref: "docs/projectDocs/todo.md#wave-14--fs-028-знание-доктрина-интеграция-и-приёмка"
 ```
 
 ---
 
-# FS-029 — Штабная карта: читаемость и качество отрисовки (BL-3) — декомпозиция r1
+# FS-029 — Штабная карта: читаемость и качество отрисовки (BL-3) — декомпозиция r2 (plan-fix v0.5, r15)
 
-- **Статус:** decomposition r1 (готово к gate; ветка волны не создана).
-- **Спека:** `docs/gameDocs/featureSpecs/FS-029-staff-map-rendering.md` @ `master@e223621` — `ready_for_decomposition`, machine-checkable M1–M9, PI-042.
+- **Статус:** decomposition r2 (plan-fix v0.5; готово к повторному gate; ветка волны не создана).
+- **Спека:** `docs/gameDocs/featureSpecs/FS-029-staff-map-rendering.md` — `ready_for_decomposition`, machine-checkable M1–M9, PI-042; актуализируется под v0.5 при необходимости (UI-слой канон не меняет).
 - **Источник:** `docs/gameDocs/featureBacklog.md` `## BL-3 — улучшение карты` (BL-3 → FS-029).
-- **База:** `master@e223621`; волны 15–16; ветки волн создаются только после `gate_passed`. Приёмочный контент `Content/scenarios/fs027_staff_map_10x10.json` tracked в `e0b1baf`/`e223621` (read-only; не коммитится/не удаляется).
-- **Канон:** `docs/gameDocs/rules.md` v0.4 `§1` (детерминизм/представление), `§2` (граф), `§6` (знание из донесений; карта — представление `state.Knowledge`). Правки `rules.md`/`AGENTS.md` не предусмотрены.
-- **Границы:** только слой представления (`MapRenderer`/`MapCommand`, Console fixtures); без изменения симуляции, знания, приказов, сохранения, контента, `FS-005` топологического вида. Изоляция знания по стороне — scope FS-028 (`T-80`/`T-82`), FS-029 её не дублирует.
-- **ID-резервирование (PI-040):** `T-84`–`T-86` — следующие свободные после `T-79`–`T-83` (FS-028); `T-68`–`T-71` (Wave 9) не занимаются; в путях/командах — только `fs029-*`/`fs029_*`/`fs027_*` (существующий контент), без draft-ID чужих волн.
+- **База:** `master@6e9de5d`; волны 15–16; ветки волн создаются только после `gate_passed`. Приёмочный контент `Content/scenarios/fs027_staff_map_*.json` мигрирован в v0.5 задачей `T-87` (Wave 13) и далее read-only; FS-029 его не меняет.
+- **Канон:** `docs/gameDocs/rules.md` v0.5 `§1` (детерминизм/представление), `§2` (граф), `§6` (знание из донесений; карта — представление `state.Knowledge`), `§4`/`§6` (Red-логистика/донесения не показываются; фильтр — FS-028). Правки `rules.md`/`AGENTS.md` не предусмотрены.
+- **Границы:** только слой представления (`MapRenderer`/`MapCommand`, Console fixtures); без изменения симуляции, знания, приказов, сохранения, контента, `FS-005` топологического вида. Изоляция знания/логистики по стороне — scope FS-028 (`T-80`/`T-82`), FS-029 её не дублирует; миграция контента — `T-87` (до Wave 15).
+- **ID-резервирование (PI-040):** `T-84`–`T-86` — FS-029 (после `T-79`–`T-83`/`T-87` FS-028); `T-68`–`T-71` (Wave 9) не занимаются; `T-87` зарезервирован за FS-028; `T-88+` не резервируются. В путях/командах — только `fs029-*`/`fs029_*`/`fs027_*` (существующий контент), без draft-ID чужих волн.
 - **TD cross-check (PI-039):** см. «FS-029 — TD cross-check (PI-039)» ниже. Блокирующего открытого `TD-*` на UI-пути FS-029 нет; TD-кандидат «общий `DeliveredReports`/`PlayerKnowledge` без фильтра» — scope FS-028, не дублируется.
 
 ## Формат и правила работы (FS-029)
@@ -1810,8 +1889,8 @@ waves:
 
 | Волна | Задачи | Зависимости | Параллельные группы (launch-план) | Сценарий проверок волны (gate) | Заметки |
 |---|---|---|---|---|---|
-| Wave 15 — FS-029: контракт глифов и геометрия | `T-84` | Wave 14; `T-84` без intra-wave зависимостей | G1=`T-84` | Build/test; `ContentLoaderTests` (`_10x10`); TTY `_10x10` M1–M4/M6; pathspec; PI-024 | База — ветка Wave 14 после merge; ветка `wave/15-fs029-render-foundation`; 10×10 одним блоком, без `Сектор`; ширина ≤45. |
-| Wave 16 — FS-029: семантика знания, цвет и TTY-приёмка | `T-85`, `T-86` | Wave 15; `T-86` после `T-85` | G1=`T-85`; G2=`T-86` | Build/test; TTY `_10x10` M1–M9; `NO_COLOR` M7; `_30`/`_partial` M8/M9; детерминизм ×2; pathspec; PI-024 | База — ветка Wave 15 после merge; ветка `wave/16-fs029-readability-acceptance`; TTY fixtures 30/partial; FS-027 fallback/compact не деградируют. |
+| Wave 15 — FS-029: контракт глифов и геометрия | `T-84` | Wave 14; `T-84` без intra-wave зависимостей | G1=`T-84` | Build/test; `ContentLoaderTests` (`_10x10`); TTY `_10x10` M1–M4/M6; pathspec; PI-024 | База — ветка Wave 14 после merge; ветка `wave/15-fs029-render-foundation`; контент уже v0.5 (`T-87`), TTY-baseline после миграции; 10×10 одним блоком, без `Сектор`; ширина ≤45. |
+| Wave 16 — FS-029: семантика знания, цвет и TTY-приёмка | `T-85`, `T-86` | Wave 15; `T-86` после `T-85` | G1=`T-85`; G2=`T-86` | Build/test; TTY `_10x10` M1–M9; `NO_COLOR` M7; `_30`/`_partial` M8/M9; детерминизм ×2; pathspec; PI-024 | База — ветка Wave 15 после merge; ветка `wave/16-fs029-readability-acceptance`; TTY fixtures 30/partial; FS-027 fallback/compact не деградируют; baseline учитывает per-side логистику v0.5. |
 
 ## Сценарии проверок волн (FS-029, для verifier)
 
@@ -1821,7 +1900,7 @@ waves:
 - «Дублировать `Как проверить` `T-XX`» = выполнить команды/шаги задачи и подтвердить утверждения.
 - **PI-024:** известное неразрешённое нарушение `rules.md` на production-пути (включая показ скрытой истины/Red-донесений на карте) — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «Заметки» не закрывают acceptance-остаток (PI-037).
 - **Pathspec (PI-025):** для «нет новых типов/проектов» — `git diff <base>...<head> -- '*.cs'`/`'*.slnx'`/`'*.csproj'`; LSP не заменяет pathspec (PI-027).
-- **Ограничения:** FS-029 не меняет `Content/scenarios/**` (включая `fs027_staff_map_10x10.json`), `Content/friction.json`, `Content/reports.json`, `Kriegsspiel.Core/**` (кроме тестов контента в `T-84`), `Kriegsspiel.Core/Persistence/**`, `Kriegsspiel.Console/Startup/**`, `Kriegsspiel.Console/Commands/OrderBuilder.cs`, `AGENTS.md`, `docs/gameDocs/rules.md`.
+- **Ограничения:** FS-029 не меняет `Content/scenarios/**` (уже мигрированы в v0.5 `T-87`), `Content/friction.json`, `Content/reports.json`, `Kriegsspiel.Core/**` (кроме тестов контента в `T-84`), `Kriegsspiel.Core/Persistence/**`, `Kriegsspiel.Console/Startup/**`, `Kriegsspiel.Console/Commands/OrderBuilder.cs`, `AGENTS.md`, `docs/gameDocs/rules.md`.
 
 **Контрольные negative-list (PI-037; `<base>` — база соответствующей волны):**
 - `git diff --unified=0 <base>...<head> -- '*.cs' | grep -E '^\+.*\b(class|record|struct|interface|enum)\b'` — пусто.
@@ -1832,7 +1911,7 @@ waves:
 
 ### Wave 15 — FS-029: контракт глифов и геометрия
 
-- **База волны:** ветка Wave 14 после merge (`wave/14-fs028-integration-acceptance` @ post-merge); ветка `wave/15-fs029-render-foundation`; волновой дифф — от базы Wave 15.
+- **База волны:** ветка Wave 14 после merge (`wave/14-fs028-ai-integration-acceptance` @ post-merge); ветка `wave/15-fs029-render-foundation`; волновой дифф — от базы Wave 15.
 - **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`; `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ContentLoaderTests"`.
 - **Проверки `T-84` (M1–M4/M6):**
   - TTY `fs027_staff_map_10x10` с `fs029_staff_10x10.stdin`: `timeout 120 script -qec "stty cols 120 rows 40; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_10x10" /tmp/opencode/fs029-t84-10x10.log < Kriegsspiel.Console/Fixtures/fs029_staff_10x10.stdin` — код 0, `Сценарий завершён.`; нет строки `Сектор`; ровно 10 строк клеток; ширина каждой строки сетки ≤45 (wcwidth, без ANSI); все 10 строк одинаковой ширины; стартовые offset'ы ячеек в шапке и строках совпадают.
@@ -1873,7 +1952,7 @@ waves:
   - `Kriegsspiel.Console/Fixtures/fs029_staff_10x10.stdin` (новый)
   - `Kriegsspiel.Core.Tests/ContentLoaderTests.cs`
   - Не трогать `Kriegsspiel.Console/Commands/MapCommand.cs`, `Kriegsspiel.Console/Startup/**`, `Kriegsspiel.Console/Commands/JournalRenderer.cs`, `Kriegsspiel.Console/Commands/OrderBuilder.cs`, `Kriegsspiel.Core/**` (кроме `ContentLoaderTests`), `Content/**`, `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`; не создавать новые типы/проекты.
-- **Зависимости:** Wave 14 (FS-028); Wave 15 G1.
+- **Зависимости:** Wave 14 (FS-028; контент уже v0.5 после `T-87`); Wave 15 G1.
 - **Что сделать:**
   1. Ввести контракт глифов ширины 1 (ASCII-safe): местность `,` Open, `^` Forest, `#` Village, `~` River, `=` Bridge; свои `I` Infantry, `A` Artillery, `R` Recon, `H` HQ, отсутствие — пробел; знание `?` Occupied, `o` Empty, `-` NoData, `!` Stale. Запрещены `⌂` (U+2302), `·` (U+00B7), `×` (U+00D7), U+FFFD; глифы попарно различны и не являются префиксами друг друга.
   2. Переработать `BuildGridMap`: клетка фиксированной ширины 3 без `zoneId`; три фиксированные позиции (местность/свои/знание); разделитель клеток — один ASCII-пробел/`|`; строка-префикс `A | ` с ASCII `|` (не U+2502); без `.TrimEnd()`-съезда; все строки одинаковой отображаемой ширины; шапка `A`–`J` и `01`…`10`.
@@ -1952,9 +2031,9 @@ waves:
 
 ## FS-029 — TD cross-check (PI-039)
 
-Проверено по `docs/projectDocs/tech-debt.md` @ `master@e223621` (TD-001…TD-010). Статусы не переписываются (вне ownership); блокирующего открытого `TD-*` на UI-пути FS-029 нет.
+Проверено по `docs/projectDocs/tech-debt.md` @ `master@6e9de5d` (TD-001…TD-010; v0.5). Статусы не переписываются (вне ownership); блокирующего открытого `TD-*` на UI-пути FS-029 нет.
 
-| TD | Фактическое состояние на `e223621` | Влияние на FS-029 | Решение / owning |
+| TD | Фактическое состояние на `6e9de5d` | Влияние на FS-029 | Решение / owning |
 |---|---|---|---|
 | `TD-001` (non-zone `PreserveStrength`) | Закрыт `T-73`; `tech-debt.md` `open` — наблюдение | Нет: карта не читает цели | Вне scope. |
 | `TD-002` (`MetricCalculator.Failures`) | `open`; AAR/метрики не в UI-карте | Нет | Вне scope. |
@@ -1964,9 +2043,9 @@ waves:
 | `TD-006` (AI-scaffolding/legacy `Report.Create`) | Фактически устранён `T-64`/`T-65`; `tech-debt.md` `open` — наблюдение | Нет | Вне scope. |
 | `TD-007` (случайные `Guid`-defaults) | `open`; рендер не создаёт id | Нет | Вне scope; FS-029 сортирует по `zoneId`/координатам, не вводит случайность. |
 | `TD-008` (мёртвый `Llm`) | Фактически устранён `T-64`/`T-65`; `tech-debt.md` `open` — наблюдение | Нет | Вне scope. |
-| `TD-009` (extended DTO) | Фактически устранён `T-64`/`T-65`; `tech-debt.md` `open` — наблюдение | Нет | Вне scope; persistence не меняется. |
+| `TD-009` (extended DTO) | Фактически устранён `T-64`/`T-65`; `tech-debt.md` `open` — наблюдение | Нет: persistence v3 введён FS-028 `T-87`, FS-029 его не меняет | Вне scope; FS-029 persistence не трогает. |
 | `TD-010` (RNG-контракт) | `open`; рендер не использует PRNG | Нет | Вне scope. |
-| **TD-кандидат FS-028** (общий `DeliveredReports`/`PlayerKnowledge` без фильтра стороны) | **Scope FS-028** (`T-80`/`T-81`/`T-82`/`T-83`); FS-029 не дублирует | Нет: карта читает `state.Knowledge` как есть | Вне scope FS-029; не исправлять модель в `T-84`–`T-86`. |
+| **TD-кандидат FS-028** (общий `DeliveredReports`/`PlayerKnowledge`/логистика без фильтра стороны) | **Scope FS-028** (`T-87`/`T-80`/`T-81`/`T-82`/`T-83`); FS-029 не дублирует | Нет: карта читает `state.Knowledge` как есть | Вне scope FS-029; не исправлять модель в `T-84`–`T-86`. |
 
 **Итог PI-039:** блокирующего residual нет; FS-029 не дублирует изоляцию знания и не меняет production-модель.
 
@@ -1979,15 +2058,16 @@ waves:
 - **Цвет:** опциональный избыточный акцент; при `NO_COLOR`/non-TTY ANSI отсутствует, plain-text информативен.
 - **Тесты:** Console вне `Kriegsspiel.Core.Tests`; новые тест-проекты/типы запрещены; приёмка — TTY first-class (PI-042) + `ContentLoaderTests` для контента. Новые тестовые классы не создаются.
 - **FS-027 не переписывается:** `_30`/`_partial`/compact/fallback/`MapCommand`-порядок сохраняются; регрессия обязательна.
+- **Контент v0.5:** все `fs027_staff_map_*` мигрированы `T-87` (только поля штабов/пулов); FS-029 читает их read-only; TTY-baseline снимается после миграции и учитывает per-side логистику (счётчики/события).
 - **Процесс:** PI-036 self-check, PI-037 negative-list, PI-038 ownership, PI-039 TD, PI-040 ID, PI-042 TTY, PI-043 report, PI-044 rebuild, PI-045 handoff, PI-046 adoption — см. общий self-check ниже.
 
 ## Launch-план FS-029 (машиночитаемая часть для orchestrator)
 
 ```yaml
-base: master@e223621
-plan_revision: r14
-plan_branch: arch/fs028-029-decomp-r1
-plan_worktree: /tmp/opencode/ks-arch-fs028-029-decomp-r1
+base: master@6e9de5d
+plan_revision: r15
+plan_branch: arch/fs028-029-v05-fix-r1
+plan_worktree: /tmp/opencode/ks-arch-fs028-029-v05-fix-r1
 feature: FS-029
 wave_branch_pattern: "wave/<N>-<slug>"
 task_branch_pattern: "task/T-XX-<kebab-slug>"
@@ -1996,8 +2076,8 @@ id_reservations:
   occupied:
     "T-67": "other branches"
     "T-68..T-71": "Wave 9 (FS-012), unmarged"
-    "T-72..T-78": "Waves 8/10-12 merged"
-    "T-79..T-83": "FS-028 plan"
+    "T-72..T-86": "Waves 8/10-12 merged or reserved (FS-028/FS-029)"
+    "T-87": "FS-028 v0.5 foundation/migration"
   reserved_for_fs029: [T-84, T-85, T-86]
 constraints:
   new_projects: forbidden
@@ -2006,10 +2086,10 @@ constraints:
   dual_engine: forbidden
   legacy_fallback: forbidden
   tech_debt: none
-  rules_md: unchanged
+  rules_md: "v0.5 merged at 6e9de5d; FS-029 does not change rules.md"
   agents_md: unchanged
-  content_scenarios: unchanged
-  persistence: unchanged
+  content_scenarios: "read-only; already migrated to v0.5 by T-87"
+  persistence: "unchanged by FS-029 (v3 introduced by T-87)"
   console_startup: unchanged
   order_builder: unchanged
   compact_thresholds: unchanged
@@ -2018,7 +2098,7 @@ waves:
     feature: FS-029
     slug: fs029-render-foundation
     depends: [14]
-    base: wave/14-fs028-integration-acceptance
+    base: wave/14-fs028-ai-integration-acceptance
     branch_pattern: "wave/15-fs029-render-foundation"
     groups:
       - [T-84]
@@ -2041,14 +2121,15 @@ waves:
 
 ## FS-028/FS-029 — Pre-gate self-check (PI-036)
 
-`architect` заполнил до передачи на gate; `verifier` проверяет наличие/полноту. **Результат:** self-check выполнен; ветки волн не создавались, код не менялся.
+`architect` заполнил до передачи на gate; `verifier` проверяет наличие/полноту. **Результат r15:** self-check выполнен; ветки волн не создавались, код не менялся.
 
-- [x] **База:** Wave 13/15 `base: master@e223621`; `git rev-parse e223621` = `e223621`. Wave 14 — `wave/13-fs028-ai-knowledge-foundation` после merge; Wave 15 — `wave/14-fs028-integration-acceptance` после merge; Wave 16 — `wave/15-fs029-render-foundation` после merge. Новые файлы базы: `FS-028`/`FS-029` спеки, `fs027_staff_map_10x10.json` (tracked, read-only) — учтены в ownership/проверках; `Content/scenarios/test_01.json`/`crossing_01.json` не меняются.
-- [x] **Критерий вердикта (PI-024):** в сценариях Wave 13–16 есть пункт «известное нарушение `rules.md` на production-пути (скрытая истина/Red-донесения игроку) — `failed`/`blocked` + эскалация/owning `T-*`, не `passed`». C5 FS-028 и M1–M9 FS-029 — отдельные machine-checkable проверки.
-- [x] **Pathspec (PI-025):** для «нет новых типов/проектов» указаны `git diff <base>...<head> -- '*.cs'`, `-- '*.slnx' '*.csproj'` с ожидаемым результатом; несфильтрованный diff не используется (PI-027).
-- [x] **Diff-base:** у `T-79`/`T-80` — `master@e223621...HEAD`; у `T-81` — `wave/13-fs028-ai-knowledge-foundation...HEAD`; у `T-82` — `<t82-base>` = ветка Wave 14 после merge `T-81`; у `T-83` — ветка Wave 14 после merge `T-81`/`T-82`; у `T-84` — `wave/14-fs028-integration-acceptance...HEAD`; у `T-85` — `wave/15-fs029-render-foundation...HEAD`; у `T-86` — `<t86-base>` = ветка Wave 16 после merge `T-85`; точечные диффы — от task-базы, а не весь волновой diff.
-- [x] **Ownership:** каждый пункт «Что сделать» и каждый negative-list токен отображён в `Владеет файлами` либо в явной зависимости: FS-028 — модель/доктрина `T-79` (`EnemyDoctrine`/тесты), канал/изоляция `T-80` (`Arbiter`/тесты), production/сценарий `T-81` (`GameLoop`/контент/fixture/`ContentLoaderTests`), экраны `T-82` (`ReportRenderer`/`JournalRenderer`/`SituationCommand`), приёмка `T-83` (`ReportTests`/`PersistenceTests`/fixture); FS-029 — grid/legend/geometry `T-84` (`MapRenderer`/fixture/`ContentLoaderTests`), семантика/цвет/деталь `T-85` (`MapRenderer`/`MapCommand`), TTY `_30`/`_partial` `T-86` (fixtures). Транзитивные call-sites (`GameLoop`/`ReportRenderer`/`JournalRenderer`/`SituationCommand`/`MapRenderer`/`MapCommand`/`ContentLoaderTests`) перечислены; `Persistence`/`OrderBuilder`/`Startup`/`Content` явно «не трогать» (кроме `T-81`-контента/`T-84`-тестов).
-- [x] **Критерий покрытия (PI-037):** broad-строки «соперник действует только по своему знанию», «нет дублей/экономия курьеров», «детерминизм/save-load», «экраны не показывают Red-донесения», «10×10 читаема/не вытянута», «легенда полная», «ни одна зона не теряется», «NO_COLOR сохраняет смысл» разложены в negative-list/grep/TTY-assertions/exact-set (C1–C6, M1–M9) либо в allowed-residual с owner; «Заметки» не закрывают остаток.
-- [x] **TD (PI-039):** таблицы «FS-028 — TD cross-check» и «FS-029 — TD cross-check» полны (TD-001…TD-010 + TD-кандидат); `TD-001`/`TD-003` закрыты `T-72`/`T-73`, `TD-006`/`TD-008`/`TD-009` фактически устранены `T-64`/`T-65`; открытые TD-002/004/005/007/010 — вне scope с причиной; TD-007/TD-010 покрыты проверками детерминизма FS-028; TD-кандидат FS-028 имеет owning `T-80`/`T-81`/`T-82`/`T-83`. Канон-неоднозначностей нет (FS-028/FS-029 `ready_for_decomposition`, открытых вопросов нет); M3-трактовка FS-029 зафиксирована как test-scope.
-- [x] **ID (PI-040):** `T-79`–`T-83` = max(mainline `T-78` ∪ открытые plan-refs `T-67`, `T-68`–`T-71`) + 1; `T-84`–`T-86` — следующие; резервирование записано; в путях/командах нет draft-ID чужих волн (`T-68`/`T-69`/`T-70`/`T-71`), используются `fs028-*`/`fs029-*`/`fs027_*`.
-- [x] **Adoption (PI-046):** в план внедрены PI-036 (self-check), PI-037 (negative-list/«Заметки»), PI-038 (ownership/транзитивные fixup), PI-039 (TD cross-check), PI-040 (ID), PI-042 (TTY first-class), PI-043 (per-task report до wave-tip), PI-044 (rebuild merge при сдвиге `master`), PI-045 (handoff vs docs-only), PI-046 (adoption-tracking). PI-041 (EOL) — инфраструктурное ограничение среды, не меняется этим планом; фиксируется как риск.
+- [x] **База:** Wave 13 `base: master@6e9de5d` (merge v0.5); Wave 14 — `wave/13-fs028-v05-foundation` после merge; Wave 15 — `wave/14-fs028-ai-integration-acceptance` после merge; Wave 16 — `wave/15-fs029-render-foundation` после merge. Новые файлы базы: `rules.md` v0.5 + handoff `rules-auditor-enemy-hq-r1.md`; 5 сценариев мигрируются `T-87` до Wave 14; `fs027_staff_map_*` после `T-87` read-only. `rules.md` v0.5 отражает N-10 (per-side HQ/пул, strict-схема).
+- [x] **Критерий вердикта (PI-024):** в сценариях Wave 13–16 есть пункт «известное нарушение `rules.md` на production-пути (скрытая истина, Red-донесения/Red-логистика игроку, legacy-дефолт схемы) — `failed`/`blocked` + эскалация/owning `T-*`, не `passed`». C5/M5/M6 FS-028 и M1–M9 FS-029 — отдельные machine-checkable проверки.
+- [x] **Pathspec (PI-025):** для «нет новых типов/проектов» указаны `git diff <base>...<head> -- '*.cs'`, `-- '*.slnx' '*.csproj'` с ожидаемым результатом; несфильтрованный diff не используется (PI-027). Разрешённые изменения: `T-87` — `Content/scenarios/*.json` только поля штабов/пулов + `Persistence/**` v3; `T-83` — `Persistence/**` только при несоответствии M8.
+- [x] **Diff-base:** у `T-87` — `master@6e9de5d...HEAD`; у `T-79`/`T-80` — `wave/13-fs028-v05-foundation...HEAD`; у `T-81` — task-база после merge `T-79`/`T-80`; у `T-82` — `<t82-base>` = ветка Wave 14 после merge `T-81`; у `T-83` — после merge `T-81`/`T-82`; у `T-84` — `wave/14-fs028-ai-integration-acceptance...HEAD`; у `T-85` — `wave/15-fs029-render-foundation...HEAD`; у `T-86` — `<t86-base>` = ветка Wave 16 после merge `T-85`; точечные диффы — от task-базы, а не весь волновой diff.
+- [x] **Ownership:** каждый пункт «Что сделать» и каждый negative-list токен отображён в `Владеет файлами` либо в явной зависимости: FS-028 — foundation `T-87` (`Scenario`/`ContentLoader`/`ScenarioBundle`/`GameState`/`Courier`/`CourierPool`/`IReportNarrator`/`Persistence`/5 сценариев/`ContentLoaderTests`/`PersistenceTests`/`DomainInvariantsTests`/`TestContent` + механические fixups), модель/доктрина `T-79` (`EnemyDoctrine`/тесты), канал/изоляция `T-80` (`Arbiter`/тесты), production/сценарий `T-81` (`GameLoop`/новый контент/fixture/`ContentLoaderTests`), экраны/логистика `T-82` (`ReportRenderer`/`JournalRenderer`/`SituationCommand`), приёмка `T-83` (`ReportTests`/`PersistenceTests`/`Persistence` при M8/fixture); FS-029 — grid/legend/geometry `T-84` (`MapRenderer`/fixture/`ContentLoaderTests`), семантика/цвет/деталь `T-85` (`MapRenderer`/`MapCommand`), TTY `_30`/`_partial` `T-86` (fixtures). Транзитивные call-sites (`GameLoop`/`ReportRenderer`/`JournalRenderer`/`SituationCommand`/`MapRenderer`/`MapCommand`/`ContentLoaderTests`) перечислены; `OrderBuilder`/`Startup`/`Content/friction.json`/`Content/reports.json` явно «не трогать» (кроме `T-81`-контента/`T-84`-тестов).
+- [x] **Миграция/схема:** 5 сценариев мигрируются `T-87` (только `hqZone*`/`courierPool.*`; значения `hqZoneRed` зафиксированы в карточке); `persistence_schema` — v3 (два HQ, пулы сторон, `Courier.Faction`); старые v2-сейвы отклоняются с сообщением (M8), миграция не планируется (продуктовый импорт — отдельный запрос, не блокер gate).
+- [x] **Критерий покрытия (PI-037):** broad-строки «соперник действует только по своему знанию», «нет дублей/экономия курьеров», «детерминизм/save-load», «экраны не показывают Red-донесения/логистику», «10×10 читаема/не вытянута», «легенда полная», «ни одна зона не теряется», «NO_COLOR сохраняет смысл» разложены в negative-list/grep/TTY-assertions/exact-set (C1–C6, M1–M9, M1–M8) либо в allowed-residual с owner; «Заметки» не закрывают остаток.
+- [x] **TD (PI-039):** таблицы «FS-028 — TD cross-check» и «FS-029 — TD cross-check» полны (TD-001…TD-010 + TD-кандидат + миграция v0.4→v0.5); `TD-001`/`TD-003` закрыты `T-72`/`T-73`, `TD-006`/`TD-008`/`TD-009` фактически устранены `T-64`/`T-65`; открытые TD-002/004/005/007/010 — вне scope с причиной; TD-007/TD-010 покрыты проверками детерминизма FS-028; TD-кандидат FS-028 имеет owning `T-87`/`T-80`/`T-81`/`T-82`/`T-83`. Канон v0.5 финализирован (impact-list §6–§7); `FS-028` спека актуализируется `analyst` параллельно — gate проверяет её `ready_for_decomposition` и соответствие v0.5, иначе `gate_failed`/эскалация `analyst` (не домысливание).
+- [x] **ID (PI-040):** `T-79`–`T-83` — FS-028 (max(mainline `T-78` ∪ открытые plan-refs `T-67`, `T-68`–`T-71`) + 1); `T-84`–`T-86` — FS-029; `T-87` — следующий свободный после `T-86` (FS-028 foundation), `T-88+` не резервируются; `T-67`–`T-86` не занимаются повторно; в путях/командах нет draft-ID чужих волн, используются `fs028-*`/`fs029-*`/`fs027_*`.
+- [x] **Adoption (PI-046):** в план внедрены PI-036 (self-check), PI-037 (negative-list/«Заметки»), PI-038 (ownership/транзитивные fixup), PI-039 (TD cross-check), PI-040 (ID), PI-042 (TTY first-class), PI-043 (per-task report до wave-tip), PI-044 (rebuild merge при сдвиге `master`), PI-045 (handoff vs docs-only), PI-046 (adoption-tracking). PI-041 (EOL) — инфраструктурное ограничение среды, не меняется этим планом; фиксируется как риск. M1–M8 impact-list встроены в критерии/тесты; legacy `hqZone`/`enemyHq`-проверки заменены положительными per-side проверками.
