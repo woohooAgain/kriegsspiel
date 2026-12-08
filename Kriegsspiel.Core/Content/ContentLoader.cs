@@ -25,9 +25,7 @@ public sealed class ContentLoader
     };
 
     private static readonly HashSet<string> EdgeTypes = new(StringComparer.OrdinalIgnoreCase) { "Road", "Offroad" };
-    private static readonly HashSet<string> Factions = new(StringComparer.OrdinalIgnoreCase) { "Blue", "Red" };
     private static readonly HashSet<string> Postures = new(StringComparer.OrdinalIgnoreCase) { "March", "Defend", "Attack" };
-    private static readonly HashSet<string> ControlStates = new(StringComparer.OrdinalIgnoreCase) { "Achieved", "Contested", "Failed" };
 
     public ScenarioBundle Load(string scenarioPath, string frictionPath, string reportsPath)
     {
@@ -222,14 +220,14 @@ public sealed class ContentLoader
             throw new ContentValidationException($"Scenario '{scenario.Id}': at least one objective is required.");
 
         var zoneIds = EnsureUniqueIds(scenario.Zones.Select(z => z.Id), "zone", $"scenario '{scenario.Id}'");
-        var unitIds = EnsureUniqueIds(scenario.Units.Select(u => u.Id), "unit", $"scenario '{scenario.Id}'");
+        EnsureUniqueIds(scenario.Units.Select(u => u.Id), "unit", $"scenario '{scenario.Id}'");
 
         if (!zoneIds.Contains(scenario.HqZoneId))
             throw new ContentValidationException($"Scenario '{scenario.Id}': hqZone references unknown zone '{scenario.HqZoneId}'.");
 
         ValidateZones(scenario, zoneIds);
         ValidateUnits(scenario, zoneIds);
-        ValidateObjectives(scenario, zoneIds, unitIds);
+        ValidateObjectives(scenario, zoneIds);
         ValidateConnectivity(scenario, zoneIds);
     }
 
@@ -330,7 +328,7 @@ public sealed class ContentLoader
             throw new ContentValidationException($"Scenario '{scenarioId}': unit '{unitId}' trait '{name}' must be in [0,3].");
     }
 
-    private static void ValidateObjectives(Scenario scenario, HashSet<string> zoneIds, HashSet<string> unitIds)
+    private static void ValidateObjectives(Scenario scenario, HashSet<string> zoneIds)
     {
         var weightSum = 0.0;
         foreach (var objective in scenario.Objectives)
@@ -338,47 +336,16 @@ public sealed class ContentLoader
             if (objective.Weight <= 0)
                 throw new ContentValidationException($"Scenario '{scenario.Id}': objective weight must be > 0.");
             weightSum += objective.Weight;
-            ValidateObjectiveTargets(scenario.Id, objective, zoneIds, unitIds);
-            foreach (var minute in objective.ControlMinutes)
-            {
-                if (minute < scenario.StartMinute || minute > scenario.EndMinute)
-                    throw new ContentValidationException($"Scenario '{scenario.Id}': objective control minute {minute} must be within scenario bounds.");
-            }
-            if (!string.IsNullOrWhiteSpace(objective.TargetFaction))
-                ValidateEnumString(objective.TargetFaction, Factions, $"Scenario '{scenario.Id}': objective targetFaction");
-            if (objective.ControlStateWeights.Count > 0)
-            {
-                foreach (var (state, w) in objective.ControlStateWeights)
-                {
-                    ValidateEnumString(state, ControlStates, $"Scenario '{scenario.Id}': objective control state");
-                    if (w < 0 || w > 1)
-                        throw new ContentValidationException($"Scenario '{scenario.Id}': objective control state weight for '{state}' must be in [0,1].");
-                }
-            }
+            ValidateObjectiveTargets(scenario.Id, objective, zoneIds);
         }
 
         if (!AreClose(weightSum, 1.0))
             throw new ContentValidationException($"Scenario '{scenario.Id}': objectives weight sum must be 1 (actual {FormatDouble(weightSum)}).");
     }
 
-    private static void ValidateObjectiveTargets(string scenarioId, Objective objective, HashSet<string> zoneIds, HashSet<string> unitIds)
+    private static void ValidateObjectiveTargets(string scenarioId, Objective objective, HashSet<string> zoneIds)
     {
-        switch (objective.Type)
-        {
-            case ObjectiveType.HoldZone:
-            case ObjectiveType.NoEnemyCombatEffectiveInZone:
-                RequireZoneRef(scenarioId, objective.Zone, zoneIds, objective.Type.ToString());
-                break;
-            case ObjectiveType.PreserveStrength:
-                RequireUnitRef(scenarioId, objective.Unit, unitIds, objective.Type.ToString());
-                break;
-            case ObjectiveType.DelayEnemy:
-                if (!string.IsNullOrWhiteSpace(objective.Zone))
-                    RequireZoneRef(scenarioId, objective.Zone, zoneIds, objective.Type.ToString());
-                break;
-            case ObjectiveType.DisableEnemyStrength:
-                break;
-        }
+        RequireZoneRef(scenarioId, objective.Zone, zoneIds, objective.Type.ToString());
     }
 
     private static void ValidateConnectivity(Scenario scenario, HashSet<string> zoneIds)
@@ -413,12 +380,6 @@ public sealed class ContentLoader
     {
         if (string.IsNullOrWhiteSpace(zoneId) || !zoneIds.Contains(zoneId))
             throw new ContentValidationException($"Scenario '{scenarioId}': {context} references unknown zone '{zoneId}'.");
-    }
-
-    private static void RequireUnitRef(string scenarioId, string? unitId, HashSet<string> unitIds, string context)
-    {
-        if (string.IsNullOrWhiteSpace(unitId) || !unitIds.Contains(unitId))
-            throw new ContentValidationException($"Scenario '{scenarioId}': {context} references unknown unit '{unitId}'.");
     }
 
     private static void ValidateFriction(FrictionTable f)
@@ -465,14 +426,6 @@ public sealed class ContentLoader
                 throw new ContentValidationException($"{scope}: duplicate {kind} id '{id}'.");
         }
         return set;
-    }
-
-    private static void ValidateEnumString(string? value, HashSet<string> allowed, string path, bool allowOther = false)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            throw new ContentValidationException($"{path} is required.");
-        if (!allowed.Contains(value) && !allowOther)
-            throw new ContentValidationException($"{path} has invalid value '{value}'.");
     }
 
     private static void ValidateProbability(double value, string path)

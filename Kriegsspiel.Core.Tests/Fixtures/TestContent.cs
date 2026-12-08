@@ -52,7 +52,7 @@ public static class TestContent
             ],
             Objectives =
             [
-                new Objective { Type = ObjectiveType.HoldZone, Zone = "B", UntilMinute = 480, ControlMinutes = [420, 480], Weight = 1.0 }
+                new Objective { Type = ObjectiveType.HoldZone, Zone = "B", Weight = 1.0 }
             ]
         },
         Friction = new FrictionTable(),

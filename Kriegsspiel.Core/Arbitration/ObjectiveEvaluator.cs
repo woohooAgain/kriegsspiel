@@ -91,9 +91,6 @@ public sealed class ObjectiveEvaluator
         if (!string.IsNullOrWhiteSpace(objective.Zone))
             return ZoneControl(objective.Zone, state);
 
-        if (objective.Type == ObjectiveType.PreserveStrength && !string.IsNullOrWhiteSpace(objective.Unit))
-            return StrengthState(objective, state);
-
         return (ControlState.Failed, 0.0);
     }
 
@@ -118,21 +115,6 @@ public sealed class ObjectiveEvaluator
         if (friendly)
             return (ControlState.Achieved, 1.0);
         return (ControlState.Failed, 0.0);
-    }
-
-    private static (ControlState Control, double Fraction) StrengthState(Objective objective, GameState state)
-    {
-        if (!state.Units.TryGetValue(objective.Unit!, out var unit))
-            return (ControlState.Failed, 0.0);
-
-        int required = objective.MinPercent ?? 50;
-        bool preserved = unit.IsCombatEffective &&
-            unit.StrengthSnapshot > 0 &&
-            100.0 * unit.Strength / unit.StrengthSnapshot >= required;
-
-        return preserved
-            ? (ControlState.Achieved, 1.0)
-            : (ControlState.Failed, 0.0);
     }
 
     private static int EndMinute(Scenario scenario, GameState state)

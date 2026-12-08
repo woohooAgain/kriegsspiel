@@ -95,6 +95,32 @@ public class ObjectiveEvaluatorTests
     }
 
     [Fact]
+    public void ObjectiveType_IsExactlyHoldZone()
+    {
+        Assert.Equal(new[] { "HoldZone" }, Enum.GetNames<ObjectiveType>());
+    }
+
+    [Fact]
+    public void ObjectiveWithoutZone_IsFailedAndContributesZero()
+    {
+        var objective = new Objective
+        {
+            Type = ObjectiveType.HoldZone,
+            Weight = 1
+        };
+        var scenario = ScenarioWith([objective], 0.7);
+        var state = NewState(scenario, [Zone("A")], [Unit("U1", Faction.Blue, "A", 100)]);
+
+        var evaluation = new ObjectiveEvaluator().EvaluateObjective(objective, state, scenario);
+        Assert.Equal(ControlState.Failed, evaluation.Checks[0].Control);
+        Assert.Equal(0.0, evaluation.Fraction, 6);
+
+        var result = new ObjectiveEvaluator().Evaluate(scenario, state);
+        Assert.Equal(0.0, result.Score, 6);
+        Assert.False(result.IsVictory);
+    }
+
+    [Fact]
     public void Metrics_ExposeExactlyThreeV04Metrics()
     {
         var scenario = ScenarioWith(
