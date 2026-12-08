@@ -1,4 +1,4 @@
-# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r11 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`; r11: `T-72` ownership delta по review; r10/TD-001 `T-73` — отдельная ветка `arch/wave8-td001-r1@4166302`)
+# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r12 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`; r10: TD-001 zone-only `T-73`; r11: `T-72` ownership delta по review; r12: sync r10 `T-73` после merge `T-72`)
 
 Источник требований: `docs/gameDocs/rules.md` (редакция «Ядро движка v0.4», упрощённый MVP-scope). `docs/gameDocs/rules_extended.md` — только архив/справка, **не** целевые требования.
 
@@ -10,7 +10,9 @@
 - **Правка плана r7 (A2, добавляет `T-56a`):** продолжение ветки `arch/a1-t56-t59-todo-r1` (новый коммит поверх r6) от `wave/6-v04-core-mechanics`; по авторитетному заключению rules-auditor (`docs/projectDocs/reports/handoffs/rules-auditor-A2-status-string-r1.md §5`) канонический код-токен статуса — `"FailedRejected"` (единый бакет `Failed/Rejected` §7), `rules.md` не меняется. Residue `ExecutionResolver.FailOrder` (`"Failed/Rejected"`) приводится отдельной малой задачей `T-56a` (ownership вне `T-56`) до `T-59`, чтобы метрика §7 не зависела от двух написаний.
 - **Правка плана r8 (Wave 8 gate fix, B1–B5):** ветка `arch/wave8-gatefix-r1` от `master` @ `c613f50` (worktree `/tmp/opencode/ks-arch-wave8-gatefix-r1`); закрывает gate-блокеры `docs/projectDocs/reports/handoffs/verifier-gate-wave8-r1.md` B1–B5: явная база волны 8 `master@c613f50`, пункт PI-024 в критерии волны, pathspec-проверка и ownership `Content/friction.json`/`Content/reports.json` в `T-65`, явная база диффа в `T-66`. `rules.md`/`AGENTS.md` не меняются.
 - **Правка плана r9 (Wave 8, блокер W8-1 после `wave_failed`):** ветка `arch/wave8-triage-r1` от `wave/8-cleanup-docs` @ `d1d50a6` (worktree `/tmp/opencode/ks-arch-wave8-triage-r1`); по `docs/projectDocs/reports/wave-8-report.md` @ `verifier/wave8-mainline-merge-r1@cceddfb` подтверждён и уточнён residual excluded-механик, получивший owning `T-72`: `fact key`/противоречия, residual `ReportKind`/`GameEvent`, extended/мёртвые ключи `Content/friction.json`/`Content/reports.json`; добавлены machine-checkable negative-list проверки и точный v0.4-набор ключей/значений enum, чтобы критерий волны не зависел от «Заметок». Дополнительно в `T-72` включён `VictoryThreshold` (`TD-003`); non-zone `PreserveStrength` (`TD-001`) оставлен отдельной эскалацией `rules-auditor`. `rules.md`/`AGENTS.md` не меняются.
-- **Правка плана r11 (`T-72` ownership delta по review r1):** ветка `arch/wave8-t72-ownership-r1` от `wave/8-cleanup-docs` @ `8a8818b` (worktree `/tmp/opencode/ks-arch-wave8-t72-own-r1`); по `docs/projectDocs/reports/handoffs/verifier-T-72-r1-review.md` @ `verifier/T-72-r1@e6fe322` (`changes_requested`, только ownership) в карточку `T-72` точечно добавлены 3 вынужденных compile/negative-list файла с явными разрешёнными участками и устранено противоречие «прочие тестовые классы vs compile-fixup»: `Contracts/IGameRules.cs` (default-members `CourierReplacementMinutes`/`QuerySilenceMinutes`), `Persistence/GameStateMapper.cs` (перенос `Knowledge.Facts`), `Core.Tests/ObjectiveEvaluatorTests.cs` (`Knowledge.Facts`/`VictoryThreshold` fixups). `rules.md`/`AGENTS.md` не меняются; код не меняется. `r10`/`T-73` (TD-001) остаётся отдельной веткой `arch/wave8-td001-r1@4166302` до sync после merge `T-72` — здесь не дублируется.
+- **Правка плана r10 (Wave 8, `TD-001` по заключению rules-auditor):** ветка `arch/wave8-td001-r1` от `wave/8-cleanup-docs` @ `8a8818b` (worktree `/tmp/opencode/ks-arch-wave8-td001-r1`); по handoff `docs/projectDocs/reports/handoffs/rules-auditor-TD-001-r1.md` @ `rules-auditor/TD-001-r1@67c51a5` (`needs_change`: v0.4 zone-only, non-zone `PreserveStrength` в `crossing_01` — нарушение канона) добавлена корректирующая `T-73` «TD-001: zone-only цели v0.4 (`crossing_01` + `ObjectiveType`/`ObjectiveEvaluator`)» **после merge `T-72`**; сценарий/критерий волны 8 дополнены machine-checkable zone-only проверками. `rules.md`/`AGENTS.md` не меняются.
+- **Правка плана r11 (`T-72` ownership delta по review r1):** ветка `arch/wave8-t72-ownership-r1` от `wave/8-cleanup-docs` @ `8a8818b` (worktree `/tmp/opencode/ks-arch-wave8-t72-own-r1`); по `docs/projectDocs/reports/handoffs/verifier-T-72-r1-review.md` @ `verifier/T-72-r1@e6fe322` (`changes_requested`, только ownership) в карточку `T-72` точечно добавлены 3 вынужденных compile/negative-list файла с явными разрешёнными участками и устранено противоречие «прочие тестовые классы vs compile-fixup»: `Contracts/IGameRules.cs` (default-members `CourierReplacementMinutes`/`QuerySilenceMinutes`), `Persistence/GameStateMapper.cs` (перенос `Knowledge.Facts`), `Core.Tests/ObjectiveEvaluatorTests.cs` (`Knowledge.Facts`/`VictoryThreshold` fixups). `rules.md`/`AGENTS.md` не меняются; код не меняется.
+- **Правка плана r12 (sync r10 `T-73` после merge `T-72`):** ветка волны `wave/8-cleanup-docs` @ `92c695f` + merge `arch/wave8-td001-r1@4166302` (`--no-ff`); конфликт `docs/projectDocs/todo.md` разрешён вручную: сохранены r11 ownership delta `T-72` (3 файла с разрешёнными участками) и r10-содержимое `T-73` (карточка, сценарий/критерий, launch), `plan_revision` поднят до `r12`. Код/`rules.md`/`AGENTS.md` не менялись; merge-wave-диф — только `todo.md` + process-handoff `architect-TD001-T73-r1.md`.
 - **Предыдущий план r2** (`docs/arch-mvp-refactor-plan-r2` @ `13f197a`) **заменён полностью**: он сохранял совместимость, legacy-fallback и выносил удаление extended-кода за пределы плана. Эти требования отменены. Исторические отчёты не переписываются; `T-30`–`T-47` из r2 не выполняются.
 - **FS-*:** `N/A` — это миграция действующего канона `rules.md` на упрощённый MVP, а не новая фича/механика. Трассировка — напрямую к `rules.md §1–§7`.
 - **Техдолг:** не планируется; записи по переходу не создаются, задачи плана на них не ссылаются. §6-разрыв на resolver-пути закрывается задачами `T-54a`/`T-56`/`T-57`/`T-58`, а не `TD-*`.
@@ -72,10 +74,10 @@
   - `T-65` «Что сделать» п.1 (слияние `fact key`/противоречия) + п.2 (extended-поля/event-типы) + п.6 (конфигурация) → `T-72` (один ownership: механика `fact key` сквозная по Domain/Content/Console/Persistence/Tests; дробление даст пересекающийся ownership).
   - `T-65` «Заметки» (residual event-типы/`ReportKind`/`perBranch`) → `T-72`; отдельные заметки не закрывают owning-задачу (PI-024).
   - `TD-003` (`VictoryThreshold`) → `T-72`.
-  - `TD-001` (non-zone `PreserveStrength` в `crossing_01`; `ObjectiveType.PreserveStrength/DelayEnemy/DisableEnemyStrength/NoEnemyCombatEffectiveInZone`, `Objective.{Unit,TargetFaction,UntilMinute,MinPercent,Minutes,ControlMinutes,ControlStateWeights}`) → **не входит в `T-72`**: требует решения `rules-auditor` о допустимости non-zone целей в v0.4 (`rules.md §1 п.5/§7` — только целевые узлы); до решения волна не может быть `wave_passed`. Эскалация в BLOCKERS.
-  - `T-66` (docs) не затрагивается: `T-72` не удаляет файлы и не меняет структуру каталогов.
-- **TD (учёт `tech-debt.md`):** включается `TD-003` (часть про `VictoryThreshold`). Не включаются как вне W8-1 (другие причины/решения): `TD-001` (эскалация выше), `TD-002`, `TD-004`, `TD-005`, `TD-007`, `TD-010`; `TD-006`/`TD-008`/`TD-009` фактически устранены `T-64`/`T-65` (статусы в `tech-debt.md` не обновлялись — вне ownership `T-72`). Переходных `TD-*` не создаётся.
-- **Refs:** wave-8-report §W8-1; `docs/projectDocs/reports/task-T-65-extended-scaffolding-removal.md` §«Заметки / tech-debt»; сценарий/критерий волны 8 (ниже); карточка `T-72`; launch-план r9; `docs/projectDocs/tech-debt.md` TD-001/TD-003; `rules.md:4,82,94`.
+  - `TD-001` (non-zone `PreserveStrength` в `crossing_01`; `ObjectiveType.PreserveStrength/DelayEnemy/DisableEnemyStrength/NoEnemyCombatEffectiveInZone`, `Objective.{Unit,TargetFaction,UntilMinute,MinPercent,Minutes,ControlMinutes,ControlStateWeights}`) → **не входит в `T-72`** (чтобы не пересекаться ownership); закрывается отдельной `T-73` **после merge `T-72`**. Основание — заключение `rules-auditor` (`needs_change`): v0.4 строго zone-only (`rules.md §1 п.5/§7`), non-zone цель в `crossing_01` — нарушение канона; `rules.md` не меняется. До merge `T-73` волна не может быть `wave_passed`.
+  - `T-66` (docs) не затрагивается: `T-72`/`T-73` не удаляют файлы и не меняют структуру каталогов.
+- **TD (учёт `tech-debt.md`):** включается `TD-003` (часть про `VictoryThreshold`) в `T-72` и `TD-001` в `T-73`. Не включаются как вне W8-1 (другие причины/решения): `TD-002`, `TD-004`, `TD-005`, `TD-007`, `TD-010`; `TD-006`/`TD-008`/`TD-009` фактически устранены `T-64`/`T-65` (статусы в `tech-debt.md` не обновлялись — вне ownership `T-72`/`T-73`). Переходных `TD-*` не создаётся.
+- **Refs:** wave-8-report §W8-1; `docs/projectDocs/reports/handoffs/rules-auditor-TD-001-r1.md`; `docs/projectDocs/reports/task-T-65-extended-scaffolding-removal.md` §«Заметки / tech-debt»; сценарий/критерий волны 8 (ниже); карточки `T-72`/`T-73`; launch-план r10; `docs/projectDocs/tech-debt.md` TD-001/TD-003; `rules.md:3-4,13,82,94,96-103`.
 
 ## Сохраняющиеся жёсткие ограничения
 
@@ -139,7 +141,7 @@
 | Wave 5 — фундамент v0.4 | `T-50`–`T-54`, `T-54a` | нет; `T-51`–`T-53` после `T-50`; `T-54` после `T-53`; `T-54a` после `T-53`/`T-54` | G1=`T-50`; G2=`T-51`,`T-52`,`T-53`; G3=`T-54`; G4=`T-54a` | См. «Wave 5 — сценарий». Build + полный test + фильтры домена/часов/PRNG/контента/движения/донесений; unit-aware §6-strength на resolver-пути; нет новых проектов/типов. |
 | Wave 6 — механики ядра | `T-55`–`T-60`, `T-56a` | Wave 5 (включая `T-54a`); `T-55`–`T-58` после `T-54a`; `T-56a` после `T-55`/`T-56`, до `T-59`; `T-59` после `T-56` (A/`AmbiguityScorer.Score`) и `T-56a` (единый токен `FailedRejected`); `T-60` после `T-56`/`T-59` | G1=`T-55`,`T-56`,`T-57`,`T-58`; G1b=`T-56a`; G2=`T-59`; G3=`T-60` | См. «Wave 6 — сценарий». Build + полный test + фильтры transmission/understanding/execution/combat/recon/objective/doctrine; проверки формул §4–§7, unit-aware §6-strength и единого статус-токена `FailedRejected`. |
 | Wave 7 — интеграция, консоль, persistence, удаление LLM | `T-61`–`T-64`, `T-67` | Wave 6; `T-63` после `T-61`; `T-62` после `T-61`/`T-63`; `T-64` после `T-62`; `T-67` после `T-64`/`T-63`/`T-62` | G1=`T-61`; G2=`T-63`; G3=`T-62`; G4=`T-64`; G5=`T-67` | См. «Wave 7 — сценарий». Build + полный test + TTY `test_01`/`crossing_01` из keystroke-fixture + console save/load + отсутствие LLM (`appsettings.json`/repo-wide) и новых типов + PI-024-критерий + детерминизм `Report.Id`/`EffectiveOrder.Id`/id курьера/saved JSON (`T-67`). |
-| Wave 8 — удаление scaffolding и документация | `T-65`, `T-66`, `T-72` | Wave 7; `T-66` после `T-65`; `T-72` — корректирующая после `wave_failed` W8-1, база `wave/8-cleanup-docs@d1d50a6` | G1=`T-65`; G2=`T-66` (роль `docs-maintainer`); G3=`T-72` (корректирующая W8-1) | См. «Wave 8 — сценарий». Build/test зелёные; negative-list W8-1 пуст (`fact key`/противоречия, residual `ReportKind`/`GameEvent`/конфигурация); enum/config key-set точные; docs соответствуют v0.4; `AGENTS.md`/`rules.md` не изменены. |
+| Wave 8 — удаление scaffolding и документация | `T-65`, `T-66`, `T-72`, `T-73` | Wave 7; `T-66` после `T-65`; `T-72` — корректирующая после `wave_failed` W8-1, база `wave/8-cleanup-docs@d1d50a6`; `T-73` — TD-001 zone-only после merge `T-72` | G1=`T-65`; G2=`T-66` (роль `docs-maintainer`); G3=`T-72` (корректирующая W8-1); G4=`T-73` (TD-001 zone-only, последовательно после `T-72`) | См. «Wave 8 — сценарий». Build/test зелёные; negative-list W8-1 пуст (`fact key`/противоречия, residual `ReportKind`/`GameEvent`/конфигурация); zone-only цели (`ObjectiveType`/`crossing_01`) и enum/config key-set точные; docs соответствуют v0.4; `AGENTS.md`/`rules.md` не изменены. |
 
 ## Сценарии проверок волн (для verifier)
 
@@ -199,7 +201,7 @@
 
 ### Wave 8 — сценарий проверок волны (cleanup/docs)
 
-- **База волны:** `master@c613f50`; `wave/8-cleanup-docs` создана от неё; волновой дифф — `git diff c613f50..wave/8-cleanup-docs`. **База корректирующей `T-72`:** `wave/8-cleanup-docs@d1d50a6` (после merge `T-65`/`T-66`); повторная волновая проверка — на ветке волны после merge `T-72`.
+- **База волны:** `master@c613f50`; `wave/8-cleanup-docs` создана от неё; волновой дифф — `git diff c613f50..wave/8-cleanup-docs`. **База корректирующей `T-72`:** `wave/8-cleanup-docs@d1d50a6` (после merge `T-65`/`T-66`); **база `T-73`:** ветка волны после merge `T-72`. Повторная волновая проверка — на ветке волны после merge `T-72` и `T-73` (строго в этом порядке).
 - **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
 - **Проверки ограничений (pathspec, PI-025, база `c613f50`):**
   - `git diff --name-only c613f50..wave/8-cleanup-docs -- '*.slnx' '*.csproj'` — пусто (новых/изменённых проектов нет; `Kriegsspiel.AI` удалён в `T-64`).
@@ -215,9 +217,16 @@
   - `T-72` (=уточнение `TD-003`): `git grep -n 'VictoryThreshold' -- '*.cs' '*.json'` — пусто.
   - доставка по канону: `ExecutionResolverTests` утверждает `DeliveryMinute == EventMinute + T_leg_back` (min 5) для Arrival/Status/Contact; `git grep -nE 'BaseDelayMinutes|JitterMinutes' -- '*.cs'` — пусто.
   - knowledge без слияния/приоритизации: `DomainInvariantsTests`/`FogOfWarTests` утверждают, что все доставленные `Report` остаются в `DeliveredReports`/EventLog, `ZoneKnowledge` обновляется последним донесением без `Versions`/`Conflicting`/приоритизации (`rules.md:94`).
-  - smoke консоли (изменены `SituationCommand`/`MapCommand`/`MapRenderer`/`QueryCommand`): `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01" /tmp/opencode/w8-t68-test_01.log < Kriegsspiel.Console/Fixtures/test_01.stdin` — код 0, лог содержит `Сценарий завершён.`; два прогона с одинаковым seed дают идентичные `saves/*.json` после нормализации имени файла (регрессия `T-67`).
+  - smoke консоли (изменены `SituationCommand`/`MapCommand`/`MapRenderer`/`QueryCommand`): `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01" /tmp/opencode/w8-t72-test_01.log < Kriegsspiel.Console/Fixtures/test_01.stdin` — код 0, лог содержит `Сценарий завершён.`; два прогона с одинаковым seed дают идентичные `saves/*.json` после нормализации имени файла (регрессия `T-67`).
+- **TD-001 zone-only (авторитетные проверки `T-73`, после merge `T-72`):**
+  - контент zone-only: `git grep -nE '"type"[[:space:]]*:[[:space:]]*"(PreserveStrength|DelayEnemy|DisableEnemyStrength|NoEnemyCombatEffectiveInZone|EvacuateCivilians|BlockEvacuation)"' -- 'Content/scenarios/*.json'` — пусто; `crossing_01` содержит только `HoldZone` с существующей `zone`, сумма `weight` = 1.0, `WinThreshold` 0.7 достижим zone-only.
+  - модель/loader без non-zone целей: `git grep -nE 'ObjectiveType\.(PreserveStrength|DelayEnemy|DisableEnemyStrength|NoEnemyCombatEffectiveInZone)' -- '*.cs'` — пусто; `git grep -n 'StrengthState' -- '*.cs'` — пусто; в `Content/Objective.cs` нет non-zone полей (`Unit|TargetFaction|UntilMinute|MinPercent|Minutes|ControlMinutes|ControlStateWeights`).
+  - evaluator zone-only (тест): `ObjectiveEvaluatorTests` утверждает `Score = Σ W_v · StateScore(v)` только по `Zone` (Achieved 1.0 / Contested 0.5 / Failed 0.0 по `isCombatEffective`); цель без `Zone` даёт 0 либо отклоняется загрузчиком; non-zone ветки нет.
+  - loader (тест): `ContentLoaderTests` — цели `test_01`/`crossing_01` только `HoldZone` c существующей зоной, weight sum 1; non-zone поля/типы не десериализуются/отклоняются.
+  - smoke: `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/w8-t73-crossing_01.log < Kriegsspiel.Console/Fixtures/crossing_01.stdin` — код 0, `Сценарий завершён.`
+  - pathspec/`AGENTS.md`/`rules.md` — как в общем критерии (пусто/не изменены), новых типов/проектов нет.
 - **Проверки `T-66`:** `structure.md` отражает фактические Core/Console/Test-файлы v0.4, `test_01`/`crossing_01`, отсутствие `Kriegsspiel.AI`; `readme.md` описывает запуск/проверки v0.4; `instructions.md` актуален; дифф `T-66` относительно точки ветвления (`git diff wave/8-cleanup-docs...task/T-66-* --name-only`, либо соответствующий merge-коммит) содержит только `docs/projectDocs/structure.md`, `readme.md`, `docs/projectDocs/instructions.md`.
-- **Критерий (PI-024):** build/test зелёные; negative-list W8-1 (выше) пуст; точные enum/config key-set подтверждены тестами; docs консистентны; новых проектов/типов нет (pathspec); `AGENTS.md`/`rules.md` не изменены; `TD-003` (`VictoryThreshold`) закрыт в `T-72`. Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия. **Открытая эскалация:** `TD-001` (non-zone `PreserveStrength`/`ObjectiveType`) требует решения `rules-auditor`; до решения волна не может быть `wave_passed`. «Заметки» per-task не заменяют owning `T-*`.
+- **Критерий (PI-024):** build/test зелёные; negative-list W8-1 (выше) пуст; точные enum/config key-set подтверждены тестами; docs консистентны; новых проектов/типов нет (pathspec); `AGENTS.md`/`rules.md` не изменены; `TD-003` (`VictoryThreshold`) закрыт в `T-72`; `TD-001` (non-zone цели) закрыт в `T-73` (zone-only `ObjectiveType`/`crossing_01`). Порядок: `T-72` → `T-73` → повторная wave-проверка → per-wave merge; batch запрещён. Известное неразрешённое нарушение `rules.md` на production-пути — `failed`/`blocked` с эскалацией `architect`/owning `T-*`, не `passed`; «закрытие» не шире фактического покрытия, «Заметки» per-task не заменяют owning `T-*`.
 
 ## Карточки задач
 
@@ -916,7 +925,7 @@
   - `Content/friction.json`
   - `Content/reports.json`
   - Не трогать `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`, прочие docs и `tech-debt.md`; `Content/scenarios/**`; `Kriegsspiel.Console/Startup/**`, `appsettings.json`, `Kriegsspiel.Console/Fixtures/*.stdin`; остальные тестовые классы, не перечисленные выше (кроме разрешённых compile-fixups в `ObjectiveEvaluatorTests.cs`). Не создавать новые типы/проекты (удаление существующих допустимо).
-- **Зависимости:** `T-65` (merged в `wave/8-cleanup-docs`); `T-66` — нет code-зависимости. База task-ветки — `wave/8-cleanup-docs@d1d50a6`. Не параллелить с другими задачами волны (их нет в работе).
+- **Зависимости:** `T-65` (merged в `wave/8-cleanup-docs`); `T-66` — нет code-зависимости. База task-ветки — `wave/8-cleanup-docs@d1d50a6`. С `T-73` (TD-001) не параллелить: `Objective.cs`/`ContentLoader.cs`/`TestContent.cs` общие; `T-73` — строго после merge `T-72`.
 - **Основание расширения ownership (r11):** `docs/projectDocs/reports/handoffs/verifier-T-72-r1-review.md` @ `verifier/T-72-r1@e6fe322` — `changes_requested` только по ownership; 3 файла добавлены как вынужденные (compile/negative-list) с разрешёнными участками: `IGameRules.cs` (2 default-member), `GameStateMapper.cs` (перенос `Knowledge.Facts`), `ObjectiveEvaluatorTests.cs` (compile-fixups). Выход за указанные участки запрещён.
 - **Что сделать:**
   1. **Удалить механику `fact key`/противоречий.** `Report`: убрать `FactKey` и параметр `factKey` из `Create` (внутренний `Facts`-bag оставить только для `zoneId`/`value`/`tLegBack`). `IReportFactory.CreateWithHonesty`: убрать `factKey`, обновить производственные call-sites (`ExecutionResolver`, `UnderstandingResolver`, `ReconResolver`, `CombatResolver`, `CourierPool`) и удалить литералы `contact:`/`recon:`/`impossible:`/`clarify:`/`distorted:`/`status:`-ключей. Внутреннюю константу `LegBackFactKey` переименовать в `LegBackKey` (ключ `Facts` для фиксации `T_leg_back`, не механика `fact key`). `PlayerKnowledge`: удалить `KnowledgeClaim`, `PlayerKnowledge.Facts`, `ZoneKnowledge.Versions`, `ZoneKnowledge.Conflicting`; применять донесение к `ZoneKnowledge` напрямую (зона — `ObservedZoneId`/`Facts["zoneId"]`; значение — `Facts["value"]`/`Text`), без слияния версий и приоритизации (`rules.md:94`).
@@ -945,11 +954,48 @@
   - [ ] Build/test зелёные; TTY `test_01` проходит; два прогона дают идентичные save-файлы.
   - [ ] Новых типов/проектов нет (pathspec); `AGENTS.md`/`rules.md` не изменены.
 
+### T-73 — TD-001: zone-only цели v0.4 (`crossing_01` + `ObjectiveType`/`ObjectiveEvaluator`)
+- **ID:** `T-73`
+- **Волна:** Wave 8 (корректирующая TD-001 после `T-72`)
+- **Покрывает:** `rules.md §1 п.5` (`:13` — победа только по целевым узлам \(V_{\text{target}}\)/весам/`WinThreshold`), `rules.md §7` (`:96-103` — `Score = Σ W_v · StateScore(v)` только по `V_target`), `rules.md :3-4` (самодостаточность/закрытый список); `TD-001`; handoff `docs/projectDocs/reports/handoffs/rules-auditor-TD-001-r1.md` §4, §5, §7 (`needs_change`: v0.4 zone-only, non-zone `PreserveStrength` в `crossing_01` — нарушение канона); PI-024.
+- **Владеет файлами:**
+  - `Kriegsspiel.Core/Content/Objective.cs`
+  - `Kriegsspiel.Core/Arbitration/ObjectiveEvaluator.cs`
+  - `Kriegsspiel.Core/Content/ContentLoader.cs`
+  - `Kriegsspiel.Core.Tests/ObjectiveEvaluatorTests.cs`
+  - `Kriegsspiel.Core.Tests/ContentLoaderTests.cs`
+  - `Kriegsspiel.Core.Tests/Fixtures/TestContent.cs`
+  - `Content/scenarios/crossing_01.json`
+  - Не трогать `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`, прочие docs/`tech-debt.md`; `Content/scenarios/test_01.json` и другие сценарии; `Kriegsspiel.Core/Content/Scenario.cs` (`VictoryThreshold` уже удалён в `T-72` — не откатывать); `Kriegsspiel.Console/**`; прочие тестовые классы. Не создавать новые типы/проекты (удаление/сужение существующих enum/полей допустимо).
+- **Зависимости:** **строго после merge `T-72`** в `wave/8-cleanup-docs` (общие файлы `Objective.cs`/`ContentLoader.cs`/`TestContent.cs`; `T-72` удаляет `Objective.VictoryThreshold`). База task-ветки — ветка волны после `T-72` (не `d1d50a6`/`8a8818b`). Не параллелить с `T-72`.
+- **Что сделать:**
+  1. **Контент `crossing_01` — zone-only.** Заменить `objectives` на `{ "type": "HoldZone", "zone": "B3", "weight": 1.0 }`; удалить non-zone поля `unit`/`minPercent`; сумма весов = 1.0, `WinThreshold` 0.7 достижим zone-only (архитектурное решение: единственная цель — удержание моста B3; балансовая альтернатива `B3 0.6 + B4 0.4` не выбирается как минимальная).
+  2. **Сузить `ObjectiveType` до v0.4.** Оставить только `HoldZone`; удалить `PreserveStrength`, `DelayEnemy`, `DisableEnemyStrength`, `NoEnemyCombatEffectiveInZone`.
+  3. **Удалить non-zone поля `Objective`.** `Unit`, `TargetFaction`, `UntilMinute`, `MinPercent`, `Minutes`, `ControlMinutes`, `ControlStateWeights`; оставить `Type`, `Zone`, `Weight` (и `VictoryThreshold` не возвращать — удалён в `T-72`).
+  4. **`ObjectiveEvaluator` — только zone-контроль.** `StateScore` считает `ZoneControl(objective.Zone)`; удалить `StrengthState` и ветку `PreserveStrength`; цель без `Zone` → `Failed`/0 (и/или отклоняется загрузчиком); `Achieved 1.0 / Contested 0.5 / Failed 0.0` по `isCombatEffective` (`rules.md §7`).
+  5. **`ContentLoader` — zone-only валидация.** `ValidateObjectiveTargets` требует существующую `Zone` для `HoldZone`; удалить non-zone case/`RequireUnitRef`/проверки `ControlMinutes`/`TargetFaction`/`ControlStateWeights` и ставшие неиспользуемыми наборы/хелперы; сумма весов = 1.
+  6. **Тесты.** `ObjectiveEvaluatorTests`: точный набор `Enum.GetNames<ObjectiveType>()` = `HoldZone`; zone-only `Score`; цель без `Zone` → 0; non-zone ветки нет. `ContentLoaderTests`: сценарии `test_01`/`crossing_01` — только `HoldZone` с существующей зоной, weight sum 1; `HoldZone` без зоны — контролируемая ошибка. `TestContent` — objective без non-zone полей.
+- **Как проверить:**
+  - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
+  - `git grep -nE '"type"[[:space:]]*:[[:space:]]*"(PreserveStrength|DelayEnemy|DisableEnemyStrength|NoEnemyCombatEffectiveInZone|EvacuateCivilians|BlockEvacuation)"' -- 'Content/scenarios/*.json'` — пусто.
+  - `git grep -nE 'ObjectiveType\.(PreserveStrength|DelayEnemy|DisableEnemyStrength|NoEnemyCombatEffectiveInZone)' -- '*.cs'` — пусто; `git grep -n 'StrengthState' -- '*.cs'` — пусто.
+  - `git grep -nE 'public .* (Unit|TargetFaction|UntilMinute|MinPercent|Minutes|ControlMinutes|ControlStateWeights) \{' -- Kriegsspiel.Core/Content/Objective.cs` — пусто.
+  - `ObjectiveEvaluatorTests`/`ContentLoaderTests`: точный enum/зонный `Score`/weight sum/zone-ref assertions зелёные; `crossing_01` objectives — только `HoldZone` с `zone`.
+  - Smoke: `timeout 120 script -qec "dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/w8-t73-crossing_01.log < Kriegsspiel.Console/Fixtures/crossing_01.stdin` — код 0, `Сценарий завершён.`
+  - `git diff wave/8-cleanup-docs...HEAD --name-only -- '*.slnx' '*.csproj'` — пусто; `git diff wave/8-cleanup-docs...HEAD -- '*.cs'` не содержит новых `class|record|struct|interface|enum`; `git diff wave/8-cleanup-docs...HEAD -- AGENTS.md docs/gameDocs/rules.md` — пусто.
+- **Готово, если:**
+  - [ ] `crossing_01` не содержит non-zone целей; все objectives — `HoldZone` с существующей зоной, weight sum 1, `WinThreshold` достижим.
+  - [ ] `ObjectiveType` = ровно `{HoldZone}`; non-zone поля `Objective` удалены.
+  - [ ] `ObjectiveEvaluator` считает только zone-контроль; `StrengthState`/non-zone ветки нет.
+  - [ ] `ContentLoader` отклоняет objective без зоны; non-zone типы/поля не десериализуются.
+  - [ ] Тесты `ObjectiveEvaluatorTests`/`ContentLoaderTests`/`TestContent` обновлены под zone-only; build/test зелёные.
+  - [ ] TTY `crossing_01` проходит; новых типов/проектов нет; `AGENTS.md`/`rules.md` не изменены.
+
 ## Launch-план (машиночитаемая часть для orchestrator)
 
 ```yaml
 base: master@c613f50
-plan_revision: r11
+plan_revision: r12
 plan_branch: docs/arch-wave6-plan
 plan_worktree: /tmp/opencode/ks-arch-wave6-plan
 plan_fix_branch: arch/a1-t56-t59-todo-r1
@@ -962,10 +1008,18 @@ plan_fix_r9_branch: arch/wave8-triage-r1
 plan_fix_r9_worktree: /tmp/opencode/ks-arch-wave8-triage-r1
 plan_fix_r9_base: wave/8-cleanup-docs@d1d50a6
 plan_fix_r9_scope: "r9: Wave 8 W8-1 corrective — add T-72 (fact key/contradictions, residual ReportKind/GameEvent, exact v0.4 config key-set, deliveryMinute = eventMinute + T_leg_back, TD-003 VictoryThreshold); machine-checkable negative lists; TD-001 non-zone objectives escalated to rules-auditor"
+plan_fix_r10_branch: arch/wave8-td001-r1
+plan_fix_r10_worktree: /tmp/opencode/ks-arch-wave8-td001-r1
+plan_fix_r10_base: wave/8-cleanup-docs@8a8818b
+plan_fix_r10_scope: "r10: TD-001 — add T-73 (zone-only ObjectiveType/ObjectiveEvaluator/ContentLoader + crossing_01 objectives) strictly after T-72; machine-checkable zone-only greps/evaluator assertions; rules-auditor verdict needs_change adopted; rules.md unchanged"
 plan_fix_r11_branch: arch/wave8-t72-ownership-r1
 plan_fix_r11_worktree: /tmp/opencode/ks-arch-wave8-t72-own-r1
 plan_fix_r11_base: wave/8-cleanup-docs@8a8818b
 plan_fix_r11_scope: "r11: T-72 ownership delta per verifier review @verifier/T-72-r1@e6fe322 — add IGameRules.cs (CourierReplacementMinutes/QuerySilenceMinutes), GameStateMapper.cs (Knowledge.Facts transfer), ObjectiveEvaluatorTests.cs (Knowledge.Facts/VictoryThreshold compile-fixups) with explicit allowed regions; no code changes"
+plan_fix_r12_branch: wave/8-cleanup-docs
+plan_fix_r12_worktree: /tmp/opencode/ks-arch-wave8-r9-sync
+plan_fix_r12_base: wave/8-cleanup-docs@92c695f
+plan_fix_r12_scope: "r12: sync r10 T-73 plan into wave after T-72 merge — merge --no-ff arch/wave8-td001-r1@4166302 into 92c695f; resolve todo.md conflict keeping r11 T-72 ownership + r10 T-73 card/scenario/launch; no code changes"
 wave_branch_pattern: "wave/<N>-<slug>"
 task_branch_pattern: "task/T-XX-<kebab-slug>"
 merge_policy: per-task-after-verified (no batch)
@@ -1021,10 +1075,11 @@ waves:
       - [T-65]
       - [T-66]
       - [T-72]
-    merge: "T-65 first; T-66 after T-65; T-72 corrective after wave_failed W8-1, from wave/8-cleanup-docs@d1d50a6, verified per-task, then re-run wave-8 checks (negative lists/enum/config key-set/TTY smoke) and per-wave merge; no batch"
+      - [T-73]
+    merge: "T-65 first; T-66 after T-65; T-72 corrective after wave_failed W8-1, from wave/8-cleanup-docs@d1d50a6; T-73 TD-001 zone-only strictly after T-72 merge (shared Objective.cs/ContentLoader.cs/TestContent.cs), verified per-task, then re-run wave-8 checks (W8-1 negative lists + TD-001 zone-only greps/evaluator/config key-set/TTY smoke) and per-wave merge; no batch"
     owner: "T-66=docs-maintainer"
     branch_pattern: "wave/8-cleanup-docs"
-    seam_ref: "T-65 constraint checks use wave/8-cleanup-docs...HEAD (pathspec '*.cs'/'*.slnx'/'*.csproj'); T-66 docs-only diff uses wave/8-cleanup-docs...HEAD (branch point after T-65 merge), not the wave diff from c613f50; T-72 owns Wave-8 W8-1 residual end-to-end (Domain/Content/Console/Persistence/Tests/Content JSON) and excludes TD-001 (non-zone objectives -> rules-auditor)"
+    seam_ref: "T-65 constraint checks use wave/8-cleanup-docs...HEAD (pathspec '*.cs'/'*.slnx'/'*.csproj'); T-66 docs-only diff uses wave/8-cleanup-docs...HEAD (branch point after T-65 merge), not the wave diff from c613f50; T-72 owns Wave-8 W8-1 residual end-to-end (Domain/Content/Console/Persistence/Tests/Content JSON); T-73 owns TD-001 zone-only (Content/Objective.cs, ObjectiveEvaluator, ContentLoader objective validation, crossing_01, Objective/ContentLoader tests) strictly after T-72"
     gate_ref: "docs/projectDocs/todo.md#wave-8--сценарий-проверок-волны-cleanupdocs"
 ```
 
@@ -1039,4 +1094,4 @@ waves:
 - **Legacy-сценарии:** целевыми остаются `test_01`/`crossing_01`; `fs005_scale_demo.json`/`river_line_10x10.json` удаляются как устаревшие (`T-52`), fallback отсутствует.
 - **Тесты:** новые тестовые классы не создаются; существующие переписываются/удаляются. Если для проверки механики объективно нужен новый тестовый класс — эскалация (BLOCKERS) с альтернативой «расширить существующий класс», а не молчаливое добавление.
 - **Блокеры канона:** не выявлены; аудит r7 `passed` (A2 закрыт заключением rules-auditor, `rules.md` не меняется). При обнаружении реальной неоднозначности — эскалация `orchestrator` → `rules-auditor`/`analyst`, без расширения механик.
-- **Wave 8 / W8-1 (PI-024):** residual excluded-механик не закрывается per-task «Заметками»/`TD-*`; owning-задача — `T-72`. Пока negative-list W8-1 не пуст, wave-вердикт — `wave_failed`, merge в `master` не выполняется. **Открытая эскалация:** `TD-001` (non-zone цели `PreserveStrength`/`ObjectiveType` в `crossing_01` против zone-only `rules.md §7`) требует заключения `rules-auditor`; в scope `T-72` не входит и без решения блокирует `wave_passed`.
+- **Wave 8 / W8-1 (PI-024):** residual excluded-механик не закрывается per-task «Заметками»/`TD-*`; owning-задача W8-1 — `T-72`. Пока negative-list W8-1 не пуст, wave-вердикт — `wave_failed`, merge в `master` не выполняется. **`TD-001` (non-zone цели против zone-only `rules.md §7`):** заключение `rules-auditor` — `needs_change`, v0.4 строго zone-only; остаток закрывает `T-73` **после merge `T-72`** (zone-only `ObjectiveType`/`ObjectiveEvaluator`/`ContentLoader` + `crossing_01`). До merge `T-73` и повторной wave-проверки `wave_passed` невозможен; `rules.md` не меняется.
