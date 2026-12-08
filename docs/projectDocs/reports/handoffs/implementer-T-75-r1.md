@@ -4,7 +4,7 @@
 - **Раунд:** 1
 - **Target:** `T-75` — сеточный рендер, легенда и деталь клетки в `MapRenderer`/`MapCommand`
 - **Ветка волны (MR target):** `wave/10-fs027-map-foundation@e60cc04`
-- **Ветка задачи / MR source:** `task/T-75-map-grid` (см. commit в конце)
+- **Ветка задачи / MR source:** `task/T-75-map-grid@a569256`
 - **Worktree:** `/tmp/opencode/ks-implementer-T-75-r1`
 - **База:** создана от `wave/10-fs027-map-foundation@e60cc04` (T-74 влит); план — `todo.md` r13, gate r2.
 - **Статус:** `ready_for_verifier`
