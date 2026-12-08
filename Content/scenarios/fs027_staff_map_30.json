@@ -1,0 +1,398 @@
+{
+  "id": "fs027_staff_map_30",
+  "name": "Штабная карта: 30 зон",
+  "startMinute": 360,
+  "endMinute": 720,
+  "seed": 2701,
+  "hqZone": "Z1",
+  "winThreshold": 0.7,
+  "courierPool": {
+    "count": 2,
+    "courierLossProbability": 0.05,
+    "reportLossProbability": 0.03
+  },
+  "zones": [
+    {
+      "id": "Z1",
+      "name": "Участок 1",
+      "terrain": "Open",
+      "travelMinutes": { "Z2": 30 },
+      "courierTimes": { "Z2": 10 },
+      "edgeTypes": { "Z2": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z2",
+      "name": "Участок 2",
+      "terrain": "Open",
+      "travelMinutes": { "Z1": 30, "Z3": 30 },
+      "courierTimes": { "Z1": 10, "Z3": 10 },
+      "edgeTypes": { "Z1": "Road", "Z3": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z3",
+      "name": "Участок 3",
+      "terrain": "Forest",
+      "travelMinutes": { "Z2": 30, "Z4": 40 },
+      "courierTimes": { "Z2": 10, "Z4": 12 },
+      "edgeTypes": { "Z2": "Road", "Z4": "Offroad" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "Z4",
+      "name": "Участок 4",
+      "terrain": "Open",
+      "travelMinutes": { "Z3": 40, "Z5": 25 },
+      "courierTimes": { "Z3": 12, "Z5": 8 },
+      "edgeTypes": { "Z3": "Offroad", "Z5": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z5",
+      "name": "Участок 5",
+      "terrain": "Village",
+      "travelMinutes": { "Z4": 25, "Z6": 30 },
+      "courierTimes": { "Z4": 8, "Z6": 10 },
+      "edgeTypes": { "Z4": "Road", "Z6": "Road" },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "Z6",
+      "name": "Участок 6",
+      "terrain": "Forest",
+      "travelMinutes": { "Z5": 30, "Z7": 40 },
+      "courierTimes": { "Z5": 10, "Z7": 12 },
+      "edgeTypes": { "Z5": "Road", "Z7": "Offroad" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "Z7",
+      "name": "Участок 7",
+      "terrain": "Open",
+      "travelMinutes": { "Z6": 40, "Z8": 30 },
+      "courierTimes": { "Z6": 12, "Z8": 10 },
+      "edgeTypes": { "Z6": "Offroad", "Z8": "Road" },
+      "defenseBonus": 0,
+      "observability": 3
+    },
+    {
+      "id": "Z8",
+      "name": "Участок 8",
+      "terrain": "Open",
+      "travelMinutes": { "Z7": 30, "Z9": 35 },
+      "courierTimes": { "Z7": 10, "Z9": 11 },
+      "edgeTypes": { "Z7": "Road", "Z9": "Offroad" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z9",
+      "name": "Участок 9",
+      "terrain": "River",
+      "travelMinutes": { "Z8": 35, "Z10": 20 },
+      "courierTimes": { "Z8": 11, "Z10": 7 },
+      "edgeTypes": { "Z8": "Offroad", "Z10": "Road" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "Z10",
+      "name": "Переправа 10",
+      "terrain": "Bridge",
+      "travelMinutes": { "Z9": 20, "Z11": 25 },
+      "courierTimes": { "Z9": 7, "Z11": 8 },
+      "edgeTypes": { "Z9": "Road", "Z11": "Road" },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "Z11",
+      "name": "Участок 11",
+      "terrain": "Open",
+      "travelMinutes": { "Z10": 25, "Z12": 30 },
+      "courierTimes": { "Z10": 8, "Z12": 10 },
+      "edgeTypes": { "Z10": "Road", "Z12": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z12",
+      "name": "Участок 12",
+      "terrain": "Forest",
+      "travelMinutes": { "Z11": 30, "Z13": 40 },
+      "courierTimes": { "Z11": 10, "Z13": 12 },
+      "edgeTypes": { "Z11": "Road", "Z13": "Offroad" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "Z13",
+      "name": "Участок 13",
+      "terrain": "Open",
+      "travelMinutes": { "Z12": 40, "Z14": 25 },
+      "courierTimes": { "Z12": 12, "Z14": 8 },
+      "edgeTypes": { "Z12": "Offroad", "Z14": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z14",
+      "name": "Участок 14",
+      "terrain": "Village",
+      "travelMinutes": { "Z13": 25, "Z15": 30 },
+      "courierTimes": { "Z13": 8, "Z15": 10 },
+      "edgeTypes": { "Z13": "Road", "Z15": "Road" },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "Z15",
+      "name": "Участок 15",
+      "terrain": "Open",
+      "travelMinutes": { "Z14": 30, "Z16": 35 },
+      "courierTimes": { "Z14": 10, "Z16": 11 },
+      "edgeTypes": { "Z14": "Road", "Z16": "Offroad" },
+      "defenseBonus": 0,
+      "observability": 3
+    },
+    {
+      "id": "Z16",
+      "name": "Участок 16",
+      "terrain": "Open",
+      "travelMinutes": { "Z15": 35, "Z17": 30 },
+      "courierTimes": { "Z15": 11, "Z17": 10 },
+      "edgeTypes": { "Z15": "Offroad", "Z17": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z17",
+      "name": "Участок 17",
+      "terrain": "Forest",
+      "travelMinutes": { "Z16": 30, "Z18": 40 },
+      "courierTimes": { "Z16": 10, "Z18": 12 },
+      "edgeTypes": { "Z16": "Road", "Z18": "Offroad" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "Z18",
+      "name": "Участок 18",
+      "terrain": "Open",
+      "travelMinutes": { "Z17": 40, "Z19": 35 },
+      "courierTimes": { "Z17": 12, "Z19": 11 },
+      "edgeTypes": { "Z17": "Offroad", "Z19": "Offroad" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z19",
+      "name": "Участок 19",
+      "terrain": "River",
+      "travelMinutes": { "Z18": 35, "Z20": 20 },
+      "courierTimes": { "Z18": 11, "Z20": 7 },
+      "edgeTypes": { "Z18": "Offroad", "Z20": "Road" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "Z20",
+      "name": "Переправа 20",
+      "terrain": "Bridge",
+      "travelMinutes": { "Z19": 20, "Z21": 25 },
+      "courierTimes": { "Z19": 7, "Z21": 8 },
+      "edgeTypes": { "Z19": "Road", "Z21": "Road" },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "Z21",
+      "name": "Участок 21",
+      "terrain": "Open",
+      "travelMinutes": { "Z20": 25, "Z22": 30 },
+      "courierTimes": { "Z20": 8, "Z22": 10 },
+      "edgeTypes": { "Z20": "Road", "Z22": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z22",
+      "name": "Участок 22",
+      "terrain": "Forest",
+      "travelMinutes": { "Z21": 30, "Z23": 40 },
+      "courierTimes": { "Z21": 10, "Z23": 12 },
+      "edgeTypes": { "Z21": "Road", "Z23": "Offroad" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "Z23",
+      "name": "Участок 23",
+      "terrain": "Village",
+      "travelMinutes": { "Z22": 40, "Z24": 25 },
+      "courierTimes": { "Z22": 12, "Z24": 8 },
+      "edgeTypes": { "Z22": "Offroad", "Z24": "Road" },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "Z24",
+      "name": "Участок 24",
+      "terrain": "Open",
+      "travelMinutes": { "Z23": 25, "Z25": 30 },
+      "courierTimes": { "Z23": 8, "Z25": 10 },
+      "edgeTypes": { "Z23": "Road", "Z25": "Road" },
+      "defenseBonus": 0,
+      "observability": 3
+    },
+    {
+      "id": "Z25",
+      "name": "Участок 25",
+      "terrain": "Open",
+      "travelMinutes": { "Z24": 30, "Z26": 35 },
+      "courierTimes": { "Z24": 10, "Z26": 11 },
+      "edgeTypes": { "Z24": "Road", "Z26": "Offroad" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z26",
+      "name": "Участок 26",
+      "terrain": "Forest",
+      "travelMinutes": { "Z25": 35, "Z27": 30 },
+      "courierTimes": { "Z25": 11, "Z27": 10 },
+      "edgeTypes": { "Z25": "Offroad", "Z27": "Road" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "Z27",
+      "name": "Участок 27",
+      "terrain": "Open",
+      "travelMinutes": { "Z26": 30, "Z28": 40 },
+      "courierTimes": { "Z26": 10, "Z28": 12 },
+      "edgeTypes": { "Z26": "Road", "Z28": "Offroad" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "Z28",
+      "name": "Участок 28",
+      "terrain": "Open",
+      "travelMinutes": { "Z27": 40, "Z29": 35 },
+      "courierTimes": { "Z27": 12, "Z29": 11 },
+      "edgeTypes": { "Z27": "Offroad", "Z29": "Offroad" },
+      "defenseBonus": 0,
+      "observability": 3
+    },
+    {
+      "id": "Z29",
+      "name": "Участок 29",
+      "terrain": "Open",
+      "travelMinutes": { "Z28": 35, "Z30": 30 },
+      "courierTimes": { "Z28": 11, "Z30": 10 },
+      "edgeTypes": { "Z28": "Offroad", "Z30": "Road" },
+      "defenseBonus": 1,
+      "observability": 2
+    },
+    {
+      "id": "Z30",
+      "name": "Участок 30",
+      "terrain": "Open",
+      "travelMinutes": { "Z29": 30 },
+      "courierTimes": { "Z29": 10 },
+      "edgeTypes": { "Z29": "Road" },
+      "defenseBonus": 1,
+      "observability": 2
+    }
+  ],
+  "units": [
+    {
+      "id": "30IR",
+      "name": "30-й пехотный полк",
+      "type": "Infantry",
+      "faction": "Blue",
+      "strength": 80,
+      "initialStrength": 80,
+      "readiness": 85,
+      "ammo": 90,
+      "zoneId": "Z1",
+      "posture": "defense",
+      "traits": { "init": 2, "pedantry": 1, "honesty": 2 }
+    },
+    {
+      "id": "30RC",
+      "name": "30-я разведрота",
+      "type": "Recon",
+      "faction": "Blue",
+      "strength": 40,
+      "initialStrength": 40,
+      "readiness": 80,
+      "ammo": 60,
+      "zoneId": "Z2",
+      "posture": "march",
+      "traits": { "init": 2, "pedantry": 0, "honesty": 2 }
+    },
+    {
+      "id": "30EN",
+      "name": "30-й батальон противника",
+      "type": "Infantry",
+      "faction": "Red",
+      "strength": 60,
+      "initialStrength": 60,
+      "readiness": 80,
+      "ammo": 80,
+      "zoneId": "Z30",
+      "posture": "defense",
+      "traits": { "init": 1, "pedantry": 1, "honesty": 0 }
+    }
+  ],
+  "objectives": [
+    { "type": "HoldZone", "zone": "Z30", "weight": 1.0 }
+  ],
+  "extensions": {
+    "staffMap": {
+      "rows": 12,
+      "columns": 12,
+      "zones": {
+        "Z1": { "row": "A", "column": 1 },
+        "Z2": { "row": "A", "column": 2 },
+        "Z3": { "row": "A", "column": 3 },
+        "Z4": { "row": "A", "column": 4 },
+        "Z5": { "row": "A", "column": 5 },
+        "Z6": { "row": "B", "column": 5 },
+        "Z7": { "row": "B", "column": 4 },
+        "Z8": { "row": "B", "column": 3 },
+        "Z9": { "row": "B", "column": 2 },
+        "Z10": { "row": "B", "column": 1 },
+        "Z11": { "row": "C", "column": 1 },
+        "Z12": { "row": "C", "column": 2 },
+        "Z13": { "row": "C", "column": 3 },
+        "Z14": { "row": "C", "column": 4 },
+        "Z15": { "row": "C", "column": 5 },
+        "Z16": { "row": "D", "column": 1 },
+        "Z17": { "row": "D", "column": 2 },
+        "Z18": { "row": "D", "column": 3 },
+        "Z19": { "row": "D", "column": 4 },
+        "Z20": { "row": "D", "column": 5 },
+        "Z21": { "row": "E", "column": 1 },
+        "Z22": { "row": "E", "column": 2 },
+        "Z23": { "row": "E", "column": 3 },
+        "Z24": { "row": "E", "column": 4 },
+        "Z25": { "row": "E", "column": 5 },
+        "Z26": { "row": "F", "column": 1 },
+        "Z27": { "row": "F", "column": 2 },
+        "Z28": { "row": "J", "column": 5 },
+        "Z29": { "row": "L", "column": 12 },
+        "Z30": { "row": "K", "column": 10 }
+      }
+    }
+  }
+}

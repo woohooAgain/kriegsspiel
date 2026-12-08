@@ -60,6 +60,161 @@ public sealed class ContentLoaderTests : IDisposable
     }
 
     [Fact]
+    public void Load_RepositoryScenarios_StaffMapLayout()
+    {
+        var crossing = LoadRepository("crossing_01");
+        Assert.Empty(crossing.Warnings);
+        Assert.NotNull(crossing.Scenario.StaffMapLayout);
+        var crossingLayout = crossing.Scenario.StaffMapLayout!;
+        Assert.Equal(3, crossingLayout.Count);
+        Assert.Equal((0, 0), crossingLayout["B2"]);
+        Assert.Equal((1, 0), crossingLayout["B3"]);
+        Assert.Equal((1, 1), crossingLayout["B4"]);
+        Assert.Equal(2, crossing.Scenario.StaffMapRows);
+        Assert.Equal(2, crossing.Scenario.StaffMapColumns);
+
+        var test = LoadRepository("test_01");
+        Assert.Empty(test.Warnings);
+        Assert.Null(test.Scenario.StaffMapLayout);
+
+        var scale = LoadRepository("fs027_staff_map_30");
+        Assert.Empty(scale.Warnings);
+        Assert.True(scale.Scenario.Zones.Count >= 30);
+        Assert.NotNull(scale.Scenario.StaffMapLayout);
+        var scaleLayout = scale.Scenario.StaffMapLayout!;
+        Assert.Equal(scale.Scenario.Zones.Count, scaleLayout.Count);
+        Assert.Equal(12, scale.Scenario.StaffMapRows);
+        Assert.Equal(12, scale.Scenario.StaffMapColumns);
+        Assert.All(scaleLayout.Values, cell =>
+        {
+            Assert.InRange(cell.Row, 0, scale.Scenario.StaffMapRows - 1);
+            Assert.InRange(cell.Column, 0, scale.Scenario.StaffMapColumns - 1);
+        });
+        Assert.Equal((10, 9), scaleLayout["Z30"]);
+
+        var partial = LoadRepository("fs027_staff_map_partial");
+        Assert.Empty(partial.Warnings);
+        Assert.Equal(4, partial.Scenario.Zones.Count);
+        Assert.NotNull(partial.Scenario.StaffMapLayout);
+        var partialLayout = partial.Scenario.StaffMapLayout!;
+        Assert.Equal(3, partialLayout.Count);
+        Assert.False(partialLayout.ContainsKey("P4"));
+        Assert.Equal((0, 0), partialLayout["P1"]);
+        Assert.Equal((0, 1), partialLayout["P2"]);
+        Assert.Equal((1, 0), partialLayout["P3"]);
+        Assert.Equal(2, partial.Scenario.StaffMapRows);
+        Assert.Equal(2, partial.Scenario.StaffMapColumns);
+    }
+
+    [Fact]
+    public void Load_StaffMapDuplicateCoordinate_WarnsAndKeepsFirst()
+    {
+        var bundle = LoadWith(scenarioMutator: root => StaffMap(root, staffMap => staffMap["zones"] = new JsonObject
+        {
+            ["A"] = new JsonObject { ["row"] = "A", ["column"] = 1 },
+            ["B"] = new JsonObject { ["row"] = "A", ["column"] = 1 }
+        }));
+
+        Assert.NotEmpty(bundle.Warnings);
+        Assert.NotNull(bundle.Scenario.StaffMapLayout);
+        var layout = bundle.Scenario.StaffMapLayout!;
+        Assert.Single(layout);
+        Assert.Equal((0, 0), layout["A"]);
+        Assert.False(layout.ContainsKey("B"));
+    }
+
+    [Fact]
+    public void Load_StaffMapUnknownZone_WarnsAndKeepsValidEntries()
+    {
+        var bundle = LoadWith(scenarioMutator: root => StaffMap(root, staffMap => staffMap["zones"] = new JsonObject
+        {
+            ["A"] = new JsonObject { ["row"] = "A", ["column"] = 1 },
+            ["X"] = new JsonObject { ["row"] = "B", ["column"] = 2 }
+        }));
+
+        Assert.NotEmpty(bundle.Warnings);
+        Assert.NotNull(bundle.Scenario.StaffMapLayout);
+        var layout = bundle.Scenario.StaffMapLayout!;
+        Assert.True(layout.ContainsKey("A"));
+        Assert.False(layout.ContainsKey("X"));
+    }
+
+    [Fact]
+    public void Load_StaffMapCoordinateOutsideDeclaredGrid_WarnsAndFallsBack()
+    {
+        var bundle = LoadWith(scenarioMutator: root => StaffMap(root, staffMap =>
+        {
+            staffMap["rows"] = 1;
+            staffMap["columns"] = 1;
+            staffMap["zones"] = new JsonObject
+            {
+                ["A"] = new JsonObject { ["row"] = "A", ["column"] = 1 },
+                ["B"] = new JsonObject { ["row"] = "B", ["column"] = 1 }
+            };
+        }));
+
+        Assert.NotEmpty(bundle.Warnings);
+        Assert.NotNull(bundle.Scenario.StaffMapLayout);
+        var layout = bundle.Scenario.StaffMapLayout!;
+        Assert.Single(layout);
+        Assert.True(layout.ContainsKey("A"));
+        Assert.False(layout.ContainsKey("B"));
+        Assert.Equal(1, bundle.Scenario.StaffMapRows);
+        Assert.Equal(1, bundle.Scenario.StaffMapColumns);
+    }
+
+    [Fact]
+    public void Load_StaffMapInvalid_WarnsAndFallsBackWithoutThrowing()
+    {
+        var invalidZones = LoadWith(scenarioMutator: root => StaffMap(root, staffMap => staffMap["zones"] = "broken"));
+        Assert.NotEmpty(invalidZones.Warnings);
+        Assert.Null(invalidZones.Scenario.StaffMapLayout);
+
+        var notObject = LoadWith(scenarioMutator: root =>
+            root["extensions"] = new JsonObject { ["staffMap"] = "broken" });
+        Assert.NotEmpty(notObject.Warnings);
+        Assert.Null(notObject.Scenario.StaffMapLayout);
+    }
+
+    [Fact]
+    public void Load_StaffMapInvalidRowOrColumn_WarnsAndSkipsEntry()
+    {
+        var bundle = LoadWith(scenarioMutator: root => StaffMap(root, staffMap => staffMap["zones"] = new JsonObject
+        {
+            ["A"] = new JsonObject { ["row"] = "1", ["column"] = 1 },
+            ["B"] = new JsonObject { ["row"] = "B", ["column"] = 0 }
+        }));
+
+        Assert.NotEmpty(bundle.Warnings);
+        Assert.Null(bundle.Scenario.StaffMapLayout);
+    }
+
+    [Fact]
+    public void Load_StaffMapDoesNotChangeGameData()
+    {
+        var withoutLayout = LoadWith();
+        var withLayout = LoadWith(scenarioMutator: root => StaffMap(root, staffMap => staffMap["zones"] = new JsonObject
+        {
+            ["A"] = new JsonObject { ["row"] = "A", ["column"] = 1 },
+            ["B"] = new JsonObject { ["row"] = "A", ["column"] = 2 }
+        }));
+
+        Assert.True(withoutLayout.Scenario.StaffMapLayout is null);
+        Assert.NotNull(withLayout.Scenario.StaffMapLayout);
+        Assert.Equal(withoutLayout.Scenario.Zones.Count, withLayout.Scenario.Zones.Count);
+        Assert.Equal(withoutLayout.Scenario.Units.Count, withLayout.Scenario.Units.Count);
+        Assert.Equal(withoutLayout.Scenario.Objectives.Count, withLayout.Scenario.Objectives.Count);
+        Assert.Equal(
+            withoutLayout.Scenario.Zones.Single(z => z.Id == "A").TravelMinutes["B"],
+            withLayout.Scenario.Zones.Single(z => z.Id == "A").TravelMinutes["B"]);
+        Assert.Equal(
+            withoutLayout.Scenario.Zones.Single(z => z.Id == "A").EdgeTypes["B"],
+            withLayout.Scenario.Zones.Single(z => z.Id == "A").EdgeTypes["B"]);
+        Assert.Equal(withoutLayout.Scenario.Objectives.Single().Zone, withLayout.Scenario.Objectives.Single().Zone);
+        Assert.Equal(withoutLayout.Scenario.Units.Single().LocationZoneId, withLayout.Scenario.Units.Single().LocationZoneId);
+    }
+
+    [Fact]
     public void Load_HoldZoneWithoutZone_Throws()
     {
         var ex = Assert.Throws<ContentValidationException>(() =>
@@ -104,6 +259,8 @@ public sealed class ContentLoaderTests : IDisposable
         Assert.Equal(2, bundle.Scenario.Zones.Single(z => z.Id == "A").Observation);
         Assert.Equal(10, bundle.Scenario.Zones.Single(z => z.Id == "A").CourierMinutes["B"]);
         Assert.NotNull(bundle.ScenarioRaw);
+        Assert.Empty(bundle.Warnings);
+        Assert.Null(bundle.Scenario.StaffMapLayout);
     }
 
     [Fact]
@@ -382,6 +539,21 @@ public sealed class ContentLoaderTests : IDisposable
         root["units"]!.AsArray().OfType<JsonObject>().Single(u => (string?)u["id"] == id);
 
     private static JsonObject Pool(JsonNode root) => root["courierPool"]!.AsObject();
+
+    private static JsonObject StaffMap(JsonNode root, Action<JsonObject>? mutator = null)
+    {
+        var extensions = root["extensions"] as JsonObject;
+        if (extensions is null)
+        {
+            extensions = new JsonObject();
+            root["extensions"] = extensions;
+        }
+
+        var staffMap = new JsonObject();
+        extensions["staffMap"] = staffMap;
+        mutator?.Invoke(staffMap);
+        return staffMap;
+    }
 
     private static JsonObject Objective(JsonNode root, int index) =>
         root["objectives"]!.AsArray()[index]!.AsObject();
