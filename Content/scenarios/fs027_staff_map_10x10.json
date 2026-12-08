@@ -1,0 +1,2920 @@
+{
+  "id": "fs027_staff_map_10x10",
+  "name": "Штабная карта: 10×10 у Соколиного брода",
+  "startMinute": 360,
+  "endMinute": 720,
+  "seed": 2710,
+  "hqZone": "E01",
+  "winThreshold": 0.7,
+  "courierPool": {
+    "count": 3,
+    "courierLossProbability": 0.05,
+    "reportLossProbability": 0.03
+  },
+  "zones": [
+    {
+      "id": "A01",
+      "name": "Открытое поле A1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B01": 25,
+        "A02": 40
+      },
+      "courierTimes": {
+        "B01": 8,
+        "A02": 12
+      },
+      "edgeTypes": {
+        "B01": "Road",
+        "A02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "A02",
+      "name": "Открытое поле A2",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B02": 40,
+        "A01": 40,
+        "A03": 40
+      },
+      "courierTimes": {
+        "B02": 12,
+        "A01": 12,
+        "A03": 12
+      },
+      "edgeTypes": {
+        "B02": "Offroad",
+        "A01": "Offroad",
+        "A03": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "A03",
+      "name": "Открытое поле A3",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B03": 40,
+        "A02": 40,
+        "A04": 40
+      },
+      "courierTimes": {
+        "B03": 12,
+        "A02": 12,
+        "A04": 12
+      },
+      "edgeTypes": {
+        "B03": "Offroad",
+        "A02": "Offroad",
+        "A04": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "A04",
+      "name": "Открытое поле A4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B04": 40,
+        "A03": 40,
+        "A05": 40
+      },
+      "courierTimes": {
+        "B04": 12,
+        "A03": 12,
+        "A05": 12
+      },
+      "edgeTypes": {
+        "B04": "Offroad",
+        "A03": "Offroad",
+        "A05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "A05",
+      "name": "Открытое поле A5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B05": 40,
+        "A04": 40,
+        "A06": 40
+      },
+      "courierTimes": {
+        "B05": 12,
+        "A04": 12,
+        "A06": 12
+      },
+      "edgeTypes": {
+        "B05": "Offroad",
+        "A04": "Offroad",
+        "A06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "A06",
+      "name": "Река — рубеж A6",
+      "terrain": "River",
+      "travelMinutes": {
+        "B06": 40,
+        "A05": 40,
+        "A07": 40
+      },
+      "courierTimes": {
+        "B06": 12,
+        "A05": 12,
+        "A07": 12
+      },
+      "edgeTypes": {
+        "B06": "Offroad",
+        "A05": "Offroad",
+        "A07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "A07",
+      "name": "Открытое поле A7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B07": 40,
+        "A06": 40,
+        "A08": 40
+      },
+      "courierTimes": {
+        "B07": 12,
+        "A06": 12,
+        "A08": 12
+      },
+      "edgeTypes": {
+        "B07": "Offroad",
+        "A06": "Offroad",
+        "A08": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "A08",
+      "name": "Открытое поле A8",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B08": 40,
+        "A07": 40,
+        "A09": 40
+      },
+      "courierTimes": {
+        "B08": 12,
+        "A07": 12,
+        "A09": 12
+      },
+      "edgeTypes": {
+        "B08": "Offroad",
+        "A07": "Offroad",
+        "A09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "A09",
+      "name": "Открытое поле A9",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B09": 40,
+        "A08": 40,
+        "A10": 40
+      },
+      "courierTimes": {
+        "B09": 12,
+        "A08": 12,
+        "A10": 12
+      },
+      "edgeTypes": {
+        "B09": "Offroad",
+        "A08": "Offroad",
+        "A10": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "A10",
+      "name": "Открытое поле A10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B10": 25,
+        "A09": 40
+      },
+      "courierTimes": {
+        "B10": 8,
+        "A09": 12
+      },
+      "edgeTypes": {
+        "B10": "Road",
+        "A09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B01",
+      "name": "Открытое поле B1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A01": 25,
+        "C01": 25,
+        "B02": 40
+      },
+      "courierTimes": {
+        "A01": 8,
+        "C01": 8,
+        "B02": 12
+      },
+      "edgeTypes": {
+        "A01": "Road",
+        "C01": "Road",
+        "B02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B02",
+      "name": "Открытое поле B2",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A02": 40,
+        "C02": 40,
+        "B01": 40,
+        "B03": 40
+      },
+      "courierTimes": {
+        "A02": 12,
+        "C02": 12,
+        "B01": 12,
+        "B03": 12
+      },
+      "edgeTypes": {
+        "A02": "Offroad",
+        "C02": "Offroad",
+        "B01": "Offroad",
+        "B03": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B03",
+      "name": "Открытое поле B3",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A03": 40,
+        "C03": 40,
+        "B02": 40,
+        "B04": 40
+      },
+      "courierTimes": {
+        "A03": 12,
+        "C03": 12,
+        "B02": 12,
+        "B04": 12
+      },
+      "edgeTypes": {
+        "A03": "Offroad",
+        "C03": "Offroad",
+        "B02": "Offroad",
+        "B04": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B04",
+      "name": "Открытое поле B4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A04": 40,
+        "C04": 40,
+        "B03": 40,
+        "B05": 40
+      },
+      "courierTimes": {
+        "A04": 12,
+        "C04": 12,
+        "B03": 12,
+        "B05": 12
+      },
+      "edgeTypes": {
+        "A04": "Offroad",
+        "C04": "Offroad",
+        "B03": "Offroad",
+        "B05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B05",
+      "name": "Открытое поле B5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A05": 40,
+        "C05": 40,
+        "B04": 40,
+        "B06": 40
+      },
+      "courierTimes": {
+        "A05": 12,
+        "C05": 12,
+        "B04": 12,
+        "B06": 12
+      },
+      "edgeTypes": {
+        "A05": "Offroad",
+        "C05": "Offroad",
+        "B04": "Offroad",
+        "B06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B06",
+      "name": "Река — рубеж B6",
+      "terrain": "River",
+      "travelMinutes": {
+        "A06": 40,
+        "C06": 40,
+        "B05": 40,
+        "B07": 40
+      },
+      "courierTimes": {
+        "A06": 12,
+        "C06": 12,
+        "B05": 12,
+        "B07": 12
+      },
+      "edgeTypes": {
+        "A06": "Offroad",
+        "C06": "Offroad",
+        "B05": "Offroad",
+        "B07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "B07",
+      "name": "Открытое поле B7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A07": 40,
+        "C07": 40,
+        "B06": 40,
+        "B08": 40
+      },
+      "courierTimes": {
+        "A07": 12,
+        "C07": 12,
+        "B06": 12,
+        "B08": 12
+      },
+      "edgeTypes": {
+        "A07": "Offroad",
+        "C07": "Offroad",
+        "B06": "Offroad",
+        "B08": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B08",
+      "name": "Открытое поле B8",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A08": 40,
+        "C08": 40,
+        "B07": 40,
+        "B09": 40
+      },
+      "courierTimes": {
+        "A08": 12,
+        "C08": 12,
+        "B07": 12,
+        "B09": 12
+      },
+      "edgeTypes": {
+        "A08": "Offroad",
+        "C08": "Offroad",
+        "B07": "Offroad",
+        "B09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B09",
+      "name": "Открытое поле B9",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A09": 40,
+        "C09": 40,
+        "B08": 40,
+        "B10": 40
+      },
+      "courierTimes": {
+        "A09": 12,
+        "C09": 12,
+        "B08": 12,
+        "B10": 12
+      },
+      "edgeTypes": {
+        "A09": "Offroad",
+        "C09": "Offroad",
+        "B08": "Offroad",
+        "B10": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B10",
+      "name": "Открытое поле B10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "A10": 25,
+        "C10": 25,
+        "B09": 40
+      },
+      "courierTimes": {
+        "A10": 8,
+        "C10": 8,
+        "B09": 12
+      },
+      "edgeTypes": {
+        "A10": "Road",
+        "C10": "Road",
+        "B09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "C01",
+      "name": "Открытое поле C1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B01": 25,
+        "D01": 25,
+        "C02": 40
+      },
+      "courierTimes": {
+        "B01": 8,
+        "D01": 8,
+        "C02": 12
+      },
+      "edgeTypes": {
+        "B01": "Road",
+        "D01": "Road",
+        "C02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "C02",
+      "name": "Лес C2",
+      "terrain": "Forest",
+      "travelMinutes": {
+        "B02": 40,
+        "D02": 40,
+        "C01": 40,
+        "C03": 40
+      },
+      "courierTimes": {
+        "B02": 12,
+        "D02": 12,
+        "C01": 12,
+        "C03": 12
+      },
+      "edgeTypes": {
+        "B02": "Offroad",
+        "D02": "Offroad",
+        "C01": "Offroad",
+        "C03": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "C03",
+      "name": "Лес C3",
+      "terrain": "Forest",
+      "travelMinutes": {
+        "B03": 40,
+        "D03": 40,
+        "C02": 40,
+        "C04": 40
+      },
+      "courierTimes": {
+        "B03": 12,
+        "D03": 12,
+        "C02": 12,
+        "C04": 12
+      },
+      "edgeTypes": {
+        "B03": "Offroad",
+        "D03": "Offroad",
+        "C02": "Offroad",
+        "C04": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "C04",
+      "name": "Открытое поле C4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B04": 40,
+        "D04": 40,
+        "C03": 40,
+        "C05": 40
+      },
+      "courierTimes": {
+        "B04": 12,
+        "D04": 12,
+        "C03": 12,
+        "C05": 12
+      },
+      "edgeTypes": {
+        "B04": "Offroad",
+        "D04": "Offroad",
+        "C03": "Offroad",
+        "C05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "C05",
+      "name": "Открытое поле C5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B05": 40,
+        "D05": 40,
+        "C04": 40,
+        "C06": 40
+      },
+      "courierTimes": {
+        "B05": 12,
+        "D05": 12,
+        "C04": 12,
+        "C06": 12
+      },
+      "edgeTypes": {
+        "B05": "Offroad",
+        "D05": "Offroad",
+        "C04": "Offroad",
+        "C06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "C06",
+      "name": "Река — рубеж C6",
+      "terrain": "River",
+      "travelMinutes": {
+        "B06": 40,
+        "D06": 40,
+        "C05": 40,
+        "C07": 40
+      },
+      "courierTimes": {
+        "B06": 12,
+        "D06": 12,
+        "C05": 12,
+        "C07": 12
+      },
+      "edgeTypes": {
+        "B06": "Offroad",
+        "D06": "Offroad",
+        "C05": "Offroad",
+        "C07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "C07",
+      "name": "Открытое поле C7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B07": 40,
+        "D07": 40,
+        "C06": 40,
+        "C08": 40
+      },
+      "courierTimes": {
+        "B07": 12,
+        "D07": 12,
+        "C06": 12,
+        "C08": 12
+      },
+      "edgeTypes": {
+        "B07": "Offroad",
+        "D07": "Offroad",
+        "C06": "Offroad",
+        "C08": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "C08",
+      "name": "Открытое поле C8",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B08": 40,
+        "D08": 40,
+        "C07": 40,
+        "C09": 40
+      },
+      "courierTimes": {
+        "B08": 12,
+        "D08": 12,
+        "C07": 12,
+        "C09": 12
+      },
+      "edgeTypes": {
+        "B08": "Offroad",
+        "D08": "Offroad",
+        "C07": "Offroad",
+        "C09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "C09",
+      "name": "Открытое поле C9",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B09": 40,
+        "D09": 40,
+        "C08": 40,
+        "C10": 40
+      },
+      "courierTimes": {
+        "B09": 12,
+        "D09": 12,
+        "C08": 12,
+        "C10": 12
+      },
+      "edgeTypes": {
+        "B09": "Offroad",
+        "D09": "Offroad",
+        "C08": "Offroad",
+        "C10": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "C10",
+      "name": "Открытое поле C10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "B10": 25,
+        "D10": 25,
+        "C09": 40
+      },
+      "courierTimes": {
+        "B10": 8,
+        "D10": 8,
+        "C09": 12
+      },
+      "edgeTypes": {
+        "B10": "Road",
+        "D10": "Road",
+        "C09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "D01",
+      "name": "Открытое поле D1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "C01": 25,
+        "E01": 25,
+        "D02": 40
+      },
+      "courierTimes": {
+        "C01": 8,
+        "E01": 8,
+        "D02": 12
+      },
+      "edgeTypes": {
+        "C01": "Road",
+        "E01": "Road",
+        "D02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "D02",
+      "name": "Лес D2",
+      "terrain": "Forest",
+      "travelMinutes": {
+        "C02": 40,
+        "E02": 40,
+        "D01": 40,
+        "D03": 40
+      },
+      "courierTimes": {
+        "C02": 12,
+        "E02": 12,
+        "D01": 12,
+        "D03": 12
+      },
+      "edgeTypes": {
+        "C02": "Offroad",
+        "E02": "Offroad",
+        "D01": "Offroad",
+        "D03": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "D03",
+      "name": "Лес D3",
+      "terrain": "Forest",
+      "travelMinutes": {
+        "C03": 40,
+        "E03": 40,
+        "D02": 40,
+        "D04": 40
+      },
+      "courierTimes": {
+        "C03": 12,
+        "E03": 12,
+        "D02": 12,
+        "D04": 12
+      },
+      "edgeTypes": {
+        "C03": "Offroad",
+        "E03": "Offroad",
+        "D02": "Offroad",
+        "D04": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "D04",
+      "name": "Открытое поле D4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "C04": 40,
+        "E04": 40,
+        "D03": 40,
+        "D05": 40
+      },
+      "courierTimes": {
+        "C04": 12,
+        "E04": 12,
+        "D03": 12,
+        "D05": 12
+      },
+      "edgeTypes": {
+        "C04": "Offroad",
+        "E04": "Offroad",
+        "D03": "Offroad",
+        "D05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "D05",
+      "name": "Открытое поле D5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "C05": 40,
+        "E05": 40,
+        "D04": 40,
+        "D06": 40
+      },
+      "courierTimes": {
+        "C05": 12,
+        "E05": 12,
+        "D04": 12,
+        "D06": 12
+      },
+      "edgeTypes": {
+        "C05": "Offroad",
+        "E05": "Offroad",
+        "D04": "Offroad",
+        "D06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "D06",
+      "name": "Река — рубеж D6",
+      "terrain": "River",
+      "travelMinutes": {
+        "C06": 40,
+        "E06": 25,
+        "D05": 40,
+        "D07": 40
+      },
+      "courierTimes": {
+        "C06": 12,
+        "E06": 8,
+        "D05": 12,
+        "D07": 12
+      },
+      "edgeTypes": {
+        "C06": "Offroad",
+        "E06": "Road",
+        "D05": "Offroad",
+        "D07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "D07",
+      "name": "Открытое поле D7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "C07": 40,
+        "E07": 40,
+        "D06": 40,
+        "D08": 40
+      },
+      "courierTimes": {
+        "C07": 12,
+        "E07": 12,
+        "D06": 12,
+        "D08": 12
+      },
+      "edgeTypes": {
+        "C07": "Offroad",
+        "E07": "Offroad",
+        "D06": "Offroad",
+        "D08": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "D08",
+      "name": "Открытое поле D8",
+      "terrain": "Open",
+      "travelMinutes": {
+        "C08": 40,
+        "E08": 40,
+        "D07": 40,
+        "D09": 40
+      },
+      "courierTimes": {
+        "C08": 12,
+        "E08": 12,
+        "D07": 12,
+        "D09": 12
+      },
+      "edgeTypes": {
+        "C08": "Offroad",
+        "E08": "Offroad",
+        "D07": "Offroad",
+        "D09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "D09",
+      "name": "Открытое поле D9",
+      "terrain": "Open",
+      "travelMinutes": {
+        "C09": 40,
+        "E09": 40,
+        "D08": 40,
+        "D10": 40
+      },
+      "courierTimes": {
+        "C09": 12,
+        "E09": 12,
+        "D08": 12,
+        "D10": 12
+      },
+      "edgeTypes": {
+        "C09": "Offroad",
+        "E09": "Offroad",
+        "D08": "Offroad",
+        "D10": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "D10",
+      "name": "Открытое поле D10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "C10": 25,
+        "E10": 25,
+        "D09": 40
+      },
+      "courierTimes": {
+        "C10": 8,
+        "E10": 8,
+        "D09": 12
+      },
+      "edgeTypes": {
+        "C10": "Road",
+        "E10": "Road",
+        "D09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E01",
+      "name": "Открытое поле E1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D01": 25,
+        "F01": 25,
+        "E02": 25
+      },
+      "courierTimes": {
+        "D01": 8,
+        "F01": 8,
+        "E02": 8
+      },
+      "edgeTypes": {
+        "D01": "Road",
+        "F01": "Road",
+        "E02": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E02",
+      "name": "Открытое поле E2",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D02": 40,
+        "F02": 40,
+        "E01": 25,
+        "E03": 25
+      },
+      "courierTimes": {
+        "D02": 12,
+        "F02": 12,
+        "E01": 8,
+        "E03": 8
+      },
+      "edgeTypes": {
+        "D02": "Offroad",
+        "F02": "Offroad",
+        "E01": "Road",
+        "E03": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E03",
+      "name": "Открытое поле E3",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D03": 40,
+        "F03": 40,
+        "E02": 25,
+        "E04": 25
+      },
+      "courierTimes": {
+        "D03": 12,
+        "F03": 12,
+        "E02": 8,
+        "E04": 8
+      },
+      "edgeTypes": {
+        "D03": "Offroad",
+        "F03": "Offroad",
+        "E02": "Road",
+        "E04": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E04",
+      "name": "Открытое поле E4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D04": 40,
+        "F04": 40,
+        "E03": 25,
+        "E05": 25
+      },
+      "courierTimes": {
+        "D04": 12,
+        "F04": 12,
+        "E03": 8,
+        "E05": 8
+      },
+      "edgeTypes": {
+        "D04": "Offroad",
+        "F04": "Offroad",
+        "E03": "Road",
+        "E05": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E05",
+      "name": "Открытое поле E5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D05": 40,
+        "F05": 40,
+        "E04": 25,
+        "E06": 25
+      },
+      "courierTimes": {
+        "D05": 12,
+        "F05": 12,
+        "E04": 8,
+        "E06": 8
+      },
+      "edgeTypes": {
+        "D05": "Offroad",
+        "F05": "Offroad",
+        "E04": "Road",
+        "E06": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E06",
+      "name": "Мост у Соколиного брода",
+      "terrain": "Bridge",
+      "travelMinutes": {
+        "D06": 25,
+        "F06": 25,
+        "E05": 25,
+        "E07": 25
+      },
+      "courierTimes": {
+        "D06": 8,
+        "F06": 8,
+        "E05": 8,
+        "E07": 8
+      },
+      "edgeTypes": {
+        "D06": "Road",
+        "F06": "Road",
+        "E05": "Road",
+        "E07": "Road"
+      },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "E07",
+      "name": "Открытое поле E7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D07": 40,
+        "F07": 40,
+        "E06": 25,
+        "E08": 25
+      },
+      "courierTimes": {
+        "D07": 12,
+        "F07": 12,
+        "E06": 8,
+        "E08": 8
+      },
+      "edgeTypes": {
+        "D07": "Offroad",
+        "F07": "Offroad",
+        "E06": "Road",
+        "E08": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E08",
+      "name": "Открытое поле E8",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D08": 40,
+        "F08": 40,
+        "E07": 25,
+        "E09": 25
+      },
+      "courierTimes": {
+        "D08": 12,
+        "F08": 12,
+        "E07": 8,
+        "E09": 8
+      },
+      "edgeTypes": {
+        "D08": "Offroad",
+        "F08": "Offroad",
+        "E07": "Road",
+        "E09": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E09",
+      "name": "Открытое поле E9",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D09": 40,
+        "F09": 40,
+        "E08": 25,
+        "E10": 25
+      },
+      "courierTimes": {
+        "D09": 12,
+        "F09": 12,
+        "E08": 8,
+        "E10": 8
+      },
+      "edgeTypes": {
+        "D09": "Offroad",
+        "F09": "Offroad",
+        "E08": "Road",
+        "E10": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "E10",
+      "name": "Открытое поле E10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "D10": 25,
+        "F10": 25,
+        "E09": 25
+      },
+      "courierTimes": {
+        "D10": 8,
+        "F10": 8,
+        "E09": 8
+      },
+      "edgeTypes": {
+        "D10": "Road",
+        "F10": "Road",
+        "E09": "Road"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "F01",
+      "name": "Открытое поле F1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "E01": 25,
+        "G01": 25,
+        "F02": 40
+      },
+      "courierTimes": {
+        "E01": 8,
+        "G01": 8,
+        "F02": 12
+      },
+      "edgeTypes": {
+        "E01": "Road",
+        "G01": "Road",
+        "F02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "F02",
+      "name": "Открытое поле F2",
+      "terrain": "Open",
+      "travelMinutes": {
+        "E02": 40,
+        "G02": 40,
+        "F01": 40,
+        "F03": 40
+      },
+      "courierTimes": {
+        "E02": 12,
+        "G02": 12,
+        "F01": 12,
+        "F03": 12
+      },
+      "edgeTypes": {
+        "E02": "Offroad",
+        "G02": "Offroad",
+        "F01": "Offroad",
+        "F03": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "F03",
+      "name": "Открытое поле F3",
+      "terrain": "Open",
+      "travelMinutes": {
+        "E03": 40,
+        "G03": 40,
+        "F02": 40,
+        "F04": 40
+      },
+      "courierTimes": {
+        "E03": 12,
+        "G03": 12,
+        "F02": 12,
+        "F04": 12
+      },
+      "edgeTypes": {
+        "E03": "Offroad",
+        "G03": "Offroad",
+        "F02": "Offroad",
+        "F04": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "F04",
+      "name": "Открытое поле F4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "E04": 40,
+        "G04": 40,
+        "F03": 40,
+        "F05": 40
+      },
+      "courierTimes": {
+        "E04": 12,
+        "G04": 12,
+        "F03": 12,
+        "F05": 12
+      },
+      "edgeTypes": {
+        "E04": "Offroad",
+        "G04": "Offroad",
+        "F03": "Offroad",
+        "F05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "F05",
+      "name": "Открытое поле F5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "E05": 40,
+        "G05": 40,
+        "F04": 40,
+        "F06": 40
+      },
+      "courierTimes": {
+        "E05": 12,
+        "G05": 12,
+        "F04": 12,
+        "F06": 12
+      },
+      "edgeTypes": {
+        "E05": "Offroad",
+        "G05": "Offroad",
+        "F04": "Offroad",
+        "F06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "F06",
+      "name": "Река — рубеж F6",
+      "terrain": "River",
+      "travelMinutes": {
+        "E06": 25,
+        "G06": 40,
+        "F05": 40,
+        "F07": 40
+      },
+      "courierTimes": {
+        "E06": 8,
+        "G06": 12,
+        "F05": 12,
+        "F07": 12
+      },
+      "edgeTypes": {
+        "E06": "Road",
+        "G06": "Offroad",
+        "F05": "Offroad",
+        "F07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "F07",
+      "name": "Деревня Соколиное",
+      "terrain": "Village",
+      "travelMinutes": {
+        "E07": 40,
+        "G07": 40,
+        "F06": 40,
+        "F08": 40
+      },
+      "courierTimes": {
+        "E07": 12,
+        "G07": 12,
+        "F06": 12,
+        "F08": 12
+      },
+      "edgeTypes": {
+        "E07": "Offroad",
+        "G07": "Offroad",
+        "F06": "Offroad",
+        "F08": "Offroad"
+      },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "F08",
+      "name": "Открытое поле F8",
+      "terrain": "Open",
+      "travelMinutes": {
+        "E08": 40,
+        "G08": 40,
+        "F07": 40,
+        "F09": 40
+      },
+      "courierTimes": {
+        "E08": 12,
+        "G08": 12,
+        "F07": 12,
+        "F09": 12
+      },
+      "edgeTypes": {
+        "E08": "Offroad",
+        "G08": "Offroad",
+        "F07": "Offroad",
+        "F09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "F09",
+      "name": "Открытое поле F9",
+      "terrain": "Open",
+      "travelMinutes": {
+        "E09": 40,
+        "G09": 40,
+        "F08": 40,
+        "F10": 40
+      },
+      "courierTimes": {
+        "E09": 12,
+        "G09": 12,
+        "F08": 12,
+        "F10": 12
+      },
+      "edgeTypes": {
+        "E09": "Offroad",
+        "G09": "Offroad",
+        "F08": "Offroad",
+        "F10": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "F10",
+      "name": "Открытое поле F10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "E10": 25,
+        "G10": 25,
+        "F09": 40
+      },
+      "courierTimes": {
+        "E10": 8,
+        "G10": 8,
+        "F09": 12
+      },
+      "edgeTypes": {
+        "E10": "Road",
+        "G10": "Road",
+        "F09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "G01",
+      "name": "Открытое поле G1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "F01": 25,
+        "H01": 25,
+        "G02": 40
+      },
+      "courierTimes": {
+        "F01": 8,
+        "H01": 8,
+        "G02": 12
+      },
+      "edgeTypes": {
+        "F01": "Road",
+        "H01": "Road",
+        "G02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "G02",
+      "name": "Открытое поле G2",
+      "terrain": "Open",
+      "travelMinutes": {
+        "F02": 40,
+        "H02": 40,
+        "G01": 40,
+        "G03": 40
+      },
+      "courierTimes": {
+        "F02": 12,
+        "H02": 12,
+        "G01": 12,
+        "G03": 12
+      },
+      "edgeTypes": {
+        "F02": "Offroad",
+        "H02": "Offroad",
+        "G01": "Offroad",
+        "G03": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "G03",
+      "name": "Открытое поле G3",
+      "terrain": "Open",
+      "travelMinutes": {
+        "F03": 40,
+        "H03": 40,
+        "G02": 40,
+        "G04": 40
+      },
+      "courierTimes": {
+        "F03": 12,
+        "H03": 12,
+        "G02": 12,
+        "G04": 12
+      },
+      "edgeTypes": {
+        "F03": "Offroad",
+        "H03": "Offroad",
+        "G02": "Offroad",
+        "G04": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "G04",
+      "name": "Открытое поле G4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "F04": 40,
+        "H04": 40,
+        "G03": 40,
+        "G05": 40
+      },
+      "courierTimes": {
+        "F04": 12,
+        "H04": 12,
+        "G03": 12,
+        "G05": 12
+      },
+      "edgeTypes": {
+        "F04": "Offroad",
+        "H04": "Offroad",
+        "G03": "Offroad",
+        "G05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "G05",
+      "name": "Открытое поле G5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "F05": 40,
+        "H05": 40,
+        "G04": 40,
+        "G06": 40
+      },
+      "courierTimes": {
+        "F05": 12,
+        "H05": 12,
+        "G04": 12,
+        "G06": 12
+      },
+      "edgeTypes": {
+        "F05": "Offroad",
+        "H05": "Offroad",
+        "G04": "Offroad",
+        "G06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "G06",
+      "name": "Река — рубеж G6",
+      "terrain": "River",
+      "travelMinutes": {
+        "F06": 40,
+        "H06": 40,
+        "G05": 40,
+        "G07": 40
+      },
+      "courierTimes": {
+        "F06": 12,
+        "H06": 12,
+        "G05": 12,
+        "G07": 12
+      },
+      "edgeTypes": {
+        "F06": "Offroad",
+        "H06": "Offroad",
+        "G05": "Offroad",
+        "G07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "G07",
+      "name": "Открытое поле G7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "F07": 40,
+        "H07": 40,
+        "G06": 40,
+        "G08": 40
+      },
+      "courierTimes": {
+        "F07": 12,
+        "H07": 12,
+        "G06": 12,
+        "G08": 12
+      },
+      "edgeTypes": {
+        "F07": "Offroad",
+        "H07": "Offroad",
+        "G06": "Offroad",
+        "G08": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "G08",
+      "name": "Лес G8",
+      "terrain": "Forest",
+      "travelMinutes": {
+        "F08": 40,
+        "H08": 40,
+        "G07": 40,
+        "G09": 40
+      },
+      "courierTimes": {
+        "F08": 12,
+        "H08": 12,
+        "G07": 12,
+        "G09": 12
+      },
+      "edgeTypes": {
+        "F08": "Offroad",
+        "H08": "Offroad",
+        "G07": "Offroad",
+        "G09": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "G09",
+      "name": "Лес G9",
+      "terrain": "Forest",
+      "travelMinutes": {
+        "F09": 40,
+        "H09": 40,
+        "G08": 40,
+        "G10": 40
+      },
+      "courierTimes": {
+        "F09": 12,
+        "H09": 12,
+        "G08": 12,
+        "G10": 12
+      },
+      "edgeTypes": {
+        "F09": "Offroad",
+        "H09": "Offroad",
+        "G08": "Offroad",
+        "G10": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "G10",
+      "name": "Открытое поле G10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "F10": 25,
+        "H10": 25,
+        "G09": 40
+      },
+      "courierTimes": {
+        "F10": 8,
+        "H10": 8,
+        "G09": 12
+      },
+      "edgeTypes": {
+        "F10": "Road",
+        "H10": "Road",
+        "G09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "H01",
+      "name": "Открытое поле H1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "G01": 25,
+        "I01": 25,
+        "H02": 40
+      },
+      "courierTimes": {
+        "G01": 8,
+        "I01": 8,
+        "H02": 12
+      },
+      "edgeTypes": {
+        "G01": "Road",
+        "I01": "Road",
+        "H02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "H02",
+      "name": "Открытое поле H2",
+      "terrain": "Open",
+      "travelMinutes": {
+        "G02": 40,
+        "I02": 40,
+        "H01": 40,
+        "H03": 40
+      },
+      "courierTimes": {
+        "G02": 12,
+        "I02": 12,
+        "H01": 12,
+        "H03": 12
+      },
+      "edgeTypes": {
+        "G02": "Offroad",
+        "I02": "Offroad",
+        "H01": "Offroad",
+        "H03": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "H03",
+      "name": "Открытое поле H3",
+      "terrain": "Open",
+      "travelMinutes": {
+        "G03": 40,
+        "I03": 40,
+        "H02": 40,
+        "H04": 40
+      },
+      "courierTimes": {
+        "G03": 12,
+        "I03": 12,
+        "H02": 12,
+        "H04": 12
+      },
+      "edgeTypes": {
+        "G03": "Offroad",
+        "I03": "Offroad",
+        "H02": "Offroad",
+        "H04": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "H04",
+      "name": "Открытое поле H4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "G04": 40,
+        "I04": 40,
+        "H03": 40,
+        "H05": 40
+      },
+      "courierTimes": {
+        "G04": 12,
+        "I04": 12,
+        "H03": 12,
+        "H05": 12
+      },
+      "edgeTypes": {
+        "G04": "Offroad",
+        "I04": "Offroad",
+        "H03": "Offroad",
+        "H05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "H05",
+      "name": "Открытое поле H5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "G05": 40,
+        "I05": 40,
+        "H04": 40,
+        "H06": 40
+      },
+      "courierTimes": {
+        "G05": 12,
+        "I05": 12,
+        "H04": 12,
+        "H06": 12
+      },
+      "edgeTypes": {
+        "G05": "Offroad",
+        "I05": "Offroad",
+        "H04": "Offroad",
+        "H06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "H06",
+      "name": "Река — рубеж H6",
+      "terrain": "River",
+      "travelMinutes": {
+        "G06": 40,
+        "I06": 40,
+        "H05": 40,
+        "H07": 40
+      },
+      "courierTimes": {
+        "G06": 12,
+        "I06": 12,
+        "H05": 12,
+        "H07": 12
+      },
+      "edgeTypes": {
+        "G06": "Offroad",
+        "I06": "Offroad",
+        "H05": "Offroad",
+        "H07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "H07",
+      "name": "Открытое поле H7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "G07": 40,
+        "I07": 40,
+        "H06": 40,
+        "H08": 40
+      },
+      "courierTimes": {
+        "G07": 12,
+        "I07": 12,
+        "H06": 12,
+        "H08": 12
+      },
+      "edgeTypes": {
+        "G07": "Offroad",
+        "I07": "Offroad",
+        "H06": "Offroad",
+        "H08": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "H08",
+      "name": "Лес H8",
+      "terrain": "Forest",
+      "travelMinutes": {
+        "G08": 40,
+        "I08": 40,
+        "H07": 40,
+        "H09": 40
+      },
+      "courierTimes": {
+        "G08": 12,
+        "I08": 12,
+        "H07": 12,
+        "H09": 12
+      },
+      "edgeTypes": {
+        "G08": "Offroad",
+        "I08": "Offroad",
+        "H07": "Offroad",
+        "H09": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "H09",
+      "name": "Лес H9",
+      "terrain": "Forest",
+      "travelMinutes": {
+        "G09": 40,
+        "I09": 40,
+        "H08": 40,
+        "H10": 40
+      },
+      "courierTimes": {
+        "G09": 12,
+        "I09": 12,
+        "H08": 12,
+        "H10": 12
+      },
+      "edgeTypes": {
+        "G09": "Offroad",
+        "I09": "Offroad",
+        "H08": "Offroad",
+        "H10": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "H10",
+      "name": "Открытое поле H10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "G10": 25,
+        "I10": 25,
+        "H09": 40
+      },
+      "courierTimes": {
+        "G10": 8,
+        "I10": 8,
+        "H09": 12
+      },
+      "edgeTypes": {
+        "G10": "Road",
+        "I10": "Road",
+        "H09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I01",
+      "name": "Открытое поле I1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H01": 25,
+        "J01": 25,
+        "I02": 40
+      },
+      "courierTimes": {
+        "H01": 8,
+        "J01": 8,
+        "I02": 12
+      },
+      "edgeTypes": {
+        "H01": "Road",
+        "J01": "Road",
+        "I02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I02",
+      "name": "Открытое поле I2",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H02": 40,
+        "J02": 40,
+        "I01": 40,
+        "I03": 40
+      },
+      "courierTimes": {
+        "H02": 12,
+        "J02": 12,
+        "I01": 12,
+        "I03": 12
+      },
+      "edgeTypes": {
+        "H02": "Offroad",
+        "J02": "Offroad",
+        "I01": "Offroad",
+        "I03": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I03",
+      "name": "Открытое поле I3",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H03": 40,
+        "J03": 40,
+        "I02": 40,
+        "I04": 40
+      },
+      "courierTimes": {
+        "H03": 12,
+        "J03": 12,
+        "I02": 12,
+        "I04": 12
+      },
+      "edgeTypes": {
+        "H03": "Offroad",
+        "J03": "Offroad",
+        "I02": "Offroad",
+        "I04": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I04",
+      "name": "Открытое поле I4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H04": 40,
+        "J04": 40,
+        "I03": 40,
+        "I05": 40
+      },
+      "courierTimes": {
+        "H04": 12,
+        "J04": 12,
+        "I03": 12,
+        "I05": 12
+      },
+      "edgeTypes": {
+        "H04": "Offroad",
+        "J04": "Offroad",
+        "I03": "Offroad",
+        "I05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I05",
+      "name": "Открытое поле I5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H05": 40,
+        "J05": 40,
+        "I04": 40,
+        "I06": 40
+      },
+      "courierTimes": {
+        "H05": 12,
+        "J05": 12,
+        "I04": 12,
+        "I06": 12
+      },
+      "edgeTypes": {
+        "H05": "Offroad",
+        "J05": "Offroad",
+        "I04": "Offroad",
+        "I06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I06",
+      "name": "Река — рубеж I6",
+      "terrain": "River",
+      "travelMinutes": {
+        "H06": 40,
+        "J06": 40,
+        "I05": 40,
+        "I07": 40
+      },
+      "courierTimes": {
+        "H06": 12,
+        "J06": 12,
+        "I05": 12,
+        "I07": 12
+      },
+      "edgeTypes": {
+        "H06": "Offroad",
+        "J06": "Offroad",
+        "I05": "Offroad",
+        "I07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "I07",
+      "name": "Открытое поле I7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H07": 40,
+        "J07": 40,
+        "I06": 40,
+        "I08": 40
+      },
+      "courierTimes": {
+        "H07": 12,
+        "J07": 12,
+        "I06": 12,
+        "I08": 12
+      },
+      "edgeTypes": {
+        "H07": "Offroad",
+        "J07": "Offroad",
+        "I06": "Offroad",
+        "I08": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I08",
+      "name": "Открытое поле I8",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H08": 40,
+        "J08": 40,
+        "I07": 40,
+        "I09": 40
+      },
+      "courierTimes": {
+        "H08": 12,
+        "J08": 12,
+        "I07": 12,
+        "I09": 12
+      },
+      "edgeTypes": {
+        "H08": "Offroad",
+        "J08": "Offroad",
+        "I07": "Offroad",
+        "I09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I09",
+      "name": "Открытое поле I9",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H09": 40,
+        "J09": 40,
+        "I08": 40,
+        "I10": 40
+      },
+      "courierTimes": {
+        "H09": 12,
+        "J09": 12,
+        "I08": 12,
+        "I10": 12
+      },
+      "edgeTypes": {
+        "H09": "Offroad",
+        "J09": "Offroad",
+        "I08": "Offroad",
+        "I10": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "I10",
+      "name": "Открытое поле I10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "H10": 25,
+        "J10": 25,
+        "I09": 40
+      },
+      "courierTimes": {
+        "H10": 8,
+        "J10": 8,
+        "I09": 12
+      },
+      "edgeTypes": {
+        "H10": "Road",
+        "J10": "Road",
+        "I09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J01",
+      "name": "Открытое поле J1",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I01": 25,
+        "J02": 40
+      },
+      "courierTimes": {
+        "I01": 8,
+        "J02": 12
+      },
+      "edgeTypes": {
+        "I01": "Road",
+        "J02": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J02",
+      "name": "Открытое поле J2",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I02": 40,
+        "J01": 40,
+        "J03": 40
+      },
+      "courierTimes": {
+        "I02": 12,
+        "J01": 12,
+        "J03": 12
+      },
+      "edgeTypes": {
+        "I02": "Offroad",
+        "J01": "Offroad",
+        "J03": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J03",
+      "name": "Открытое поле J3",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I03": 40,
+        "J02": 40,
+        "J04": 40
+      },
+      "courierTimes": {
+        "I03": 12,
+        "J02": 12,
+        "J04": 12
+      },
+      "edgeTypes": {
+        "I03": "Offroad",
+        "J02": "Offroad",
+        "J04": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J04",
+      "name": "Открытое поле J4",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I04": 40,
+        "J03": 40,
+        "J05": 40
+      },
+      "courierTimes": {
+        "I04": 12,
+        "J03": 12,
+        "J05": 12
+      },
+      "edgeTypes": {
+        "I04": "Offroad",
+        "J03": "Offroad",
+        "J05": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J05",
+      "name": "Открытое поле J5",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I05": 40,
+        "J04": 40,
+        "J06": 40
+      },
+      "courierTimes": {
+        "I05": 12,
+        "J04": 12,
+        "J06": 12
+      },
+      "edgeTypes": {
+        "I05": "Offroad",
+        "J04": "Offroad",
+        "J06": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J06",
+      "name": "Река — рубеж J6",
+      "terrain": "River",
+      "travelMinutes": {
+        "I06": 40,
+        "J05": 40,
+        "J07": 40
+      },
+      "courierTimes": {
+        "I06": 12,
+        "J05": 12,
+        "J07": 12
+      },
+      "edgeTypes": {
+        "I06": "Offroad",
+        "J05": "Offroad",
+        "J07": "Offroad"
+      },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "J07",
+      "name": "Открытое поле J7",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I07": 40,
+        "J06": 40,
+        "J08": 40
+      },
+      "courierTimes": {
+        "I07": 12,
+        "J06": 12,
+        "J08": 12
+      },
+      "edgeTypes": {
+        "I07": "Offroad",
+        "J06": "Offroad",
+        "J08": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J08",
+      "name": "Открытое поле J8",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I08": 40,
+        "J07": 40,
+        "J09": 40
+      },
+      "courierTimes": {
+        "I08": 12,
+        "J07": 12,
+        "J09": 12
+      },
+      "edgeTypes": {
+        "I08": "Offroad",
+        "J07": "Offroad",
+        "J09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J09",
+      "name": "Открытое поле J9",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I09": 40,
+        "J08": 40,
+        "J10": 40
+      },
+      "courierTimes": {
+        "I09": 12,
+        "J08": 12,
+        "J10": 12
+      },
+      "edgeTypes": {
+        "I09": "Offroad",
+        "J08": "Offroad",
+        "J10": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "J10",
+      "name": "Открытое поле J10",
+      "terrain": "Open",
+      "travelMinutes": {
+        "I10": 25,
+        "J09": 40
+      },
+      "courierTimes": {
+        "I10": 8,
+        "J09": 12
+      },
+      "edgeTypes": {
+        "I10": "Road",
+        "J09": "Offroad"
+      },
+      "defenseBonus": 0,
+      "observability": 2
+    }
+  ],
+  "units": [
+    {
+      "id": "10IR",
+      "name": "10-й пехотный полк",
+      "type": "Infantry",
+      "faction": "Blue",
+      "strength": 90,
+      "initialStrength": 90,
+      "readiness": 85,
+      "ammo": 90,
+      "zoneId": "E01",
+      "posture": "march",
+      "traits": {
+        "init": 2,
+        "pedantry": 1,
+        "honesty": 2
+      }
+    },
+    {
+      "id": "10RC",
+      "name": "10-я разведрота",
+      "type": "Recon",
+      "faction": "Blue",
+      "strength": 40,
+      "initialStrength": 40,
+      "readiness": 80,
+      "ammo": 60,
+      "zoneId": "D01",
+      "posture": "march",
+      "traits": {
+        "init": 3,
+        "pedantry": 0,
+        "honesty": 2
+      }
+    },
+    {
+      "id": "10AR",
+      "name": "10-й артиллерийский дивизион",
+      "type": "Artillery",
+      "faction": "Blue",
+      "strength": 60,
+      "initialStrength": 60,
+      "readiness": 80,
+      "ammo": 100,
+      "zoneId": "C01",
+      "posture": "defense",
+      "traits": {
+        "init": 1,
+        "pedantry": 2,
+        "honesty": 1
+      }
+    },
+    {
+      "id": "EN_12BN",
+      "name": "12-й батальон противника",
+      "type": "Infantry",
+      "faction": "Red",
+      "strength": 70,
+      "initialStrength": 70,
+      "readiness": 80,
+      "ammo": 80,
+      "zoneId": "E06",
+      "posture": "defense",
+      "traits": {
+        "init": 1,
+        "pedantry": 1,
+        "honesty": 0
+      }
+    },
+    {
+      "id": "EN_34BN",
+      "name": "34-й батальон противника",
+      "type": "Infantry",
+      "faction": "Red",
+      "strength": 50,
+      "initialStrength": 50,
+      "readiness": 75,
+      "ammo": 70,
+      "zoneId": "F07",
+      "posture": "defense",
+      "traits": {
+        "init": 0,
+        "pedantry": 2,
+        "honesty": 0
+      }
+    },
+    {
+      "id": "EN_REC",
+      "name": "Разведэскадрон противника",
+      "type": "Recon",
+      "faction": "Red",
+      "strength": 30,
+      "initialStrength": 30,
+      "readiness": 75,
+      "ammo": 50,
+      "zoneId": "E09",
+      "posture": "march",
+      "traits": {
+        "init": 2,
+        "pedantry": 1,
+        "honesty": 1
+      }
+    }
+  ],
+  "objectives": [
+    {
+      "type": "HoldZone",
+      "zone": "E06",
+      "weight": 0.6
+    },
+    {
+      "type": "HoldZone",
+      "zone": "F07",
+      "weight": 0.4
+    }
+  ],
+  "extensions": {
+    "staffMap": {
+      "rows": 10,
+      "columns": 10,
+      "zones": {
+        "A01": {
+          "row": "A",
+          "column": 1
+        },
+        "A02": {
+          "row": "A",
+          "column": 2
+        },
+        "A03": {
+          "row": "A",
+          "column": 3
+        },
+        "A04": {
+          "row": "A",
+          "column": 4
+        },
+        "A05": {
+          "row": "A",
+          "column": 5
+        },
+        "A06": {
+          "row": "A",
+          "column": 6
+        },
+        "A07": {
+          "row": "A",
+          "column": 7
+        },
+        "A08": {
+          "row": "A",
+          "column": 8
+        },
+        "A09": {
+          "row": "A",
+          "column": 9
+        },
+        "A10": {
+          "row": "A",
+          "column": 10
+        },
+        "B01": {
+          "row": "B",
+          "column": 1
+        },
+        "B02": {
+          "row": "B",
+          "column": 2
+        },
+        "B03": {
+          "row": "B",
+          "column": 3
+        },
+        "B04": {
+          "row": "B",
+          "column": 4
+        },
+        "B05": {
+          "row": "B",
+          "column": 5
+        },
+        "B06": {
+          "row": "B",
+          "column": 6
+        },
+        "B07": {
+          "row": "B",
+          "column": 7
+        },
+        "B08": {
+          "row": "B",
+          "column": 8
+        },
+        "B09": {
+          "row": "B",
+          "column": 9
+        },
+        "B10": {
+          "row": "B",
+          "column": 10
+        },
+        "C01": {
+          "row": "C",
+          "column": 1
+        },
+        "C02": {
+          "row": "C",
+          "column": 2
+        },
+        "C03": {
+          "row": "C",
+          "column": 3
+        },
+        "C04": {
+          "row": "C",
+          "column": 4
+        },
+        "C05": {
+          "row": "C",
+          "column": 5
+        },
+        "C06": {
+          "row": "C",
+          "column": 6
+        },
+        "C07": {
+          "row": "C",
+          "column": 7
+        },
+        "C08": {
+          "row": "C",
+          "column": 8
+        },
+        "C09": {
+          "row": "C",
+          "column": 9
+        },
+        "C10": {
+          "row": "C",
+          "column": 10
+        },
+        "D01": {
+          "row": "D",
+          "column": 1
+        },
+        "D02": {
+          "row": "D",
+          "column": 2
+        },
+        "D03": {
+          "row": "D",
+          "column": 3
+        },
+        "D04": {
+          "row": "D",
+          "column": 4
+        },
+        "D05": {
+          "row": "D",
+          "column": 5
+        },
+        "D06": {
+          "row": "D",
+          "column": 6
+        },
+        "D07": {
+          "row": "D",
+          "column": 7
+        },
+        "D08": {
+          "row": "D",
+          "column": 8
+        },
+        "D09": {
+          "row": "D",
+          "column": 9
+        },
+        "D10": {
+          "row": "D",
+          "column": 10
+        },
+        "E01": {
+          "row": "E",
+          "column": 1
+        },
+        "E02": {
+          "row": "E",
+          "column": 2
+        },
+        "E03": {
+          "row": "E",
+          "column": 3
+        },
+        "E04": {
+          "row": "E",
+          "column": 4
+        },
+        "E05": {
+          "row": "E",
+          "column": 5
+        },
+        "E06": {
+          "row": "E",
+          "column": 6
+        },
+        "E07": {
+          "row": "E",
+          "column": 7
+        },
+        "E08": {
+          "row": "E",
+          "column": 8
+        },
+        "E09": {
+          "row": "E",
+          "column": 9
+        },
+        "E10": {
+          "row": "E",
+          "column": 10
+        },
+        "F01": {
+          "row": "F",
+          "column": 1
+        },
+        "F02": {
+          "row": "F",
+          "column": 2
+        },
+        "F03": {
+          "row": "F",
+          "column": 3
+        },
+        "F04": {
+          "row": "F",
+          "column": 4
+        },
+        "F05": {
+          "row": "F",
+          "column": 5
+        },
+        "F06": {
+          "row": "F",
+          "column": 6
+        },
+        "F07": {
+          "row": "F",
+          "column": 7
+        },
+        "F08": {
+          "row": "F",
+          "column": 8
+        },
+        "F09": {
+          "row": "F",
+          "column": 9
+        },
+        "F10": {
+          "row": "F",
+          "column": 10
+        },
+        "G01": {
+          "row": "G",
+          "column": 1
+        },
+        "G02": {
+          "row": "G",
+          "column": 2
+        },
+        "G03": {
+          "row": "G",
+          "column": 3
+        },
+        "G04": {
+          "row": "G",
+          "column": 4
+        },
+        "G05": {
+          "row": "G",
+          "column": 5
+        },
+        "G06": {
+          "row": "G",
+          "column": 6
+        },
+        "G07": {
+          "row": "G",
+          "column": 7
+        },
+        "G08": {
+          "row": "G",
+          "column": 8
+        },
+        "G09": {
+          "row": "G",
+          "column": 9
+        },
+        "G10": {
+          "row": "G",
+          "column": 10
+        },
+        "H01": {
+          "row": "H",
+          "column": 1
+        },
+        "H02": {
+          "row": "H",
+          "column": 2
+        },
+        "H03": {
+          "row": "H",
+          "column": 3
+        },
+        "H04": {
+          "row": "H",
+          "column": 4
+        },
+        "H05": {
+          "row": "H",
+          "column": 5
+        },
+        "H06": {
+          "row": "H",
+          "column": 6
+        },
+        "H07": {
+          "row": "H",
+          "column": 7
+        },
+        "H08": {
+          "row": "H",
+          "column": 8
+        },
+        "H09": {
+          "row": "H",
+          "column": 9
+        },
+        "H10": {
+          "row": "H",
+          "column": 10
+        },
+        "I01": {
+          "row": "I",
+          "column": 1
+        },
+        "I02": {
+          "row": "I",
+          "column": 2
+        },
+        "I03": {
+          "row": "I",
+          "column": 3
+        },
+        "I04": {
+          "row": "I",
+          "column": 4
+        },
+        "I05": {
+          "row": "I",
+          "column": 5
+        },
+        "I06": {
+          "row": "I",
+          "column": 6
+        },
+        "I07": {
+          "row": "I",
+          "column": 7
+        },
+        "I08": {
+          "row": "I",
+          "column": 8
+        },
+        "I09": {
+          "row": "I",
+          "column": 9
+        },
+        "I10": {
+          "row": "I",
+          "column": 10
+        },
+        "J01": {
+          "row": "J",
+          "column": 1
+        },
+        "J02": {
+          "row": "J",
+          "column": 2
+        },
+        "J03": {
+          "row": "J",
+          "column": 3
+        },
+        "J04": {
+          "row": "J",
+          "column": 4
+        },
+        "J05": {
+          "row": "J",
+          "column": 5
+        },
+        "J06": {
+          "row": "J",
+          "column": 6
+        },
+        "J07": {
+          "row": "J",
+          "column": 7
+        },
+        "J08": {
+          "row": "J",
+          "column": 8
+        },
+        "J09": {
+          "row": "J",
+          "column": 9
+        },
+        "J10": {
+          "row": "J",
+          "column": 10
+        }
+      }
+    }
+  }
+}
