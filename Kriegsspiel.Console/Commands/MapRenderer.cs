@@ -1,4 +1,5 @@
-﻿using Kriegsspiel.Core.Domain;
+﻿using Kriegsspiel.Core.Content;
+using Kriegsspiel.Core.Domain;
 using Spectre.Console;
 
 namespace Kriegsspiel.Console.Rendering;
@@ -97,11 +98,185 @@ public sealed class MapRenderer
     private const int PageSize = 12;
     private const int MaxUnitNamesPerZone = 5;
     private const int MaxZonesInUnitSummary = 12;
+    private const int StaleKnowledgeMinutes = 30;
+
+    private readonly ScenarioBundle? _bundle;
+
+    public MapRenderer()
+    {
+    }
+
+    public MapRenderer(ScenarioBundle? bundle) => _bundle = bundle;
 
     public void Render(GameState state) => RenderOverview(state, MapFilter.Default, 0);
 
+    public void RenderStaffMap(GameState state)
+    {
+        var scenario = _bundle?.Scenario;
+        AnsiConsole.WriteLine($"ШТАБНАЯ КАРТА: {scenario?.Name ?? state.ScenarioId} (ХОД {state.Turn} | {ClockLabel(state.Clock.Now)})");
+        if (scenario?.StaffMapLayout is null)
+        {
+            AnsiConsole.WriteLine("Раскладка не задана — доступен топологический вид (КАРТА)");
+            return;
+        }
+
+        AnsiConsole.WriteLine(BuildGridMap(state));
+        AnsiConsole.WriteLine("ЛЕГЕНДА:");
+        AnsiConsole.WriteLine(BuildLegend());
+        AnsiConsole.WriteLine(BuildUnplacedZones(state));
+    }
+
+    public string BuildGridMap(GameState state)
+    {
+        var scenario = _bundle?.Scenario;
+        if (scenario?.StaffMapLayout is not { } layout)
+            return "";
+
+        var placed = state.Zones.Values
+            .Where(zone => layout.ContainsKey(zone.Id))
+            .OrderBy(zone => zone.Id, StringComparer.Ordinal)
+            .ToList();
+        var byCell = new Dictionary<(int Row, int Column), Zone>();
+        foreach (var zone in placed)
+        {
+            var cell = layout[zone.Id];
+            byCell[(cell.Row, cell.Column)] = zone;
+        }
+
+        var idWidth = Math.Max(2, placed.Select(zone => zone.Id.Length).DefaultIfEmpty(2).Max());
+        var cellWidth = idWidth + 7;
+        var rows = Math.Max(1, scenario.StaffMapRows);
+        var columns = Math.Max(1, scenario.StaffMapColumns);
+        var lines = new List<string>
+        {
+            new string(' ', 4) + string.Join("  ", Enumerable.Range(0, columns)
+                .Select(column => (column + 1).ToString("00").PadRight(cellWidth)))
+        };
+
+        for (var row = 0; row < rows; row++)
+        {
+            var cells = new List<string>();
+            for (var column = 0; column < columns; column++)
+            {
+                if (byCell.TryGetValue((row, column), out var zone))
+                {
+                    var text = zone.Id.PadRight(idWidth) + " " +
+                               TerrainGlyph(zone.Terrain) +
+                               OwnMarker(state, zone.Id) +
+                               KnowledgeMarker(state, state.Knowledge.Zones.GetValueOrDefault(zone.Id));
+                    cells.Add(text.PadRight(cellWidth));
+                }
+                else
+                {
+                    cells.Add(new string(' ', cellWidth));
+                }
+            }
+
+            lines.Add($"{(char)('A' + row)} │ " + string.Join("  ", cells).TrimEnd());
+        }
+
+        return string.Join("\n", lines);
+    }
+
+    public string BuildLegend() => string.Join("\n",
+        ".. Поле",
+        "♣♣ Лес",
+        "⌂⌂ Деревня",
+        "~~ Река",
+        "== Мост/переправа",
+        "[I] Пехота",
+        "[A] Артиллерия",
+        "[R] Разведка",
+        "[*] Штаб",
+        "? Занято (по донесению)",
+        "! Устаревшее (донесение старше 30 мин)",
+        ". Нет данных",
+        "· Пусто (по донесению)");
+
+    public string BuildUnplacedZones(GameState state)
+    {
+        var layout = _bundle?.Scenario.StaffMapLayout;
+        var unplaced = state.Zones.Values
+            .Where(zone => layout is null || !layout.ContainsKey(zone.Id))
+            .OrderBy(zone => zone.Id, StringComparer.Ordinal)
+            .ToList();
+        if (unplaced.Count == 0)
+            return "Не размещено на карте: нет";
+        return "Не размещено на карте: " + string.Join(", ", unplaced.Select(zone => $"{zone.Id} — {zone.Name}"));
+    }
+
+    public void RenderCellDetail(GameState state, string zoneId)
+    {
+        AnsiConsole.Write(new Panel(new Text(BuildCellDetail(state, zoneId)))
+        {
+            Header = new PanelHeader("КАРТА — ДЕТАЛЬ КЛЕТКИ")
+        });
+    }
+
+    public string BuildCellDetail(GameState state, string zoneId)
+    {
+        if (!state.Zones.TryGetValue(zoneId, out var zone))
+            return "Зона " + zoneId + " не найдена.";
+
+        var layout = _bundle?.Scenario.StaffMapLayout;
+        var cell = layout is not null && layout.TryGetValue(zoneId, out var coordinate)
+            ? CoordinateLabel(coordinate.Row, coordinate.Column)
+            : "не размещено на карте";
+        var knowledge = state.Knowledge.Zones.GetValueOrDefault(zoneId);
+
+        var lines = new List<string>
+        {
+            $"КЛЕТКА: {cell} — ЗОНА: {zone.Id} — {zone.Name}",
+            $"Местность: {MapLabels.Terrain(zone.Terrain)} | Оборона/наблюдение: {zone.DefenseBonus}/{zone.Observation} | объектов: {zone.Objects.Count}",
+            "Соседи:"
+        };
+
+        var neighbors = zone.TravelMinutes.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToList();
+        if (neighbors.Count == 0)
+        {
+            lines.Add("  нет связей");
+        }
+        else
+        {
+            foreach (var neighbor in neighbors)
+            {
+                var name = state.Zones.TryGetValue(neighbor.Key, out var adjacent) ? adjacent.Name : "нет в сценарии";
+                lines.Add($"  {neighbor.Key} — {name}: {MapLabels.Edge(zone.EdgeTypeFor(neighbor.Key))}, {neighbor.Value} мин");
+            }
+        }
+
+        var own = state.Units.Values
+            .Where(unit => unit.Faction == Faction.Blue && unit.LocationZoneId == zoneId)
+            .OrderBy(unit => unit.Id, StringComparer.Ordinal)
+            .ToList();
+        lines.Add($"Свои: {(own.Count == 0 ? "нет" : own.Count.ToString())}");
+        foreach (var unit in own.Take(MaxUnitNamesPerZone))
+            lines.Add($"  {unit.Id} — {unit.Name} ({MapLabels.Unit(unit.Type)})");
+        if (own.Count > MaxUnitNamesPerZone)
+            lines.Add($"  … ещё {own.Count - MaxUnitNamesPerZone}");
+
+        lines.Add("Знание:");
+        if (knowledge is null || !knowledge.HasData)
+        {
+            lines.Add("  нет данных (нет донесений)");
+        }
+        else if (knowledge.Presence == KnowledgePresence.Empty)
+        {
+            lines.Add($"  пусто по донесению, уверенность {knowledge.Confidence}/3, событие {MapLabels.Minute(knowledge.EventMinute)}, доставка {MapLabels.Minute(knowledge.DeliveryMinute)}{StaleSuffix(state, knowledge)}");
+        }
+        else
+        {
+            lines.Add($"  занято по донесению, кто: {ReporterLabel(knowledge)}, уверенность {knowledge.Confidence}/3, событие {MapLabels.Minute(knowledge.EventMinute)}, доставка {MapLabels.Minute(knowledge.DeliveryMinute)}{StaleSuffix(state, knowledge)}");
+        }
+
+        return string.Join("\n", lines);
+    }
+
     public void RenderOverview(GameState state, MapFilter filter, int page)
     {
+        if (_bundle?.Scenario.StaffMapLayout is not null)
+            RenderStaffMap(state);
+
         var pageData = BuildPage(state, filter, page);
         AnsiConsole.MarkupLine("[bold]КАРТА ЗНАНИЯ — ОБЗОР[/]");
         AnsiConsole.MarkupLine($"[grey]{Markup.Escape(BuildSummary(state))}[/]");
@@ -137,6 +312,9 @@ public sealed class MapRenderer
 
     public void RenderDetail(GameState state, string zoneId)
     {
+        if (_bundle?.Scenario.StaffMapLayout is not null)
+            RenderCellDetail(state, zoneId);
+
         var detail = BuildDetail(state, zoneId);
         AnsiConsole.Write(new Panel(new Text(detail))
         {
@@ -364,6 +542,59 @@ public sealed class MapRenderer
 
         return string.Join("\n", lines);
     }
+
+    private static string ClockLabel(int minute) => $"{minute / 60:00}:{minute % 60:00}";
+
+    private static string CoordinateLabel(int row, int column) => $"{(char)('A' + row)}{column + 1}";
+
+    private static string TerrainGlyph(TerrainType terrain) => terrain switch
+    {
+        TerrainType.Forest => "♣♣",
+        TerrainType.Village => "⌂⌂",
+        TerrainType.River => "~~",
+        TerrainType.Bridge => "==",
+        _ => ".."
+    };
+
+    private static string OwnMarker(GameState state, string zoneId)
+    {
+        var units = state.Units.Values
+            .Where(unit => unit.Faction == Faction.Blue && unit.LocationZoneId == zoneId && !unit.IsOnEdge)
+            .ToList();
+        if (units.Count == 0)
+            return "   ";
+
+        foreach (var type in new[] { UnitType.HQ, UnitType.Infantry, UnitType.Artillery, UnitType.Recon })
+        {
+            if (units.Any(unit => unit.Type == type))
+                return UnitMarker(type);
+        }
+
+        return "[?]";
+    }
+
+    private static string UnitMarker(UnitType type) => type switch
+    {
+        UnitType.Artillery => "[A]",
+        UnitType.Recon => "[R]",
+        UnitType.HQ => "[*]",
+        _ => "[I]"
+    };
+
+    private static string KnowledgeMarker(GameState state, ZoneKnowledge? knowledge)
+    {
+        if (knowledge is null || knowledge.Presence == KnowledgePresence.NoData)
+            return ".";
+        if (knowledge.Presence == KnowledgePresence.Empty)
+            return "·";
+        return IsStale(state, knowledge) ? "!" : "?";
+    }
+
+    private static string StaleSuffix(GameState state, ZoneKnowledge knowledge) =>
+        IsStale(state, knowledge) ? ", устарело" : "";
+
+    private static bool IsStale(GameState state, ZoneKnowledge knowledge) =>
+        knowledge.DeliveryMinute is { } delivery && state.Clock.Now - delivery > StaleKnowledgeMinutes;
 
     private static bool Matches(Zone zone, ZoneKnowledge? knowledge, MapFilter filter)
     {
