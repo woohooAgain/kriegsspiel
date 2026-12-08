@@ -141,9 +141,6 @@ public static class GameStateMapper
         target.Knowledge.Zones.Clear();
         foreach (var (key, value) in loaded.Knowledge.Zones)
             target.Knowledge.Zones[key] = value;
-        target.Knowledge.Facts.Clear();
-        foreach (var (key, value) in loaded.Knowledge.Facts)
-            target.Knowledge.Facts[key] = value;
         target.Knowledge.LastUpdatedMinute = loaded.Knowledge.LastUpdatedMinute;
 
         target.Seed = loaded.Seed;

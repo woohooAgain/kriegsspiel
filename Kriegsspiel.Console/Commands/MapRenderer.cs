@@ -8,7 +8,6 @@ public sealed record MapFilter
     public KnowledgePresence? Presence { get; init; }
     public Faction? Faction { get; init; }
     public bool UnknownFaction { get; init; }
-    public bool OnlyConflicting { get; init; }
     public string Text { get; init; } = "";
 
     public static MapFilter Default { get; } = new();
@@ -24,8 +23,6 @@ public sealed record MapFilter
                 parts.Add("сторона=" + MapLabels.Side(faction));
             if (UnknownFaction)
                 parts.Add("сторона=не опознана");
-            if (OnlyConflicting)
-                parts.Add("только противоречия");
             if (!string.IsNullOrWhiteSpace(Text))
                 parts.Add("поиск=" + Text);
             return parts.Count == 0 ? "все зоны" : string.Join(", ", parts);
@@ -40,8 +37,7 @@ public sealed record MapZoneRow(
     string State,
     string Reporter,
     string Confidence,
-    string Minutes,
-    string Versions);
+    string Minutes);
 
 public sealed record MapPage(IReadOnlyList<MapZoneRow> Rows, int Number, int TotalPages, int MatchedZones);
 
@@ -123,7 +119,7 @@ public sealed class MapRenderer
         table.AddColumn("Состояние");
         table.AddColumn("Кто по донесениям");
         table.AddColumn("Событие/доставка");
-        table.AddColumn("Увер./версии");
+        table.AddColumn("Увер.");
 
         foreach (var row in pageData.Rows)
         {
@@ -133,7 +129,7 @@ public sealed class MapRenderer
                 Markup.Escape(row.State),
                 Markup.Escape(row.Reporter),
                 Markup.Escape(row.Minutes),
-                Markup.Escape(row.Confidence + "\n" + row.Versions));
+                Markup.Escape(row.Confidence));
         }
 
         AnsiConsole.Write(table);
@@ -163,7 +159,6 @@ public sealed class MapRenderer
         var noData = 0;
         var empty = 0;
         var occupied = 0;
-        var conflicts = 0;
 
         foreach (var zone in zones)
         {
@@ -180,8 +175,6 @@ public sealed class MapRenderer
                     noData++;
                     break;
             }
-            if (knowledge?.Conflicting == true)
-                conflicts++;
         }
 
         var edgeTypes = new Dictionary<EdgeType, int>();
@@ -211,7 +204,7 @@ public sealed class MapRenderer
                 .Take(3)
                 .Select(z => $"{z.Id}({z.TravelMinutes.Count})"));
 
-        return $"Зон: {zones.Count} | нет данных: {noData}, пусто: {empty}, занято: {occupied}, противоречия: {conflicts} | рёбра: {edges} | узлы: {hubs}";
+        return $"Зон: {zones.Count} | нет данных: {noData}, пусто: {empty}, занято: {occupied} | рёбра: {edges} | узлы: {hubs}";
     }
 
     public MapPage BuildPage(GameState state, MapFilter filter, int page)
@@ -236,8 +229,7 @@ public sealed class MapRenderer
                     MapLabels.Presence(knowledge?.Presence ?? KnowledgePresence.NoData),
                     ReporterLabel(knowledge),
                     knowledge is null ? "0/3" : $"{knowledge.Confidence}/3",
-                    $"с: {MapLabels.MinuteShort(knowledge?.EventMinute)}\nд: {MapLabels.MinuteShort(knowledge?.DeliveryMinute)}",
-                    VersionSummary(knowledge));
+                    $"с: {MapLabels.MinuteShort(knowledge?.EventMinute)}\nд: {MapLabels.MinuteShort(knowledge?.DeliveryMinute)}");
             })
             .ToList();
 
@@ -260,23 +252,8 @@ public sealed class MapRenderer
             $"  Кто по донесениям: {ReporterLabel(knowledge)}",
             $"  Уверенность: {(knowledge?.Confidence ?? 0)}/3",
             $"  Время события: {MapLabels.Minute(knowledge?.EventMinute)}",
-            $"  Время доставки/обновления: {MapLabels.Minute(knowledge?.DeliveryMinute)}",
-            "  Версии/противоречия:"
+            $"  Время доставки/обновления: {MapLabels.Minute(knowledge?.DeliveryMinute)}"
         };
-
-        if (knowledge?.Versions.Count is > 0)
-        {
-            foreach (var claim in knowledge.Versions)
-            {
-                lines.Add($"    {claim.FactKey} = {ClaimValue(claim)} | увер. {claim.Confidence}/3 | источник {SourceLabel(claim)} | событие {MapLabels.Minute(claim.EventMinute)} | доставка {MapLabels.Minute(claim.DeliveryMinute)}");
-            }
-            if (knowledge.Conflicting)
-                lines.Add("  Показаны все версии; уверенность снижена по правилу противоречия.");
-        }
-        else
-        {
-            lines.Add("    нет");
-        }
 
         lines.Add("");
         lines.Add("ТОПОЛОГИЯ (статические данные карты):");
@@ -397,8 +374,6 @@ public sealed class MapRenderer
         if (filter.UnknownFaction &&
             (knowledge?.ReportedFaction is not null || !string.IsNullOrEmpty(knowledge?.ReportedOwner)))
             return false;
-        if (filter.OnlyConflicting && knowledge?.Conflicting != true)
-            return false;
         if (!string.IsNullOrWhiteSpace(filter.Text) &&
             !zone.Id.Contains(filter.Text, StringComparison.OrdinalIgnoreCase) &&
             !zone.Name.Contains(filter.Text, StringComparison.OrdinalIgnoreCase))
@@ -420,32 +395,8 @@ public sealed class MapRenderer
     {
         if (knowledge is null || !knowledge.HasData)
             return "—";
-        if (knowledge.Conflicting)
-            return "разные данные";
         if (knowledge.ReportedFaction is { } faction)
             return MapLabels.Side(faction);
         return string.IsNullOrEmpty(knowledge.ReportedOwner) ? "—" : knowledge.ReportedOwner;
-    }
-
-    private static string ClaimValue(KnowledgeClaim claim) =>
-        claim.IsEmptyClaim ? "пусто" : claim.Value;
-
-    private static string SourceLabel(KnowledgeClaim claim) =>
-        string.IsNullOrEmpty(claim.SourceId) ? "—" : claim.SourceId;
-
-    private static string VersionSummary(ZoneKnowledge? knowledge)
-    {
-        if (knowledge?.Versions.Count is not > 0)
-            return "—";
-
-        var values = knowledge.Versions
-            .Select(ClaimValue)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        var text = string.Join(" | ", values.Take(2).Select(value =>
-            value.Length <= 18 ? value : value[..18] + "…"));
-        if (values.Count > 2)
-            text += $" (+{values.Count - 2})";
-        return (knowledge.Conflicting ? "! " : "") + text;
     }
 }

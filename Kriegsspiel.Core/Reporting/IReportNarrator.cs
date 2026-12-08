@@ -36,7 +36,6 @@ public sealed class TemplateReportNarrator : IReportNarrator
         vars["source"] = string.IsNullOrWhiteSpace(ctx.Fact.ReportedBy) ? ctx.Fact.SourceId : ctx.Fact.ReportedBy;
         vars["confidence"] = ctx.Fact.Confidence.ToString(CultureInfo.InvariantCulture);
         vars["kind"] = kind;
-        vars["factKey"] = ctx.Fact.FactKey;
 
         var text = ctx.Templates.Pick(kind, vars, ctx.Rng);
         return new Report
@@ -47,7 +46,6 @@ public sealed class TemplateReportNarrator : IReportNarrator
             FromUnitId = ctx.Fact.FromUnitId,
             Kind = ctx.Fact.Kind,
             Confidence = ctx.Fact.Confidence,
-            FactKey = ctx.Fact.FactKey,
             SourceFaction = ctx.Fact.SourceFaction,
             ReportedBy = ctx.Fact.ReportedBy,
             ObservedZoneId = ctx.Fact.ObservedZoneId,
@@ -89,7 +87,6 @@ public sealed class ReportFactory : IReportFactory
         int confidence,
         ReportKind kind = ReportKind.Status,
         string text = "",
-        string? factKey = null,
         Dictionary<string, string>? facts = null,
         string? reportedBy = null,
         int? honesty = null,
@@ -104,7 +101,7 @@ public sealed class ReportFactory : IReportFactory
         var enemyStrength = ResolveEnemyStrength(source, kind, normalized, observedEnemies, level);
 
         return AssignId(Report.Create(
-            eventMinute, deliveryMinute, source.Id, normalized, kind, text, factKey,
+            eventMinute, deliveryMinute, source.Id, normalized, kind, text,
             source.Faction, reportedBy, facts,
             observedZoneId ?? ZoneIdFromFacts(facts), ownStrength, enemyStrength));
     }
@@ -168,7 +165,7 @@ public sealed class ReportFactory : IReportFactory
 
 public sealed class ReportDeliveryResolver
 {
-    private const string LegBackFactKey = "tLegBack";
+    private const string LegBackKey = "tLegBack";
 
     private readonly FrictionTable _friction;
     private readonly IRandomSource _random;
@@ -236,12 +233,12 @@ public sealed class ReportDeliveryResolver
 
     private static int ResolveFixedLegBack(Report report, GameState state, Unit source)
     {
-        if (report.Facts.TryGetValue(LegBackFactKey, out var value) &&
+        if (report.Facts.TryGetValue(LegBackKey, out var value) &&
             int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var fixedMinutes))
             return Math.Max(PathPlanner.MinCourierLegMinutes, fixedMinutes);
 
         var legBack = ResolveLegBackMinutes(state, source);
-        report.Facts[LegBackFactKey] = legBack.ToString(CultureInfo.InvariantCulture);
+        report.Facts[LegBackKey] = legBack.ToString(CultureInfo.InvariantCulture);
         return legBack;
     }
 }

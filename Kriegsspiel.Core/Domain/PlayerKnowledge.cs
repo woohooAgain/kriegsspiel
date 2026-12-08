@@ -7,44 +7,21 @@ public enum KnowledgePresence
     Occupied = 2
 }
 
-public sealed class KnowledgeClaim
-{
-    public const string EmptyValue = "EMPTY";
-
-    public string FactKey { get; init; } = "";
-    public string Value { get; init; } = "";
-    public int DeliveryMinute { get; set; }
-    public int? EventMinute { get; set; }
-    public string SourceId { get; init; } = "";
-
-    private int _confidence;
-
-    public int Confidence
-    {
-        get => _confidence;
-        set => _confidence = Math.Clamp(value, 0, 3);
-    }
-
-    public bool IsEmptyClaim =>
-        string.IsNullOrEmpty(Value) ||
-        string.Equals(Value, EmptyValue, StringComparison.OrdinalIgnoreCase);
-}
-
 public sealed class ZoneKnowledge
 {
     private int _confidence;
     private int? _deliveryMinute;
+
+    public const string EmptyValue = "EMPTY";
 
     public KnowledgePresence Presence { get; set; } = KnowledgePresence.NoData;
     public string? ReportedOwner { get; set; }
     public Faction? ReportedFaction { get; set; }
     public int LastReportMinute { get; set; }
     public int? EventMinute { get; set; }
-    public List<KnowledgeClaim> Versions { get; } = new();
 
     public bool HasData => Presence != KnowledgePresence.NoData;
     public bool IsEmpty => Presence == KnowledgePresence.Empty;
-    public bool Conflicting => Versions.Select(v => v.Value).Distinct(StringComparer.Ordinal).Count() > 1;
 
     public bool OccupancyKnown
     {
@@ -75,7 +52,6 @@ public sealed class ZoneKnowledge
 public sealed class PlayerKnowledge
 {
     public Dictionary<string, ZoneKnowledge> Zones { get; } = new();
-    public Dictionary<string, List<KnowledgeClaim>> Facts { get; } = new();
     public int? LastUpdatedMinute { get; set; }
 
     public bool HasZoneData(string zoneId) =>
@@ -96,25 +72,8 @@ public sealed class PlayerKnowledge
         ArgumentNullException.ThrowIfNull(report);
 
         var zoneId = ZoneId(report);
-        var factKey = string.IsNullOrWhiteSpace(report.FactKey)
-            ? zoneId is null ? "report:" + report.Id : "zone:" + zoneId
-            : report.FactKey;
-        var value = ClaimValue(report);
-
-        var claim = new KnowledgeClaim
-        {
-            FactKey = factKey,
-            Value = value,
-            Confidence = report.Confidence,
-            DeliveryMinute = report.DeliveryMinute,
-            EventMinute = report.EventMinute,
-            SourceId = report.SourceId
-        };
-
-        ClaimList(factKey).Add(claim);
-
         if (zoneId is not null)
-            AppendZone(zoneId, claim, report);
+            AppendZone(zoneId, report);
 
         LastUpdatedMinute = LastUpdatedMinute is null
             ? report.DeliveryMinute
@@ -130,40 +89,34 @@ public sealed class PlayerKnowledge
 
     public static bool IsConfidenceInRange(int value) => value is >= 1 and <= 3;
 
-    private List<KnowledgeClaim> ClaimList(string factKey)
-    {
-        if (!Facts.TryGetValue(factKey, out var claims))
-        {
-            claims = new List<KnowledgeClaim>();
-            Facts[factKey] = claims;
-        }
-        return claims;
-    }
-
-    private void AppendZone(string zoneId, KnowledgeClaim claim, Report report)
+    private void AppendZone(string zoneId, Report report)
     {
         var zone = GetOrCreate(zoneId);
-        zone.Versions.Add(claim);
+        var value = ClaimValue(report);
         zone.Confidence = report.Confidence;
         zone.DeliveryMinute = report.DeliveryMinute;
         zone.LastReportMinute = Math.Max(zone.LastReportMinute, report.DeliveryMinute);
         zone.EventMinute = report.EventMinute;
-        zone.Presence = PresenceFor(report, claim);
+        zone.Presence = PresenceFor(report, value);
 
-        if (claim.IsEmptyClaim)
+        if (IsEmptyValue(value))
         {
             zone.ReportedOwner = null;
             zone.ReportedFaction = null;
             return;
         }
 
-        zone.ReportedOwner = claim.Value;
-        zone.ReportedFaction = Enum.TryParse<Faction>(claim.Value, true, out var faction) ? faction : null;
+        zone.ReportedOwner = value;
+        zone.ReportedFaction = Enum.TryParse<Faction>(value, true, out var faction) ? faction : null;
     }
 
-    private static KnowledgePresence PresenceFor(Report report, KnowledgeClaim claim)
+    private static bool IsEmptyValue(string value) =>
+        string.IsNullOrEmpty(value) ||
+        string.Equals(value, ZoneKnowledge.EmptyValue, StringComparison.OrdinalIgnoreCase);
+
+    private static KnowledgePresence PresenceFor(Report report, string value)
     {
-        if (claim.IsEmptyClaim)
+        if (IsEmptyValue(value))
             return KnowledgePresence.Empty;
         if (report.ReportedEnemyStrength is 0 && report.ReportedOwnStrength is null)
             return KnowledgePresence.Empty;
@@ -178,15 +131,13 @@ public sealed class PlayerKnowledge
             return zoneId;
         if (report.Facts.TryGetValue("zone", out var zone) && !string.IsNullOrWhiteSpace(zone))
             return zone;
-        return report.FactKey.StartsWith("zone:", StringComparison.Ordinal)
-            ? report.FactKey["zone:".Length..]
-            : null;
+        return null;
     }
 
     private static string ClaimValue(Report report)
     {
         if (report.Facts.TryGetValue("value", out var value) && !string.IsNullOrEmpty(value))
             return value;
-        return string.IsNullOrWhiteSpace(report.Text) ? KnowledgeClaim.EmptyValue : report.Text;
+        return string.IsNullOrWhiteSpace(report.Text) ? ZoneKnowledge.EmptyValue : report.Text;
     }
 }

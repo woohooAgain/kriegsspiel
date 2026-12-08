@@ -1,6 +1,4 @@
-﻿using Kriegsspiel.Core.Content;
-
-namespace Kriegsspiel.Core.Orders;
+﻿namespace Kriegsspiel.Core.Orders;
 
 public sealed record OrderScoringContext(
     string? CurrentZoneId = null,
@@ -22,19 +20,13 @@ public static class AmbiguityScorer
     private const double MissingTargetWeight = 0.70;
     private const double MissingDeadlineWeight = 0.15;
 
-    public static double Score(Order order) => Breakdown(order, null, null).Total;
+    public static double Score(Order order) => Breakdown(order, null).Total;
 
-    public static double Score(Order order, FrictionTable friction) => Breakdown(order, null, friction).Total;
-
-    public static double Score(Order order, OrderScoringContext? context) => Breakdown(order, context, null).Total;
-
-    public static double Score(Order order, OrderScoringContext? context, FrictionTable? friction) =>
-        Breakdown(order, context, friction).Total;
+    public static double Score(Order order, OrderScoringContext? context) => Breakdown(order, context).Total;
 
     public static AmbiguityBreakdown Breakdown(
         Order order,
-        OrderScoringContext? context = null,
-        FrictionTable? friction = null)
+        OrderScoringContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(order);
 

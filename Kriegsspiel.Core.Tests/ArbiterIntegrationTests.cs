@@ -309,29 +309,12 @@ public class ArbiterIntegrationTests
         Hq = new FrictionTable.HqParameters
         {
             Couriers = 2,
-            CourierReplacementMinutes = 60,
             DefaultDeliveryTimeMinutes = 5,
             DefaultReturnTimeMinutes = 5,
             CourierLossBase = 0.0,
-            CourierLossPerKm = 0.0,
-            CourierLossHostileBonus = 0.0,
             ReportLossBase = 0.0
         },
-        Orders = new FrictionTable.OrderParameters
-        {
-            P0 = 0.0,
-            PMin = 0.0,
-            PMax = 1.0
-        },
-        Combat = new FrictionTable.CombatParameters(),
-        Recon = new FrictionTable.ReconParameters(),
-        Reports = new FrictionTable.ReportParameters
-        {
-            BaseDelayMinutes = 0,
-            JitterMinutes = 0,
-            HonestyDistortionPerLevel = 0.1,
-            QuerySilenceMinutes = 60
-        }
+        Combat = new FrictionTable.CombatParameters()
     };
 
     private static GameState BuildState(FrictionTable friction, Action<GameState>? configure = null)
@@ -479,8 +462,7 @@ public class ArbiterIntegrationTests
                 FromUnitId = "U12",
                 Text = "delayed report",
                 Kind = ReportKind.Status,
-                Confidence = 2,
-                FactKey = "delayed:" + _reportId
+                Confidence = 2
             };
         }
 

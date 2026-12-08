@@ -7,10 +7,7 @@
       "[{eventTime}/{deliveryTime}] {source}: {unit} запрашивает уточнение задачи (уверенность {confidence})."
     ],
     "Contact": [
-      "[{eventTime}/{deliveryTime}] {source}: контакт в {zone}, факт {factKey}, уверенность {confidence}."
-    ],
-    "CombatResult": [
-      "[{eventTime}/{deliveryTime}] {source}: {unit} сообщает о бое в {zone}, потери {losses}, уверенность {confidence}."
+      "[{eventTime}/{deliveryTime}] {source}: контакт в {zone}, уверенность {confidence}."
     ],
     "Arrival": [
       "[{eventTime}/{deliveryTime}] {source}: {unit} прибыл в {zone}, уверенность {confidence}."
@@ -20,11 +17,10 @@
     ]
   },
   "placeholders": {
-    "Status": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "strength", "ammo", "readiness", "factKey"],
-    "Request": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "factKey"],
-    "Contact": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "targetUnitId", "targetUnit", "factKey", "status"],
-    "CombatResult": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "strength", "losses", "ammo", "factKey"],
-    "Arrival": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "factKey"],
-    "Impossible": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "status", "factKey"]
+    "Status": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "strength", "ammo", "readiness"],
+    "Request": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit"],
+    "Contact": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "targetUnitId", "targetUnit", "status"],
+    "Arrival": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit"],
+    "Impossible": ["eventMinute", "eventTime", "deliveryMinute", "deliveryTime", "sourceId", "source", "confidence", "kind", "zoneId", "zone", "unitId", "unit", "status"]
   }
 }

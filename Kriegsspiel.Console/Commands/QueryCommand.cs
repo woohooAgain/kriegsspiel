@@ -9,6 +9,7 @@ public sealed class QueryCommand(ITransmissionResolver transmission, FrictionTab
 {
     public void Execute(GameState state)
     {
+        _ = friction;
         AnsiConsole.MarkupLine("[bold]Запрос[/]");
         RenderStatus(state);
 
@@ -77,8 +78,6 @@ public sealed class QueryCommand(ITransmissionResolver transmission, FrictionTab
             .OrderBy(e => e.Minute)
             .ToList();
 
-        int silenceWindow = Math.Max(1, friction.Reports.QuerySilenceMinutes);
-
         if (queryEvents.Count == 0)
         {
             AnsiConsole.MarkupLine("[grey]Запросов в журнале нет.[/]");
@@ -116,19 +115,6 @@ public sealed class QueryCommand(ITransmissionResolver transmission, FrictionTab
                         "QuerySilence",
                         $"адресат {Markup.Escape(qsil.TargetId)}, уверенность {qsil.Confidence} — нет ответа, не «факта нет»");
                     break;
-            }
-        }
-
-        foreach (var sent in queryEvents.OfType<QuerySent>())
-        {
-            bool answered = queryEvents.OfType<QueryAnswered>().Any(a => a.Minute >= sent.Minute);
-            bool silenced = queryEvents.OfType<QuerySilence>().Any(s => s.Minute >= sent.Minute);
-            if (!answered && !silenced && state.Clock.Now >= sent.Minute + silenceWindow)
-            {
-                table.AddRow(
-                    $"{state.Clock.Now}",
-                    "Ожидание истекло",
-                    $"адресат {Markup.Escape(sent.TargetId)} — окно {silenceWindow} мин истекло, нет ответа (не «факта нет»); QuerySilence появится/фиксируется по правилам симуляции");
             }
         }
 

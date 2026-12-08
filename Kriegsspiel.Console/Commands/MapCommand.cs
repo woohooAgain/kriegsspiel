@@ -154,16 +154,15 @@ public sealed class MapCommand(MapRenderer r) : ICommand
                 .AddChoices(
                     "Все", "Нет данных", "Пусто", "Занято", "Синие по донесениям",
                     "Красные по донесениям", "Нейтральные по донесениям",
-                    "Сторона не опознана", "Только противоречия")) switch
+                    "Сторона не опознана")) switch
         {
-            "Нет данных" => current with { Presence = KnowledgePresence.NoData, Faction = null, UnknownFaction = false, OnlyConflicting = false },
-            "Пусто" => current with { Presence = KnowledgePresence.Empty, Faction = null, UnknownFaction = false, OnlyConflicting = false },
-            "Занято" => current with { Presence = KnowledgePresence.Occupied, Faction = null, UnknownFaction = false, OnlyConflicting = false },
-            "Синие по донесениям" => current with { Faction = Faction.Blue, Presence = null, UnknownFaction = false, OnlyConflicting = false },
-            "Красные по донесениям" => current with { Faction = Faction.Red, Presence = null, UnknownFaction = false, OnlyConflicting = false },
-            "Нейтральные по донесениям" => current with { Faction = Faction.Neutral, Presence = null, UnknownFaction = false, OnlyConflicting = false },
-            "Сторона не опознана" => current with { Faction = null, UnknownFaction = true, Presence = null, OnlyConflicting = false },
-            "Только противоречия" => current with { Faction = null, UnknownFaction = false, Presence = null, OnlyConflicting = true },
-            _ => current with { Faction = null, UnknownFaction = false, Presence = null, OnlyConflicting = false }
+            "Нет данных" => current with { Presence = KnowledgePresence.NoData, Faction = null, UnknownFaction = false },
+            "Пусто" => current with { Presence = KnowledgePresence.Empty, Faction = null, UnknownFaction = false },
+            "Занято" => current with { Presence = KnowledgePresence.Occupied, Faction = null, UnknownFaction = false },
+            "Синие по донесениям" => current with { Faction = Faction.Blue, Presence = null, UnknownFaction = false },
+            "Красные по донесениям" => current with { Faction = Faction.Red, Presence = null, UnknownFaction = false },
+            "Нейтральные по донесениям" => current with { Faction = Faction.Neutral, Presence = null, UnknownFaction = false },
+            "Сторона не опознана" => current with { Faction = null, UnknownFaction = true, Presence = null },
+            _ => current with { Faction = null, UnknownFaction = false, Presence = null }
         };
 }

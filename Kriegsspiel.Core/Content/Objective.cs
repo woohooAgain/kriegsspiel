@@ -27,7 +27,6 @@ public sealed class Objective
     public int? Minutes { get; init; }
     public List<int> ControlMinutes { get; init; } = new();
     public double Weight { get; init; } = 1.0;
-    public double VictoryThreshold { get; init; }
     public Dictionary<string, double> ControlStateWeights { get; init; } = new()
     {
         [nameof(ControlState.Achieved)] = 1.0,
