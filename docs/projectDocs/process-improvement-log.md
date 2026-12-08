@@ -400,5 +400,13 @@
 - **Результат/наблюдение:** Wave 8 — 80/81 файлов EOL-only; 1 файл с реальными правками; ff выполнен вручную.
 - **Ссылки:** `git diff --ignore-space-at-eol`, `422f342`, wave-8-report §Merge, PI-005, зарезервированные `PI-006`–`PI-012` (EOL-шум).
 
+## План внедрения PI (Wave 8 retro)
+
+- **Статус:** `plan_ready`; решения `D1` (PI-021 A/B) и `D2` (PI-041 EOL) — за пользователем/orchestrator.
+- **Артефакт:** `docs/projectDocs/reports/handoffs/process-master-wave8-pi-plan-r1.md` @ `process-master/wave8-pi-plan-r1@b811efe`.
+- **Work items:** WI-00…WI-12; P0 — WI-00…WI-07 (`architect`/`verifier`), P1 — WI-08 (`PI-021`, `process-master` после `D1`) / WI-09 (`PI-041`, `architect`+пользователь после `D2`), P2 — WI-10…WI-12.
+- **Затронуты:** `task-decomposition`/`taskDecompositionTemplate.md`, `gate-checklist`, `report-writing`, `process-contract` + `.opencode/agent/*` (после `D1`), `.gitattributes` (после `D2`).
+- **Эффект:** проверить на следующей волне; `PI-036`…`PI-041` → `applied`/`verified`; `PI-001`/`PI-024` — переоценить после `PI-036`/`PI-037`.
+
 ## Зарезервированные номера (не переиспользовать)
 - **PI-006 … PI-012** — кандидаты из `docs/projectDocs/reports/handoffs/process-master-proposals-r1.md` (merge-контур: владелец merge/no-orphan-branch, tighten `ready_to_merge`, inventory веток, gate-остатки, `main`/`master`, merge vs push; EOL-шум). В этом запуске **не внедрялись**: требуют решений Q1–Q3/Q6 (человек/orchestrator) и/или отдельного scope. Номера зарезервированы, чтобы не переиспользовать; обратной силы нет.
