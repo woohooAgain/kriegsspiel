@@ -43,13 +43,15 @@ Kriegsspiel/
 │       └── code-navigation-lsp/SKILL.md        # LSP-first навигация по коду/символам; fallback для docs/config.
 ├── Directory.Build.props                       # Общие свойства сборки (net10.0, nullable, warnings-as-errors).
 ├── Kriegsspiel.slnx                            # Файл решения: Core, Console, Core.Tests (+ Solution Items appsettings).
-├── readme.md                                   # Обзор проекта, запуск и проверки v0.4.
+├── readme.md                                   # Обзор проекта, запуск (включая штабную карту FS-027) и проверки v0.4.
 ├── Content/                                    # Игровые данные и сценарии.
 │   ├── friction.json                           # Параметры трения v0.4 (hq/orders/combat/recon/reports).
 │   ├── reports.json                            # Шаблоны текстов донесений.
 │   └── scenarios/                              # Сценарии.
-│       ├── crossing_01.json                    # Игровой сценарий переправы.
-│       └── test_01.json                        # Тестовый сценарий.
+│       ├── crossing_01.json                    # Игровой сценарий переправы (presentation-раскладка `staffMap` 2×2).
+│       ├── fs027_staff_map_30.json             # Демо-сценарий FS-027: 30 зон, раскладка 12×12 (секторы/масштаб).
+│       ├── fs027_staff_map_partial.json        # Демо-сценарий FS-027: частичная раскладка, зона `P4` не размещена.
+│       └── test_01.json                        # Тестовый сценарий (без раскладки — fallback на топологический вид).
 ├── docs/                                       # Документация проекта.
 │   ├── gameDocs/                               # Игровая документация.
 │   │   ├── featureBacklog.md                   # Бэклог идей и предложений по механикам (BL-*).
@@ -65,7 +67,8 @@ Kriegsspiel/
 │   │   │   ├── FS-008-complex-equipment-model.md # Более сложная модель снаряжения.
 │   │   │   ├── FS-009-localization.md          # Локализация.
 │   │   │   ├── FS-010-friction-table-comments.md # Понятные комментарии для таблицы трения.
-│   │   │   └── FS-011-enemy-encirclement.md    # Окружение противника.
+│   │   │   ├── FS-011-enemy-encirclement.md    # Окружение противника.
+│   │   │   └── FS-027-staff-map-console.md     # Штабная карта: сеточное представление карты в консоли.
 │   │   ├── rules.md                            # Канонические правила игры v0.4 (Ядро движка, MVP-scope).
 │   │   ├── rules_candidat.md                   # Кандидатная версия упрощённых правил (архив миграции в rules.md).
 │   │   └── rules_extended.md                   # Прежняя расширенная версия правил, сохранённая как архив.
@@ -78,8 +81,8 @@ Kriegsspiel/
 │       │   │   └── README.md                   # Правила именования и использования handoff-файлов.
 │       │   ├── .tmp/                           # Локальные gitignored черновики (не транспорт процесса).
 │       │   │   └── README.md                   # Назначение каталога локальных черновиков.
-│       │   ├── task-T-XX-<slug>.md             # Отчёты по задачам волн 0–8 (T-01…T-67).
-│       │   └── wave-<N>-report.md              # Отчёты по волнам 0–7.
+│       │   ├── task-T-XX-<slug>.md             # Отчёты по задачам волн 0–11 (T-01…T-77).
+│       │   └── wave-<N>-report.md              # Отчёты по волнам 0–11.
 │       ├── structure.md                        # Описание структуры репозитория и назначения файлов.
 │       ├── tech-debt.md                        # Активный список технического долга.
 │       ├── tech-debt-archive.md                # Архив закрытых записей технического долга.
@@ -96,10 +99,10 @@ Kriegsspiel/
 │   ├── Commands/                               # Команды интерфейса, рендеринг и вспомогательные операции ввода-вывода.
 │   │   ├── ICommand.cs                         # Контракт команды пользовательского интерфейса.
 │   │   ├── JournalCommand.cs                   # Команда отображения журнала событий.
-│   │   ├── JournalRenderer.cs                  # Формирование вывода журнала.
+│   │   ├── JournalRenderer.cs                  # Формирование вывода журнала (полный и компактный журнал для штабной панели).
 │   │   ├── LoadCommand.cs                      # Команда загрузки последнего сохранения.
-│   │   ├── MapCommand.cs                       # Команда отображения карты.
-│   │   ├── MapRenderer.cs                      # Формирование текстового представления карты.
+│   │   ├── MapCommand.cs                       # Команда карты: полный вид FS-005 (обзор/фильтры/поиск/страницы/деталь/сводка), выбор зоны по `zoneId`.
+│   │   ├── MapRenderer.cs                      # Рендер карты: сетка `ШТАБНАЯ КАРТА` по `staffMap`, легенда, деталь клетки, `Не размещено на карте`, секторы/компактный fallback.
 │   │   ├── OrderBuilder.cs                     # Пошаговый конструктор приказа (move/hold/recon, target, deadline, forbidden).
 │   │   ├── OrderCommand.cs                     # Команда ввода приказа.
 │   │   ├── QueryCommand.cs                     # Команда запроса оценки приказа/передачи.
@@ -108,13 +111,16 @@ Kriegsspiel/
 │   │   └── SituationCommand.cs                 # Команда отображения текущей обстановки.
 │   ├── Fixtures/                               # Закоммиченные keystroke-fixtures для TTY-прогонов.
 │   │   ├── crossing_01.stdin                   # Последовательность ввода для `crossing_01`.
+│   │   ├── fs027_map_grid.stdin                # TTY-прогон `crossing_01`: сетка, деталь клетки B3/B4.
+│   │   ├── fs027_scale_narrow.stdin            # TTY-прогон `fs027_staff_map_30`: секторы/деталь `Z30` (в т.ч. узкий терминал).
+│   │   ├── fs027_unplaced.stdin                # TTY-прогон `fs027_staff_map_partial`: `Не размещено на карте`/деталь `P4`.
 │   │   └── test_01.stdin                       # Последовательность ввода для `test_01`.
 │   ├── Persistence/                            # Сохранение и загрузка состояния игры.
 │   │   └── JsonSaveStore.cs                    # Сохранение/загрузка состояния игры в JSON-файл (saves/).
 │   ├── Properties/
 │   │   └── launchSettings.json                 # Профили запуска для локальной разработки (`--Scenario test_01`).
 │   └── Startup/
-│       ├── GameLoop.cs                         # Основной цикл: меню, приказы, ход времени, скриптовый противник.
+│       ├── GameLoop.cs                         # Основной цикл: штабная панель (сетка/compact-журнал, warnings), меню, приказы, ход времени, скриптовый противник.
 │       └── ServiceRegistration.cs              # Композиция и регистрация зависимостей приложения.
 ├── Kriegsspiel.Core/                           # Ядро симуляции, доменная модель и правила.
 │   ├── Kriegsspiel.Core.csproj                 # Проект библиотеки ядра.
@@ -141,12 +147,12 @@ Kriegsspiel/
 │   │   ├── AfterActionReport.cs                # Формирование after-action отчёта.
 │   │   └── MetricCalculator.cs                 # Расчёт метрик §7 (задержки, неоднозначность, сбои).
 │   ├── Content/                                # Загрузка и модели игрового контента.
-│   │   ├── ContentLoader.cs                    # Загрузка, нормализация и валидация сценариев/таблиц/шаблонов.
+│   │   ├── ContentLoader.cs                    # Загрузка, нормализация и валидация сценариев/таблиц/шаблонов и presentation-раскладки `staffMap` (warning, не падение).
 │   │   ├── FrictionTable.cs                    # Модель параметров трения v0.4.
 │   │   ├── Objective.cs                        # Модель целей сценария (ObjectiveType/ControlState).
 │   │   ├── ReportTemplates.cs                  # Набор и выбор шаблонов донесений.
-│   │   ├── Scenario.cs                         # Модель сценария.
-│   │   └── ScenarioBundle.cs                   # Пакет загруженного контента и создание начального состояния.
+│   │   ├── Scenario.cs                         # Модель сценария (runtime-раскладка `StaffMapLayout`/`StaffMapRows`/`StaffMapColumns` из `extensions.staffMap`).
+│   │   └── ScenarioBundle.cs                   # Пакет загруженного контента, `Warnings` (в т.ч. ошибки раскладки) и создание начального состояния.
 │   ├── Contracts/                              # Контракты ядра для взаимодействия подсистем.
 │   │   ├── IGameRules.cs                       # Контракт доступа к порогам/константам v0.4.
 │   │   ├── IKnowledgeUpdater.cs                # Контракт обновления знаний стороны.
@@ -210,5 +216,6 @@ Kriegsspiel/
 - Служебные и генерируемые каталоги (`.git`, `.vs`, `bin`, `obj`, `saves`) в дерево не включены.
 - `Kriegsspiel.AI` (LLM-проект), `Ai/`-адаптеры/промпты и extended-типы (`Cargo`, `CivilianGroup`, `ContactGeometry`, `PendingCasualty`, `MovableObject`, `OrderBranch`, `ContactGeometryResolver`) в v0.4 отсутствуют; в `Kriegsspiel.Core/Ai/` остаётся только `DeterministicRandomSource`.
 - Рендеры (`MapRenderer`, `JournalRenderer`, `ReportRenderer`) физически лежат в `Kriegsspiel.Console/Commands/`, но объявлены в namespace `Kriegsspiel.Console.Rendering`.
+- Штабная карта (`FS-027`): раскладка `extensions.staffMap` — presentation-метаданные сценария, движок/pathfinding/валидация игровых данных их не читают; без раскладки или для неразмещённых зон используется топологический вид `FS-005` и список `Не размещено на карте`; узкий терминал — компактный режим, масштаб — секторы видового окна 9×12.
 - Отчёты `reports/task-*.md` и `reports/handoffs/*` перечислены шаблонами путей; фактический состав каталога — источник истины.
 - При добавлении, удалении или существенном изменении назначения файлов структуру необходимо актуализировать.
