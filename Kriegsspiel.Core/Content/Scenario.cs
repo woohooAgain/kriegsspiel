@@ -26,4 +26,13 @@ public sealed class Scenario
     public List<Unit> Units { get; init; } = new();
     public List<Objective> Objectives { get; init; } = new();
     public Dictionary<string, JsonElement> Extensions { get; init; } = new();
+
+    [JsonIgnore]
+    public IReadOnlyDictionary<string, (int Row, int Column)>? StaffMapLayout { get; set; }
+
+    [JsonIgnore]
+    public int StaffMapRows { get; set; }
+
+    [JsonIgnore]
+    public int StaffMapColumns { get; set; }
 }

@@ -73,5 +73,16 @@
   ],
   "objectives": [
     { "type": "HoldZone", "zone": "B3", "weight": 1.0 }
-  ]
+  ],
+  "extensions": {
+    "staffMap": {
+      "rows": 2,
+      "columns": 2,
+      "zones": {
+        "B2": { "row": "A", "column": 1 },
+        "B3": { "row": "B", "column": 1 },
+        "B4": { "row": "B", "column": 2 }
+      }
+    }
+  }
 }

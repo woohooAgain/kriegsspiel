@@ -44,6 +44,7 @@ public sealed class ContentLoader
 
         ApplyScenarioDefaults(scenario);
         ValidateScenario(scenario);
+        var warnings = ApplyStaffMapLayout(scenario);
         ValidateFriction(friction);
         ValidateReports(reports);
 
@@ -54,9 +55,136 @@ public sealed class ContentLoader
             Reports = reports,
             ScenarioRaw = scenarioRaw,
             FrictionRaw = frictionRaw,
-            ReportsRaw = reportsRaw
+            ReportsRaw = reportsRaw,
+            Warnings = warnings
         };
     }
+
+    private static List<string> ApplyStaffMapLayout(Scenario scenario)
+    {
+        var warnings = new List<string>();
+        if (scenario.Extensions is null)
+            return warnings;
+
+        if (!scenario.Extensions.TryGetValue("staffMap", out var staffMap))
+        {
+            var key = scenario.Extensions.Keys.FirstOrDefault(
+                k => string.Equals(k, "staffMap", StringComparison.OrdinalIgnoreCase));
+            if (key is null)
+                return warnings;
+            staffMap = scenario.Extensions[key];
+        }
+
+        if (staffMap.ValueKind != JsonValueKind.Object)
+        {
+            warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap must be an object.");
+            return warnings;
+        }
+
+        int? declaredRows = null;
+        int? declaredColumns = null;
+        if (staffMap.TryGetProperty("rows", out var rowsElement))
+        {
+            if (rowsElement.ValueKind == JsonValueKind.Number && rowsElement.TryGetInt32(out var rows) && rows > 0)
+                declaredRows = rows;
+            else
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap.rows must be a positive integer.");
+        }
+
+        if (staffMap.TryGetProperty("columns", out var columnsElement))
+        {
+            if (columnsElement.ValueKind == JsonValueKind.Number && columnsElement.TryGetInt32(out var columns) && columns > 0)
+                declaredColumns = columns;
+            else
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap.columns must be a positive integer.");
+        }
+
+        if (!staffMap.TryGetProperty("zones", out var zonesElement) || zonesElement.ValueKind != JsonValueKind.Object)
+        {
+            warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap must contain a 'zones' object.");
+            return warnings;
+        }
+
+        var zoneIds = scenario.Zones.Select(z => z.Id).ToHashSet(StringComparer.Ordinal);
+        var layout = new Dictionary<string, (int Row, int Column)>(StringComparer.Ordinal);
+        var occupied = new HashSet<(int Row, int Column)>();
+        foreach (var entry in zonesElement.EnumerateObject())
+        {
+            var zoneId = entry.Name;
+            if (!zoneIds.Contains(zoneId))
+            {
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap references unknown zone '{zoneId}'.");
+                continue;
+            }
+
+            if (entry.Value.ValueKind != JsonValueKind.Object)
+            {
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap entry for zone '{zoneId}' must be an object.");
+                continue;
+            }
+
+            if (!entry.Value.TryGetProperty("row", out var rowElement) || rowElement.ValueKind != JsonValueKind.String)
+            {
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap zone '{zoneId}' requires a single-letter 'row'.");
+                continue;
+            }
+
+            var rowText = rowElement.GetString();
+            if (rowText is null || rowText.Length != 1 || !IsAsciiLetter(rowText[0]))
+            {
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap zone '{zoneId}' row must be a single letter A-Z.");
+                continue;
+            }
+
+            if (!entry.Value.TryGetProperty("column", out var columnElement) ||
+                columnElement.ValueKind != JsonValueKind.Number ||
+                !columnElement.TryGetInt32(out var column) ||
+                column < 1)
+            {
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap zone '{zoneId}' column must be an integer >= 1.");
+                continue;
+            }
+
+            var row = char.ToUpperInvariant(rowText[0]) - 'A';
+            var columnIndex = column - 1;
+            if (declaredRows is { } maxRows && row >= maxRows)
+            {
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap zone '{zoneId}' row '{rowText}' is outside the declared rows.");
+                continue;
+            }
+
+            if (declaredColumns is { } maxColumns && columnIndex >= maxColumns)
+            {
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap zone '{zoneId}' column {column} is outside the declared columns.");
+                continue;
+            }
+
+            if (!occupied.Add((row, columnIndex)))
+            {
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap zone '{zoneId}' duplicates coordinate {CoordinateLabel(row, columnIndex)}.");
+                continue;
+            }
+
+            layout[zoneId] = (row, columnIndex);
+        }
+
+        if (layout.Count == 0)
+        {
+            if (warnings.Count == 0)
+                warnings.Add($"Scenario '{scenario.Id}': extensions.staffMap contains no zones.");
+            return warnings;
+        }
+
+        scenario.StaffMapLayout = layout;
+        scenario.StaffMapRows = declaredRows ?? (layout.Values.Max(c => c.Row) + 1);
+        scenario.StaffMapColumns = declaredColumns ?? (layout.Values.Max(c => c.Column) + 1);
+        return warnings;
+    }
+
+    private static bool IsAsciiLetter(char value) =>
+        value is >= 'A' and <= 'Z' or >= 'a' and <= 'z';
+
+    private static string CoordinateLabel(int row, int column) => $"{(char)('A' + row)}{column + 1}";
 
     private static string ReadRequiredFile(string path, string kind)
     {
