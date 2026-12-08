@@ -4,12 +4,20 @@
   "startMinute": 360,
   "endMinute": 480,
   "seed": 2702,
-  "hqZone": "P1",
+  "hqZoneBlue": "P1",
+  "hqZoneRed": "P4",
   "winThreshold": 0.7,
   "courierPool": {
-    "count": 2,
-    "courierLossProbability": 0.05,
-    "reportLossProbability": 0.03
+    "blue": {
+      "count": 2,
+      "courierLossProbability": 0.05,
+      "reportLossProbability": 0.03
+    },
+    "red": {
+      "count": 2,
+      "courierLossProbability": 0.05,
+      "reportLossProbability": 0.03
+    }
   },
   "zones": [
     {

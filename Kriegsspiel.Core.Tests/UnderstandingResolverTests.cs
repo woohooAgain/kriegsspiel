@@ -279,7 +279,8 @@ public class UnderstandingResolverTests
         var state = new GameState
         {
             ScenarioId = "t",
-            HqZoneId = "A",
+            HqZoneBlueId = "A",
+            HqZoneRedId = "A",
             Clock = new Clock(360),
             Zones = new Dictionary<string, Zone>
             {

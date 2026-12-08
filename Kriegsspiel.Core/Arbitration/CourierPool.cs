@@ -29,6 +29,7 @@ public sealed class CourierPool
     {
         public required CourierMessageKind Kind { get; init; }
         public required string MessageId { get; init; }
+        public required Faction Side { get; init; }
         public string? FromUnitId { get; init; }
         public string? ToUnitId { get; init; }
         public required int CreatedMinute { get; init; }
@@ -132,16 +133,18 @@ public sealed class CourierPool
         EnsureCouriers(state, friction);
         UpdateTo(state, now, rng);
 
+        var side = ResolveSide(state, targetId);
         var queued = new QueuedMessage
         {
             Kind = CourierMessageKind.Query,
             MessageId = queryId,
+            Side = side,
             FromUnitId = requesterId,
             ToUnitId = targetId,
             CreatedMinute = now,
             Sequence = NextSequence(state),
-            CourierLossChance = Clamp01(outboundLossChance ?? friction.Hq.CourierLossBase),
-            ReportLossChance = Clamp01(returnLossChance ?? friction.Hq.ReportLossBase),
+            CourierLossChance = Clamp01(outboundLossChance ?? state.OwnCourierLossProbability(side) ?? friction.Hq.CourierLossBase),
+            ReportLossChance = Clamp01(returnLossChance ?? state.OwnReportLossProbability(side) ?? friction.Hq.ReportLossBase),
             FallbackLeg = Math.Max(1, friction.Hq.DefaultDeliveryTimeMinutes),
             FallbackLegBack = Math.Max(1, friction.Hq.DefaultReturnTimeMinutes),
             LegOverride = outboundTimeOverride,
@@ -186,7 +189,7 @@ public sealed class CourierPool
                 poolState.ReturnedOrLostApplied.Add(courier.Id + ":replaced@" + replacementAt))
             {
                 state.Couriers.Remove(courier);
-                state.Couriers.Add(CreateIdleCourier(courier.Id));
+                state.Couriers.Add(CreateIdleCourier(courier.Id, courier.Faction));
             }
         }
 
@@ -208,22 +211,32 @@ public sealed class CourierPool
 
     public void EnsureCouriers(GameState state, FrictionTable friction)
     {
-        if (state.Couriers.Count > 0) return;
-        int count = Math.Max(1, friction.Hq.Couriers);
+        EnsureSideCouriers(state, Faction.Blue, friction);
+        if (state.CourierPoolRedCount is not null || state.Couriers.Any(c => c.Faction == Faction.Red))
+            EnsureSideCouriers(state, Faction.Red, friction);
+    }
+
+    private static void EnsureSideCouriers(GameState state, Faction side, FrictionTable friction)
+    {
+        if (state.Couriers.Any(c => c.Faction == side))
+            return;
+        int count = state.OwnCourierCount(side) ?? Math.Max(1, friction.Hq.Couriers);
+        var prefix = side == Faction.Red ? "R" : "B";
         for (int i = 0; i < count; i++)
-            state.Couriers.Add(CreateIdleCourier("C" + (i + 1).ToString("D2", CultureInfo.InvariantCulture)));
+            state.Couriers.Add(CreateIdleCourier(prefix + (i + 1).ToString("D2", CultureInfo.InvariantCulture), side));
     }
 
     private QueuedMessage NewMessage(Order order, GameState state, FrictionTable friction, int now) => new()
     {
         Kind = CourierMessageKind.Order,
         MessageId = order.Id,
+        Side = ResolveSide(state, order.ToUnitId),
         FromUnitId = order.ToUnitId,
         ToUnitId = order.ToUnitId,
         CreatedMinute = order.CreatedMinute ?? now,
         Sequence = NextSequence(state),
-        CourierLossChance = Clamp01(friction.Hq.CourierLossBase),
-        ReportLossChance = Clamp01(friction.Hq.ReportLossBase),
+        CourierLossChance = Clamp01(state.OwnCourierLossProbability(ResolveSide(state, order.ToUnitId)) ?? friction.Hq.CourierLossBase),
+        ReportLossChance = Clamp01(state.OwnReportLossProbability(ResolveSide(state, order.ToUnitId)) ?? friction.Hq.ReportLossBase),
         FallbackLeg = Math.Max(1, friction.Hq.DefaultDeliveryTimeMinutes),
         FallbackLegBack = Math.Max(1, friction.Hq.DefaultReturnTimeMinutes),
         Reports = _reports ?? new ReportFactory(friction),
@@ -250,20 +263,26 @@ public sealed class CourierPool
             .ThenBy(m => m.CreatedMinute)
             .ThenBy(m => m.Sequence);
 
+    private static IOrderedEnumerable<QueuedMessage> OrderedForSide(IEnumerable<QueuedMessage> messages, Faction side) =>
+        Ordered(messages.Where(m => m.Side == side));
+
     private List<InternalDispatch> TryDispatchAvailable(GameState state, Random rng, int now)
     {
         var poolState = _states.GetValue(state, _ => new PoolState());
         var dispatched = new List<InternalDispatch>();
-        while (true)
+        foreach (var side in new[] { Faction.Blue, Faction.Red })
         {
-            var courier = state.Couriers.FirstOrDefault(c => c.IsAvailable || c.State == CourierState.Returned);
-            if (courier is null) break;
-            if (courier.State == CourierState.Returned)
-                MakeIdle(courier);
-            var next = Ordered(poolState.Queue).FirstOrDefault();
-            if (next is null) break;
-            poolState.Queue.Remove(next);
-            dispatched.Add(DispatchMessage(state, poolState, courier, next, rng, now));
+            while (true)
+            {
+                var courier = state.Couriers.FirstOrDefault(c => c.Faction == side && (c.IsAvailable || c.State == CourierState.Returned));
+                if (courier is null) break;
+                if (courier.State == CourierState.Returned)
+                    MakeIdle(courier);
+                var next = OrderedForSide(poolState.Queue, side).FirstOrDefault();
+                if (next is null) break;
+                poolState.Queue.Remove(next);
+                dispatched.Add(DispatchMessage(state, poolState, courier, next, rng, now));
+            }
         }
         return dispatched;
     }
@@ -464,12 +483,13 @@ public sealed class CourierPool
     private int EstimateDispatchMinute(GameState state, QueuedMessage candidate, int now)
     {
         var poolState = _states.GetValue(state, _ => new PoolState());
-        var ordered = Ordered(poolState.Queue).ToList();
+        var ordered = OrderedForSide(poolState.Queue, candidate.Side).ToList();
         int index = ordered.FindIndex(m => ReferenceEquals(m, candidate));
         if (index < 0) index = ordered.Count - 1;
         if (index < 0) return now;
 
         var slots = state.Couriers
+            .Where(c => c.Faction == candidate.Side)
             .Select(c => NextFreeMinute(c, now))
             .OrderBy(t => t)
             .ToList();
@@ -502,21 +522,21 @@ public sealed class CourierPool
     {
         if (message.LegOverride is int overrideMinutes)
             return Math.Max(PathPlanner.MinCourierLegMinutes, overrideMinutes);
-        return ComputeLegMinutes(state, message.ToUnitId, message.FallbackLeg, forward: true);
+        return ComputeLegMinutes(state, message.ToUnitId, message.Side, message.FallbackLeg, forward: true);
     }
 
     private int ComputeLegBack(GameState state, QueuedMessage message)
     {
         if (message.LegBackOverride is int overrideMinutes)
             return Math.Max(PathPlanner.MinCourierLegMinutes, overrideMinutes);
-        return ComputeLegMinutes(state, message.ToUnitId, message.FallbackLegBack, forward: false);
+        return ComputeLegMinutes(state, message.ToUnitId, message.Side, message.FallbackLegBack, forward: false);
     }
 
-    private static int ComputeLegMinutes(GameState state, string? unitId, int fallback, bool forward)
+    private static int ComputeLegMinutes(GameState state, string? unitId, Faction side, int fallback, bool forward)
     {
-        string? hq = ResolveHqZoneId(state);
+        string? hq = state.OwnHqZoneId(side);
         string? node = ResolveNodeForUnit(state, unitId);
-        if (hq is null || node is null || !state.Zones.ContainsKey(hq) || !state.Zones.ContainsKey(node))
+        if (string.IsNullOrWhiteSpace(hq) || node is null || !state.Zones.ContainsKey(hq) || !state.Zones.ContainsKey(node))
             return Math.Max(PathPlanner.MinCourierLegMinutes, fallback);
 
         int minutes = forward
@@ -527,15 +547,10 @@ public sealed class CourierPool
             : Math.Max(PathPlanner.MinCourierLegMinutes, minutes);
     }
 
-    private static string? ResolveHqZoneId(GameState state)
-    {
-        if (!string.IsNullOrWhiteSpace(state.HqZoneId))
-            return state.HqZoneId;
-        var hq = state.Units.Values.FirstOrDefault(u => u.Type == UnitType.HQ);
-        return hq?.IsOnEdge == true && !string.IsNullOrWhiteSpace(hq.EdgeToZoneId)
-            ? hq.EdgeToZoneId
-            : hq?.LocationZoneId;
-    }
+    private static Faction ResolveSide(GameState state, string? unitId) =>
+        !string.IsNullOrWhiteSpace(unitId) && state.Units.TryGetValue(unitId, out var unit)
+            ? unit.Faction
+            : Faction.Blue;
 
     private static string? ResolveNodeForUnit(GameState state, string? unitId)
     {
@@ -557,9 +572,10 @@ public sealed class CourierPool
             .ToList();
     }
 
-    private static Courier CreateIdleCourier(string id) => new()
+    private static Courier CreateIdleCourier(string id, Faction side) => new()
     {
         Id = id,
+        Faction = side,
         State = CourierState.Idle,
         DeliveryConfirmed = false
     };

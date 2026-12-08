@@ -331,7 +331,8 @@ public class ReportTests
         pool.EnsureCouriers(first, friction);
         pool.EnsureCouriers(second, friction);
 
-        Assert.Equal(new[] { "C01", "C02", "C03" }, first.Couriers.Select(courier => courier.Id));
+        Assert.Equal(new[] { "B01", "B02", "B03" }, first.Couriers.Select(courier => courier.Id));
+        Assert.All(first.Couriers, courier => Assert.Equal(Faction.Blue, courier.Faction));
         Assert.Equal(first.Couriers.Select(courier => courier.Id), second.Couriers.Select(courier => courier.Id));
     }
 
@@ -340,12 +341,13 @@ public class ReportTests
     {
         var pool = new CourierPool();
         var state = NewState();
-        state.Couriers.Add(new Courier { Id = "C01", State = CourierState.Lost, ReplacementMinute = 10 });
+        state.Couriers.Add(new Courier { Id = "B01", Faction = Faction.Blue, State = CourierState.Lost, ReplacementMinute = 10 });
 
         pool.UpdateTo(state, 20);
 
         var courier = Assert.Single(state.Couriers);
-        Assert.Equal("C01", courier.Id);
+        Assert.Equal("B01", courier.Id);
+        Assert.Equal(Faction.Blue, courier.Faction);
         Assert.Equal(CourierState.Idle, courier.State);
     }
 
@@ -404,7 +406,8 @@ public class ReportTests
     private static GameState NewState() => new()
     {
         ScenarioId = "s",
-        HqZoneId = "HQ",
+        HqZoneBlueId = "HQ",
+        HqZoneRedId = "HQ",
         Clock = new Clock(0),
         Zones = new Dictionary<string, Zone>
         {

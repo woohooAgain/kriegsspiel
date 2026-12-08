@@ -14,6 +14,14 @@ public static class TestContent
             StartMinute = 360,
             EndMinute = 480,
             Seed = 42,
+            HqZoneBlueId = "A",
+            HqZoneRedId = "B",
+            CourierPoolBlueCount = 2,
+            CourierPoolBlueCourierLossProbability = 0.05,
+            CourierPoolBlueReportLossProbability = 0.03,
+            CourierPoolRedCount = 2,
+            CourierPoolRedCourierLossProbability = 0.05,
+            CourierPoolRedReportLossProbability = 0.03,
             Zones =
             [
                 new Zone { Id = "A", Name = "A", Terrain = TerrainType.Open, TravelMinutes = { ["B"] = 30 } },
