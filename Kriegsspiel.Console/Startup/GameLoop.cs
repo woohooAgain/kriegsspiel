@@ -1,4 +1,5 @@
 ﻿using Kriegsspiel.Console.Commands;
+using Kriegsspiel.Console.Rendering;
 using Kriegsspiel.Core.Arbitration;
 using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Contracts;
@@ -11,6 +12,7 @@ namespace Kriegsspiel.Console.Startup;
 public sealed class GameLoop
 {
     private const int TurnMinutes = 30;
+    private const int CompactJournalCount = 5;
 
     private readonly Arbiter _arbiter;
     private readonly EnemyDoctrine _doctrine;
@@ -23,13 +25,16 @@ public sealed class GameLoop
     private readonly JournalCommand _journal;
     private readonly SaveCommand _save;
     private readonly LoadCommand _load;
+    private readonly MapRenderer _mapRenderer;
+    private readonly JournalRenderer _journalRenderer;
     private readonly List<Order> _pending = new();
     private GameState _state;
 
     public GameLoop(Arbiter arbiter, EnemyDoctrine doctrine, IGameRules rules, ScenarioBundle bundle,
                     IRandomSource random,
                     SituationCommand sit, MapCommand map, OrderCommand order,
-                    QueryCommand query, JournalCommand journal, SaveCommand save, LoadCommand load)
+                    QueryCommand query, JournalCommand journal, SaveCommand save, LoadCommand load,
+                    MapRenderer mapRenderer, JournalRenderer journalRenderer)
     {
         _arbiter = arbiter;
         _doctrine = doctrine;
@@ -42,6 +47,8 @@ public sealed class GameLoop
         _journal = journal;
         _save = save;
         _load = load;
+        _mapRenderer = mapRenderer;
+        _journalRenderer = journalRenderer;
         _state = GameStateFactory.FromBundle(bundle);
         _state.Seed = random.Seed;
         _state.RngState = random.State;
@@ -50,11 +57,14 @@ public sealed class GameLoop
     public void Run()
     {
         AnsiConsole.MarkupLine($"[bold]{_bundle.Scenario.Name}[/] — старт {Format(_state.Clock.Now)}");
+        foreach (var warning in _bundle.Warnings)
+            AnsiConsole.MarkupLine($"[yellow]Предупреждение загрузки: {Markup.Escape(warning)}[/]");
 
         var exit = false;
         while (!exit && _state.Clock.Now < _bundle.Scenario.EndMinute)
         {
             AnsiConsole.MarkupLine($"[bold]Текущее время[/]: {Format(_state.Clock.Now)}");
+            RenderStaffPanel();
             var cmd = AnsiConsole.Prompt(
                 new SelectionPrompt<string>()
                     .Title("[grey]Штаб >[/]")
@@ -94,6 +104,14 @@ public sealed class GameLoop
         }
 
         AnsiConsole.MarkupLine("[bold green]Сценарий завершён.[/]");
+    }
+
+    private void RenderStaffPanel()
+    {
+        _mapRenderer.RenderStaffMap(_state);
+        AnsiConsole.MarkupLine("[grey]Полный вид: КАРТА[/]");
+        _journalRenderer.RenderCompact(_state, CompactJournalCount);
+        AnsiConsole.WriteLine();
     }
 
     private bool IsCommandPhase() => _state.Clock.Now % TurnMinutes == 0;

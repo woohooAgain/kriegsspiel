@@ -99,6 +99,10 @@ public sealed class MapRenderer
     private const int MaxUnitNamesPerZone = 5;
     private const int MaxZonesInUnitSummary = 12;
     private const int StaleKnowledgeMinutes = 30;
+    private const int ViewportRows = 9;
+    private const int ViewportColumns = 12;
+    private const int CompactWidth = 100;
+    private const int CompactHeight = 30;
 
     private readonly ScenarioBundle? _bundle;
 
@@ -110,7 +114,7 @@ public sealed class MapRenderer
 
     public void Render(GameState state) => RenderOverview(state, MapFilter.Default, 0);
 
-    public void RenderStaffMap(GameState state)
+    public void RenderStaffMap(GameState state, int sector = 0)
     {
         var scenario = _bundle?.Scenario;
         AnsiConsole.WriteLine($"ШТАБНАЯ КАРТА: {scenario?.Name ?? state.ScenarioId} (ХОД {state.Turn} | {ClockLabel(state.Clock.Now)})");
@@ -120,13 +124,23 @@ public sealed class MapRenderer
             return;
         }
 
-        AnsiConsole.WriteLine(BuildGridMap(state));
+        if (IsCompactTerminal())
+        {
+            AnsiConsole.WriteLine($"Компактный режим ({AnsiConsole.Profile.Width}x{AnsiConsole.Profile.Height}): сетка скрыта, полный вид доступен пунктом КАРТА");
+            AnsiConsole.WriteLine(BuildSummary(state));
+            AnsiConsole.WriteLine(BuildUnplacedZones(state));
+            return;
+        }
+
+        AnsiConsole.WriteLine(BuildGridMap(state, sector));
         AnsiConsole.WriteLine("ЛЕГЕНДА:");
         AnsiConsole.WriteLine(BuildLegend());
         AnsiConsole.WriteLine(BuildUnplacedZones(state));
     }
 
-    public string BuildGridMap(GameState state)
+    public string BuildGridMap(GameState state) => BuildGridMap(state, 0);
+
+    public string BuildGridMap(GameState state, int sector)
     {
         var scenario = _bundle?.Scenario;
         if (scenario?.StaffMapLayout is not { } layout)
@@ -147,16 +161,28 @@ public sealed class MapRenderer
         var cellWidth = idWidth + 7;
         var rows = Math.Max(1, scenario.StaffMapRows);
         var columns = Math.Max(1, scenario.StaffMapColumns);
-        var lines = new List<string>
-        {
-            new string(' ', 4) + string.Join("  ", Enumerable.Range(0, columns)
-                .Select(column => (column + 1).ToString("00").PadRight(cellWidth)))
-        };
+        var rowSectors = Math.Max(1, (rows + ViewportRows - 1) / ViewportRows);
+        var columnSectors = Math.Max(1, (columns + ViewportColumns - 1) / ViewportColumns);
+        var totalSectors = rowSectors * columnSectors;
+        var sectorIndex = Math.Clamp(sector, 0, totalSectors - 1);
+        var rowStart = sectorIndex / columnSectors * ViewportRows;
+        var columnStart = sectorIndex % columnSectors * ViewportColumns;
+        var rowEnd = Math.Min(rows, rowStart + ViewportRows);
+        var columnEnd = Math.Min(columns, columnStart + ViewportColumns);
 
-        for (var row = 0; row < rows; row++)
+        var lines = new List<string>();
+        if (totalSectors > 1)
+        {
+            lines.Add($"Сектор {sectorIndex + 1}/{totalSectors} (строки {RowLabel(rowStart)}–{RowLabel(rowEnd - 1)}, столбцы {columnStart + 1:00}–{columnEnd:00})");
+        }
+
+        lines.Add(new string(' ', 4) + string.Join("  ", Enumerable.Range(columnStart, columnEnd - columnStart)
+            .Select(column => (column + 1).ToString("00").PadRight(cellWidth))));
+
+        for (var row = rowStart; row < rowEnd; row++)
         {
             var cells = new List<string>();
-            for (var column = 0; column < columns; column++)
+            for (var column = columnStart; column < columnEnd; column++)
             {
                 if (byCell.TryGetValue((row, column), out var zone))
                 {
@@ -172,7 +198,7 @@ public sealed class MapRenderer
                 }
             }
 
-            lines.Add($"{(char)('A' + row)} │ " + string.Join("  ", cells).TrimEnd());
+            lines.Add($"{RowLabel(row)} │ " + string.Join("  ", cells).TrimEnd());
         }
 
         return string.Join("\n", lines);
@@ -275,7 +301,7 @@ public sealed class MapRenderer
     public void RenderOverview(GameState state, MapFilter filter, int page)
     {
         if (_bundle?.Scenario.StaffMapLayout is not null)
-            RenderStaffMap(state);
+            RenderStaffMap(state, page);
 
         var pageData = BuildPage(state, filter, page);
         AnsiConsole.MarkupLine("[bold]КАРТА ЗНАНИЯ — ОБЗОР[/]");
@@ -544,6 +570,11 @@ public sealed class MapRenderer
     }
 
     private static string ClockLabel(int minute) => $"{minute / 60:00}:{minute % 60:00}";
+
+    private static string RowLabel(int row) => ((char)('A' + row)).ToString();
+
+    private static bool IsCompactTerminal() =>
+        AnsiConsole.Profile.Width < CompactWidth || AnsiConsole.Profile.Height < CompactHeight;
 
     private static string CoordinateLabel(int row, int column) => $"{(char)('A' + row)}{column + 1}";
 
