@@ -1,12 +1,13 @@
-# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r12 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`; r10: TD-001 zone-only `T-73`; r11: `T-72` ownership delta по review; r12: sync r10 `T-73` после merge `T-72`)
+# TODO: переход на упрощённый канон `rules.md` v0.4 (in-place, без сохранения совместимости) — план r13 (A1: хранение A в T-56/T-59; A2: `ExecutionResolver` статус-токен через T-56a; r8: Wave 8 gate fix B1–B5; r9: Wave 8 W8-1 corrective `T-72`; r10: TD-001 zone-only `T-73`; r11: `T-72` ownership delta по review; r12: sync r10 `T-73` после merge `T-72`; r13: FS-027 plan-fix r2, B1–B5)
 
 Источник требований: `docs/gameDocs/rules.md` (редакция «Ядро движка v0.4», упрощённый MVP-scope). `docs/gameDocs/rules_extended.md` — только архив/справка, **не** целевые требования.
 
-> **r13 (FS-027):** добавлена декомпозиция `FS-027` (BL-1, штабная карта) — Wave 10–12, `T-74`–`T-78`; план v0.4 (Wave 5–8) не меняется.
+> **r13 (FS-027):** добавлена декомпозиция `FS-027` (BL-1, штабная карта) — Wave 10–12, `T-74`–`T-78`; план v0.4 (Wave 5–8) не меняется. Правка r2 закрывает gate r1 B1–B5 (`docs/projectDocs/reports/handoffs/verifier-gate-fs027-r1.md` @ `verifier/fs027-gate-r1@dd6a3dd`).
 
 ## База плана и границы
 
-- **База плана (Wave 6, r5):** `master` @ `9d01004` — содержит влитую Wave 5 (`T-50`–`T-54a`, включая unit-aware `IReportFactory.CreateWithHonesty`), PI-023/024/025/027 и обновлённые скиллы. Историческая база r4 (`wave/5-v04-foundation` @ `85573dc`) — предок `master`; канон-предок: `docs/rules-simplified-mvp` @ `adb8ba4`.
+- **База плана r13 (FS-027):** `master@c8f1b9e` (Wave 8 merged; `git rev-parse c8f1b9e` = `c8f1b9e`); ветка плана `arch/fs027-decomp-r1`, worktree `/tmp/opencode/ks-arch-fs027-decomp-r1`; правка — только `docs/projectDocs/todo.md`. Волны FS-027: 10–12; задачи `T-74`–`T-78`.
+- **Историческая база плана (Wave 6, r5):** `master` @ `9d01004` — содержит влитую Wave 5 (`T-50`–`T-54a`, включая unit-aware `IReportFactory.CreateWithHonesty`), PI-023/024/025/027 и обновлённые скиллы. Историческая база r4 (`wave/5-v04-foundation` @ `85573dc`) — предок `master`; канон-предок: `docs/rules-simplified-mvp` @ `adb8ba4`.
 - **Ветка плана r5 (актуализация Wave 6):** `docs/arch-wave6-plan` от `master` @ `9d01004`. Работа — в отдельном linked worktree `/tmp/opencode/ks-arch-wave6-plan`; коммиты только в эту ветку. Правка r5 синхронизирует базу Wave 6 и вносит PI-023/024/025/027 в сценарий/constraint-проверки и seam-ограничения карточек `T-55`–`T-60`.
 - **Правка плана r6 (A1, только `T-56`/`T-59`):** `arch/a1-t56-t59-todo-r1` от `wave/6-v04-core-mechanics` @ `a07552b`; устраняет невыполнимое «A сохранять в `Order`»: `Order.AmbiguityScore` — `init`-only и `Order.cs` вне ownership `T-56`; `A` хранится снимком в `EffectiveOrder.AmbiguityScore`, а `T-59` считает метрику `A>0` через публичный `AmbiguityScorer.Score(Order)` (включая недоставленные/отклонённые приказы) и поэтому зависит от `T-56`.
 - **Правка плана r7 (A2, добавляет `T-56a`):** продолжение ветки `arch/a1-t56-t59-todo-r1` (новый коммит поверх r6) от `wave/6-v04-core-mechanics`; по авторитетному заключению rules-auditor (`docs/projectDocs/reports/handoffs/rules-auditor-A2-status-string-r1.md §5`) канонический код-токен статуса — `"FailedRejected"` (единый бакет `Failed/Rejected` §7), `rules.md` не меняется. Residue `ExecutionResolver.FailOrder` (`"Failed/Rejected"`) приводится отдельной малой задачей `T-56a` (ownership вне `T-56`) до `T-59`, чтобы метрика §7 не зависела от двух написаний.
@@ -1100,19 +1101,28 @@ waves:
 
 ---
 
-# FS-027 — Штабная карта: сеточное представление карты (BL-1) — декомпозиция r1
+# FS-027 — Штабная карта: сеточное представление карты (BL-1) — декомпозиция r2
 
-- **Статус:** decomposition r1 (ready for gate; ветка волны не создана).
+- **Статус:** decomposition r2 (plan-fix gate r1 B1–B5; ветка волны не создана).
 - **Спека:** `docs/gameDocs/featureSpecs/FS-027-staff-map-console.md` @ `master@c8f1b9e` — `ready_for_decomposition`, «Открытые вопросы: Нет».
 - **Источник:** `docs/gameDocs/featureBacklog.md` `# BL-1 #` — `in_spec (FS-027)`.
+- **Gate r1:** `docs/projectDocs/reports/handoffs/verifier-gate-fs027-r1.md` @ `verifier/fs027-gate-r1@dd6a3dd` — `gate_failed`; правка r2 закрывает B1–B5 (см. «Plan-fix r2»).
 - **Связи/исключения:** `FS-005` — полный табличный вид/fallback, не переписывается; `FS-010` (`blocked`, `FrictionTable`) не затрагивается; `FS-012`–`FS-026` — незамерженные docs-ветки, их ID не занимаются (`T-68`–`T-71` остаются за Wave 9/FS-012).
 - **Канон:** `docs/gameDocs/rules.md` v0.4 §1 (детерминизм), §2 (произвольный граф `Zone`/`Edge`), §5 (приказы адресуются зонам), §6 (знание из донесений; `confidence`; версии не сливаются). UI — слой представления; `rules.md`/`AGENTS.md` не меняются.
 - **База плана:** `master@c8f1b9e` (Wave 8 merged: `T-65`, `T-66`, `T-72`, `T-73`). `git rev-parse c8f1b9e` = `c8f1b9e`.
 - **Ветка плана:** `arch/fs027-decomp-r1`; worktree `/tmp/opencode/ks-arch-fs027-decomp-r1`; правка — только `docs/projectDocs/todo.md`.
 - **ID-резервирование (PI-040):** `T-67` занят другими ветками; `T-68`–`T-71` — Wave 9 (`FS-012`, не влита); `T-72`/`T-73` влиты в Wave 8. Для `FS-027` резервируются `T-74`–`T-78`; в путях/командах используются только `fs027-*`/`fs027_*` (без draft-ID чужих волн). Wave 9 занята `FS-012`; `FS-027` — Wave 10–12.
-- **Ограничения FS-027:** новые проекты и новые типы (`class|record|struct|interface|enum`, включая nested/private/тестовые) не создаются. Presentation-слой реализуется членами существующих типов (`Scenario`, `ScenarioBundle`, `ContentLoader`, `MapRenderer`/`MapLabels`, `MapCommand`, `GameLoop`, `JournalRenderer`), как требует раздел «Сохраняющиеся жёсткие ограничения». Если implementer объективно не может без нового типа — эскалация `orchestrator` с альтернативой, без молчаливого расширения. Новые `.stdin`-fixtures и `Content/scenarios/fs027_staff_map_30.json` — данные/контент, не типы.
-- **TD cross-check (PI-039):** см. «FS-027 — TD cross-check» ниже. Блокирующего открытого `TD-*` на production-пути `FS-027` нет.
-- **Pre-gate self-check (PI-036):** заполнен в разделе «FS-027 — Pre-gate self-check (PI-036)» ниже.
+- **Ограничения FS-027:** новые проекты и новые типы (`class|record|struct|interface|enum`, включая nested/private/тестовые) не создаются. Presentation-слой реализуется членами существующих типов (`Scenario`, `ScenarioBundle`, `ContentLoader`, `MapRenderer`/`MapLabels`, `MapCommand`, `GameLoop`, `JournalRenderer`), как требует раздел «Сохраняющиеся жёсткие ограничения». Если implementer объективно не может без нового типа — эскалация `orchestrator` с альтернативой, без молчаливого расширения. Новые `.stdin`-fixtures и `Content/scenarios/fs027_staff_map_30.json`/`fs027_staff_map_partial.json` — данные/контент, не типы.
+- **TD cross-check (PI-039):** см. «FS-027 — TD cross-check (PI-039)» ниже (таблица TD-001…TD-010, включая TD-006/008/009). Блокирующего открытого `TD-*` на production-пути `FS-027` нет.
+- **Pre-gate self-check (PI-036):** заполнен и отмечен в разделе «FS-027 — Pre-gate self-check (PI-036)» ниже.
+
+## FS-027 — Plan-fix r2 (gate r1 B1–B5)
+
+- **B1 (TD cross-check):** таблица `TD-*` дополнена `TD-006`; `TD-001`/`TD-003`/`TD-006`/`TD-008`/`TD-009` приведены к фактическому состоянию базы `c8f1b9e` (закрыты `T-72`/`T-73`/`T-64`/`T-65`; статусы `tech-debt.md` устарели — наблюдение, не переписываются). Self-check PI-039 переформулирован по факту.
+- **B2 (hidden-truth detail B4):** TTY-фикстура `fs027_map_grid.stdin` открывает detail **B4** (и B3); Wave 10/T-75 явно утверждают `нет данных`/`.` и отсутствие `3-й батальон противника`/силы/факта `занято` в детали B4.
+- **B3 (partial layout / «Не размещено»):** добавлен сценарий `Content/scenarios/fs027_staff_map_partial.json` (часть зон без раскладки) и TTY-фикстура `fs027_unplaced.stdin`; Wave 10/T-75/T-74 проверяют `Не размещено на карте`, наличие всех `zoneId` (включая неразмещённый) и exit 0.
+- **B4 (формальное):** заголовок/`plan_revision` подняты до `r13`/`fs027-r2`; в «База плана» добавлена r13-строка `master@c8f1b9e`; self-check PI-036 отмечен как выполненный.
+- **B5 (`zoneId` vs координата):** ввод координат **отсутствует**; выбор клетки — по `zoneId`/названию (существующий ручной ввод `MapCommand`), `B3`/`B4`/`Z30` — `zoneId`, не координаты. `TryResolveCoordinate`/координатный ввод из плана удалены; сценарии/фикстуры это не подразумевают.
 
 ## Формат и правила работы (FS-027)
 
@@ -1126,8 +1136,8 @@ waves:
 
 | Волна | Задачи | Зависимости | Параллельные группы (launch-план) | Сценарий проверок волны (gate) | Заметки |
 |---|---|---|---|---|---|
-| Wave 10 — FS-027: сеточная карта (foundation) | `T-74`, `T-75` | `T-74` — нет; `T-75` — после `T-74` | G1=`T-74`; G2=`T-75` | Build/test; `ContentLoaderTests`; TTY `crossing_01` (grid+legend+cell detail+hidden-truth); constraint-pathspec; PI-024 | База `master@c8f1b9e`; ветка `wave/10-fs027-map-foundation`. |
-| Wave 11 — FS-027: штабной экран (staff screen) | `T-76`, `T-77` | Wave 10 (обе); `T-76`/`T-77` без пересечения ownership | G1=`T-76`,`T-77` | Build/test; TTY `test_01` (fallback+panel+redraw), `crossing_01` (grid panel), `fs027_staff_map_30` (viewport/narrow); constraint-pathspec; PI-024 | База — ветка Wave 10 после merge; ветка `wave/11-fs027-staff-screen`. |
+| Wave 10 — FS-027: сеточная карта (foundation) | `T-74`, `T-75` | `T-74` — нет; `T-75` — после `T-74` | G1=`T-74`; G2=`T-75` | Build/test; `ContentLoaderTests`; TTY `crossing_01` (grid+legend+cell detail B3/B4+hidden-truth), TTY `fs027_staff_map_partial` (`Не размещено`+unplaced `zoneId`+exit 0); constraint-pathspec; PI-024 | База `master@c8f1b9e`; ветка `wave/10-fs027-map-foundation`; ввод координат отсутствует (B5). |
+| Wave 11 — FS-027: штабной экран (staff screen) | `T-76`, `T-77` | Wave 10 (обе); `T-76`/`T-77` без пересечения ownership | G1=`T-76`,`T-77` | Build/test; TTY `test_01` (fallback+panel+redraw), `crossing_01` (grid panel), `fs027_staff_map_30` (viewport/narrow, zoneId `Z30`); constraint-pathspec; PI-024 | База — ветка Wave 10 после merge; ветка `wave/11-fs027-staff-screen`; ввод — `zoneId`/название. |
 | Wave 12 — FS-027: документация (docs) | `T-78` | Wave 11 | G1=`T-78` | Build/test без изменений; docs-only diff; `structure.md`/`readme.md` отражают новые сценарий/fixtures; `AGENTS.md`/`rules.md` не изменены | Роль `docs-maintainer`; ветка `wave/12-fs027-docs`. |
 
 ## Сценарии проверок волн (FS-027, для verifier)
@@ -1154,19 +1164,21 @@ waves:
 - **База волны:** `master@c8f1b9e`; ветка `wave/10-fs027-map-foundation`; волновой дифф — `git diff master@c8f1b9e..wave/10-fs027-map-foundation`.
 - **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`; `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ContentLoaderTests"`.
 - **Проверки `T-74` (layout contract/content):**
-  - `ContentLoaderTests` утверждает: `crossing_01` — `StaffMapLayout.Count == 3`, координаты `B2`/`B3`/`B4` соответствуют JSON, `ScenarioBundle.Warnings` пуст; `test_01` — `StaffMapLayout == null`, warnings пуст; `fs027_staff_map_30` — `Zones.Count >= 30`, `StaffMapLayout.Count == Zones.Count`, строки/столбцы в границах, warnings пуст.
-  - `ContentLoaderTests` утверждает: дубликат координаты, зона вне сценария, `row/column` вне объявленной сетки и невалидный `staffMap` дают warning и fallback (layout null/частичный), **не** `ContentValidationException`; зоны без координат не теряются (список неразмещённых строится рендерером).
+  - `ContentLoaderTests` утверждает: `crossing_01` — `StaffMapLayout.Count == 3`, координаты `B2`/`B3`/`B4` соответствуют JSON, `ScenarioBundle.Warnings` пуст; `test_01` — `StaffMapLayout == null`, warnings пуст; `fs027_staff_map_30` — `Zones.Count >= 30`, `StaffMapLayout.Count == Zones.Count`, строки/столбцы в границах, warnings пуст; `fs027_staff_map_partial` — `Zones.Count == 4`, `StaffMapLayout.Count == 3`, `P4` отсутствует в раскладке (unplaced), warnings пуст.
+  - `ContentLoaderTests` утверждает: дубликат координаты, зона вне сценария, `row/column` вне объявленной сетки и невалидный `staffMap` дают warning и fallback (layout null/частичный), **не** `ContentValidationException`; зоны без координат не теряются (unplaced-набор/список «Не размещено»).
   - `git grep -nE 'StaffMap|staffMap' -- Kriegsspiel.Core/Arbitration Kriegsspiel.Core/Orders Kriegsspiel.Core/Domain` — пусто (движок/приказы/домен раскладку не читают).
   - `git diff master@c8f1b9e...HEAD -- '*.cs'` — нет добавленных объявлений `class|record|struct|interface|enum`; `git diff master@c8f1b9e...HEAD --name-only -- '*.slnx' '*.csproj' Content/friction.json Content/reports.json Content/scenarios/test_01.json` — пусто.
-- **Проверки `T-75` (grid/legend/cell detail):**
-  - TTY: `timeout 120 script -qec "stty cols 160 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/fs027-wave10-crossing_01.log < Kriegsspiel.Console/Fixtures/fs027_map_grid.stdin` — код 0, лог содержит `Сценарий завершён.`.
-  - Лог содержит `ШТАБНАЯ КАРТА`, координатную разметку (`01`, `A │`, `B │`), `B2`/`B3`/`B4`, `ЛЕГЕНДА`, расшифровки `.. Поле`, `♣♣ Лес`, `== Мост/переправа`, `[I] Пехота`, `? Занято`, `! Устаревшее`, `. Нет данных`.
-  - Деталь клетки по координате (`B3`) содержит `Мост у Мельницы`, `Местность:`, `Оборона/наблюдение:` или `Оборона:`+`наблюдение:`, `Соседи:`, `Свои:`, `Знание:`; возврат к карте без падения.
-  - **Hidden truth:** в зоне `B4` есть enemy-юнит в состоянии симуляции, но без донесения в начале партии; вывод карты/детали по `B4` содержит `нет данных`/`?` и **не** содержит `3-й батальон противника`/`занято` как факт.
+- **Проверки `T-75` (grid/legend/cell detail, no coordinate input):**
+  - TTY `crossing_01`: `timeout 120 script -qec "stty cols 160 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/fs027-wave10-crossing_01.log < Kriegsspiel.Console/Fixtures/fs027_map_grid.stdin` — код 0, лог содержит `Сценарий завершён.`; fixture открывает detail **B3**, затем **B4** (оба — `zoneId`; координатный ввод отсутствует).
+  - TTY `fs027_staff_map_partial`: `timeout 120 script -qec "stty cols 160 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_partial" /tmp/opencode/fs027-wave10-partial.log < Kriegsspiel.Console/Fixtures/fs027_unplaced.stdin` — код 0; лог содержит `Не размещено на карте`, `P4`, `P1`/`P2`/`P3`, detail `P4`; exit 0.
+  - Лог `crossing_01` содержит `ШТАБНАЯ КАРТА`, координатную разметку (`01`, `A │`, `B │`), `B2`/`B3`/`B4`, `ЛЕГЕНДА`, расшифровки `.. Поле`, `♣♣ Лес`, `== Мост/переправа`, `[I] Пехота`, `? Занято`, `! Устаревшее`, `. Нет данных`.
+  - Деталь `B3` содержит `Мост у Мельницы`, `Местность:`, `Оборона/наблюдение:` или `Оборона:`+`наблюдение:`, `Соседи:`, `Свои:`, `Знание:`; возврат к карте без падения.
+  - **Hidden truth (detail B4):** в зоне `B4` есть enemy-юнит в состоянии симуляции, но без донесения в начале партии; detail B4 содержит `нет донесений`/`нет данных` и **не** содержит `3-й батальон противника`/`сила`/`занято` как факт; grid B4 — `.`/`нет данных`.
+  - **B5:** ввод координат отсутствует; выбор клетки — по `zoneId`/названию; `B3`/`B4` — `zoneId`, а не координаты (`B3` как координата `B`+`3` не используется). `TryResolveCoordinate` в плане нет.
   - Два прогона с одинаковым seed дают идентичные строки панели карты/легенды после нормализации имени лога: `git diff --no-index -- <log1> <log2>` пуст по строкам панели (или `diff` пуст).
   - `git diff master@c8f1b9e...HEAD -- '*.cs'` — нет новых типов; `MapCommand` action arrays (`OverviewActions`/`DetailActions`) не изменены (FS-005 поведение сохранено); `Kriegsspiel.Console/Commands/OrderBuilder.cs` не изменён.
-- **Integration seam (PI-023):** `T-74` (layout из `ContentLoader`/`Scenario`) → `T-75` (`MapRenderer` grid) — production-путь подтверждён TTY-прогоном `crossing_01`: загруженная из JSON раскладка отображается в сетке (координаты `B2`/`B3`/`B4`), а не только в unit-тесте.
-- **Критерий:** общие команды успешны; проверки `T-74`/`T-75` подтверждены; новых типов/проектов/конфиг-ключей нет; `AGENTS.md`/`rules.md` не изменены; PI-024 соблюдён.
+- **Integration seam (PI-023):** `T-74` (layout из `ContentLoader`/`Scenario`, включая partial) → `T-75` (`MapRenderer` grid/detail/unplaced) — production-путь подтверждён TTY `crossing_01` (B3/B4 detail) и `fs027_staff_map_partial` (`Не размещено`/P4), а не только unit-тестом.
+- **Критерий:** общие команды успешны; проверки `T-74`/`T-75` подтверждены; новых типов/проектов/конфиг-ключей нет; `AGENTS.md`/`rules.md` не изменены; PI-024 соблюдён; ввод координат отсутствует (B5).
 
 ### Wave 11 — FS-027: штабной экран (staff screen)
 
@@ -1178,9 +1190,9 @@ waves:
   - `test_01.stdin`/`crossing_01.stdin` не изменены и проходят (menu order/choices не сломаны); панель не читает скрытую истину (в `test_01`/`crossing_01` enemy без донесения отображается как `нет данных`).
   - `git diff <wave-10-base>...HEAD -- '*.cs'` — нет новых типов; `MapRenderer`/`MapCommand` не изменены в `T-76` (только `GameLoop`/`JournalRenderer`); `OrderBuilder.cs` не изменён.
 - **Проверки `T-77` (fallback/compact/scale):**
-  - TTY scale: `timeout 120 script -qec "stty cols 200 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_30" /tmp/opencode/fs027-wave11-scale.log < Kriegsspiel.Console/Fixtures/fs027_scale_narrow.stdin` — код 0; лог содержит `Зон: 30`, `Сектор`, строки `A`…`L`, пагинацию секторов; ни одна зона не исчезает (для всех 30 `zoneId` есть вхождение в сетке/списке неразмещённых/fallback).
+  - TTY scale: `timeout 120 script -qec "stty cols 200 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_30" /tmp/opencode/fs027-wave11-scale.log < Kriegsspiel.Console/Fixtures/fs027_scale_narrow.stdin` — код 0; лог содержит `Зон: 30`, `Сектор`, строки `A`…`L`, пагинацию секторов; ни одна зона не исчезает (для всех 30 `zoneId` есть вхождение в сетке/секторах/списке неразмещённых/fallback); detail открывается по `zoneId` `Z30` (клетка `K10`), ввод координат отсутствует.
   - TTY narrow: `timeout 120 script -qec "stty cols 60 rows 24; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_30" /tmp/opencode/fs027-wave11-scale-narrow.log < Kriegsspiel.Console/Fixtures/fs027_scale_narrow.stdin` — код 0; компактный режим/fallback, без исключения; полный вид `КАРТА` достижим.
-  - Без layout (`test_01`) сетка не падает: fallback на `FS-005`/список; `crossing_01` сетка 3 зон читаема.
+  - Без layout (`test_01`) сетка не падает: fallback на `FS-005`/список; `crossing_01` сетка 3 зон читаема; `fs027_staff_map_partial` — `Не размещено`/P4 (регрессия B3).
   - `git diff <wave-10-base>...HEAD -- '*.cs'` — нет новых типов; `Content/scenarios/test_01.json` не изменён; `OverviewActions`/`DetailActions` порядок не изменён (FS-005 fallback).
 - **Integration seam (PI-023):** `T-75` (`MapRenderer.RenderStaffMap`) → `T-76` (`GameLoop`) — production-путь подтверждён TTY `crossing_01`: панель карты печатается перед меню, использует загруженную раскладку; `T-75` grid → `T-77` viewport/compact — TTY scale/узкий терминал.
 - **Критерий:** общие команды успешны; проверки `T-76`/`T-77` подтверждены; TTY `test_01`/`crossing_01` совместимы; новых типов/проектов/конфиг-ключей нет; `AGENTS.md`/`rules.md` не изменены; PI-024 соблюдён.
@@ -1189,7 +1201,7 @@ waves:
 
 - **База волны:** ветка Wave 11 после merge; ветка `wave/12-fs027-docs`.
 - **Общие:** `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx` (без изменений).
-- **Проверки `T-78`:** `structure.md` содержит `fs027_staff_map_30`, `fs027_map_grid.stdin`, `fs027_scale_narrow.stdin` и описание `MapRenderer` staff-map; `readme.md` содержит запуск `--Scenario fs027_staff_map_30` и TTY-прогон; `git diff wave/12-fs027-docs...HEAD --name-only` — только `docs/projectDocs/structure.md`/`readme.md` (и, при необходимости, `docs/projectDocs/instructions.md`); `git diff ... -- AGENTS.md docs/gameDocs/rules.md` — пусто; код не менялся.
+- **Проверки `T-78`:** `structure.md` содержит `fs027_staff_map_30`, `fs027_staff_map_partial`, `fs027_map_grid.stdin`, `fs027_unplaced.stdin`, `fs027_scale_narrow.stdin` и описание `MapRenderer` staff-map; `readme.md` содержит запуск `--Scenario fs027_staff_map_30`/`fs027_staff_map_partial` и TTY-прогоны; `git diff wave/12-fs027-docs...HEAD --name-only` — только `docs/projectDocs/structure.md`/`readme.md` (и, при необходимости, `docs/projectDocs/instructions.md`); `git diff ... -- AGENTS.md docs/gameDocs/rules.md` — пусто; код не менялся.
 - **Критерий:** docs соответствуют фактическим файлам/командам; code/tests/`rules.md`/`AGENTS.md` не изменены; PI-024 соблюдён.
 
 ## Карточки задач (FS-027)
@@ -1205,6 +1217,7 @@ waves:
   - `Kriegsspiel.Core.Tests/ContentLoaderTests.cs`
   - `Content/scenarios/crossing_01.json`
   - `Content/scenarios/fs027_staff_map_30.json` (новый)
+  - `Content/scenarios/fs027_staff_map_partial.json` (новый)
   - Не трогать `Content/scenarios/test_01.json`, `Content/friction.json`, `Content/reports.json`, `Kriegsspiel.Console/**`, `Kriegsspiel.Core/Persistence/**`, `Kriegsspiel.Core/Arbitration/**`, `Kriegsspiel.Core/Orders/**`, `Kriegsspiel.Core/Domain/**`, другие тестовые классы, `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`; не создавать новые типы/проекты.
 - **Зависимости:** нет (Wave 10 G1).
 - **Что сделать:**
@@ -1212,21 +1225,22 @@ waves:
   2. Добавить в `Scenario` члены `StaffMapLayout` (`IReadOnlyDictionary<string,(int Row,int Column)>?`), `StaffMapRows`, `StaffMapColumns` (runtime-only, `[JsonIgnore]`); в `ScenarioBundle` — `List<string> Warnings`. Не создавать новые типы.
   3. В `ContentLoader` после `ValidateScenario` разобрать `extensions.staffMap`: неизвестная зона, невалидная запись, координата вне объявленных `rows`/`columns`, дубликат координаты → warning в `ScenarioBundle.Warnings` и fallback (зона(ы) считаются неразмещёнными; валидные записи сохраняются); отсутствие `staffMap` — штатный fallback без warning и без исключения. Ошибка раскладки не должна бросать `ContentValidationException`.
   4. Добавить раскладку в `crossing_01.json`: `B2 → (A,1)`, `B3 → (B,1)`, `B4 → (B,2)`; `test_01.json` не трогать (он остаётся сценарием без раскладки для fallback).
-  5. Создать `Content/scenarios/fs027_staff_map_30.json`: ≥30 зон (30), сетка 12×12 (`A`–`L`, `01`–`12`), связный симметричный граф (змейка/путь с корректными `travelMinutes`/`courierTimes`/`edgeTypes`), `hqZone`, Blue/Red unit, zone-only objective, seed, `endMinute` кратен 30; все 30 зон размещены, ≥1 зона вне первого видового окна (строка > `I`), включая зону в клетке `K10` (для TTY-проверки `T-77`).
-  6. Дополнить `ContentLoaderTests` (существующий класс, без новых тестовых классов): позитив для `crossing_01`/`fs027_staff_map_30`, отсутствие раскладки у `test_01`, негативные кейсы дубликата/неизвестной зоны/выхода за сетку/невалидного `staffMap`, проверка «layout не меняет игровые данные» (counts/edges/units/objectives).
+  5. Создать `Content/scenarios/fs027_staff_map_30.json`: ≥30 зон (30), сетка 12×12 (`A`–`L`, `01`–`12`), связный симметричный граф (змейка/путь с корректными `travelMinutes`/`courierTimes`/`edgeTypes`), `hqZone`, Blue/Red unit, zone-only objective, seed, `endMinute` кратен 30; все 30 зон размещены, ≥1 зона вне первого видового окна (строка > `I`), включая `zoneId` `Z30` в клетке `K10` (для TTY-проверки `T-77`; координатный ввод отсутствует).
+  6. Создать `Content/scenarios/fs027_staff_map_partial.json` (partial layout, B3): 4 зоны `P1`–`P4`, связный симметричный граф; раскладка только `P1 → (A,1)`, `P2 → (A,2)`, `P3 → (B,1)`; `P4` **без координаты** (unplaced); `hqZone`/units/zone-only objective/seed/`endMinute` валидны. `ContentLoaderTests` утверждает `StaffMapLayout.Count == 3`, `Zones.Count == 4`, `P4` отсутствует в раскладке, warnings пуст.
+  7. Дополнить `ContentLoaderTests` (существующий класс, без новых тестовых классов): позитив для `crossing_01`/`fs027_staff_map_30`/`fs027_staff_map_partial`, отсутствие раскладки у `test_01`, негативные кейсы дубликата/неизвестной зоны/выхода за сетку/невалидного `staffMap`, проверка «layout не меняет игровые данные» (counts/edges/units/objectives), unplaced-набор.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~ContentLoaderTests"`
   - `git grep -nE 'StaffMap|staffMap' -- Kriegsspiel.Core/Arbitration Kriegsspiel.Core/Orders Kriegsspiel.Core/Domain` — пусто.
   - `git diff master@c8f1b9e...HEAD -- '*.cs'` — нет новых объявлений `class|record|struct|interface|enum`.
   - `git diff master@c8f1b9e...HEAD --name-only -- '*.slnx' '*.csproj' Content/friction.json Content/reports.json Content/scenarios/test_01.json` — пусто.
-  - Утверждения: `crossing_01` — 3 размещённые зоны; `test_01` — `StaffMapLayout == null`; scale demo — 30 зон/30 координат, warnings пуст; дубликат/неизвестная зона/выход за сетку/невалидный `staffMap` дают warning+fallback без исключения; зоны без координат не удаляются.
+  - Утверждения: `crossing_01` — 3 размещённые зоны; `test_01` — `StaffMapLayout == null`; scale demo — 30 зон/30 координат; partial — 4 зоны/3 координаты, `P4` unplaced; warnings пуст; дубликат/неизвестная зона/выход за сетку/невалидный `staffMap` дают warning+fallback без исключения; зоны без координат не удаляются.
 - **Готово, если:**
   - [ ] Формат `extensions.staffMap` и правила валидации зафиксированы в коде/тестах.
   - [ ] `Scenario`/`ScenarioBundle` получили члены без новых типов; `ContentLoader` не бросает исключение на ошибку раскладки.
-  - [ ] `crossing_01` имеет раскладку; `test_01` — без раскладки (fallback).
-  - [ ] `fs027_staff_map_30` загружается: ≥30 зон, все размещены, граф валиден.
-  - [ ] `ContentLoaderTests` покрывают позитив/негатив/layout-не-влияет-на-данные.
+  - [ ] `crossing_01` имеет раскладку; `test_01` — без раскладки (fallback); partial — часть зон без координат.
+  - [ ] `fs027_staff_map_30` загружается: ≥30 зон, все размещены, граф валиден; `fs027_staff_map_partial` — 4 зоны, `P4` unplaced.
+  - [ ] `ContentLoaderTests` покрывают позитив/негатив/partial-unplaced/layout-не-влияет-на-данные.
   - [ ] Новых типов/проектов/конфиг-ключей нет; `rules.md`/`AGENTS.md`/`test_01.json` не изменены.
   - [ ] Build/test зелёные.
 
@@ -1238,30 +1252,35 @@ waves:
   - `Kriegsspiel.Console/Commands/MapRenderer.cs`
   - `Kriegsspiel.Console/Commands/MapCommand.cs`
   - `Kriegsspiel.Console/Fixtures/fs027_map_grid.stdin` (новый)
+  - `Kriegsspiel.Console/Fixtures/fs027_unplaced.stdin` (новый)
   - Не трогать `Kriegsspiel.Console/Startup/**`, `Kriegsspiel.Console/Commands/JournalRenderer.cs`, `Kriegsspiel.Console/Commands/OrderBuilder.cs`, `Kriegsspiel.Console/Commands/SituationCommand.cs`, `Kriegsspiel.Console/ServiceRegistration`/`Program.cs`, `Kriegsspiel.Core/**`, `Kriegsspiel.Core.Tests/**`, `Content/**`, `AGENTS.md`, `docs/gameDocs/rules.md`, `docs/projectDocs/todo.md`; не создавать новые типы/проекты.
-- **Зависимости:** `T-74` (layout API/контент), Wave 10 G2; не параллелить с `T-74`.
+- **Зависимости:** `T-74` (layout API/контент, включая partial), Wave 10 G2; не параллелить с `T-74`.
 - **Что сделать:**
   1. Добавить в `MapRenderer` конструктор с опциональным `ScenarioBundle?` (DI передаёт `ScenarioBundle`; сохранить возможность `new MapRenderer()`), чтобы рендер читал только `Scenario.StaffMapLayout`/размеры. Существующие методы/сигнатуры `Render`/`RenderOverview`/`RenderDetail`/`RenderUnitSummary`/`BuildPage`/`BuildDetail`/`BuildUnitSummary` сохранить.
-  2. Добавить методы сеточной панели (без новых типов): `RenderStaffMap(GameState)`, `BuildGridMap(GameState)`, `BuildLegend()`, `BuildUnplacedZones(GameState)`, `RenderCellDetail(GameState,string zoneId)`, `TryResolveCoordinate(string input, out string zoneId)`; `RenderStaffMap` печатает заголовок `ШТАБНАЯ КАРТА: <scenario> (ХОД <turn> | HH:MM)`, сетку, легенду, список неразмещённых зон.
+  2. Добавить методы сеточной панели (без новых типов): `RenderStaffMap(GameState)`, `BuildGridMap(GameState)`, `BuildLegend()`, `BuildUnplacedZones(GameState)`, `RenderCellDetail(GameState,string zoneId)`; `RenderStaffMap` печатает заголовок `ШТАБНАЯ КАРТА: <scenario> (ХОД <turn> | HH:MM)`, сетку, легенду, список `Не размещено на карте` (все зоны без координат).
   3. Определить точные глифы/семантику: местность `..` Open, `♣♣` Forest, `⌂⌂` Village, `~~` River, `==` Bridge/crossing; свои подразделения `[I]`/`[A]`/`[R]`/`[*]`; знание о противнике `?` (занято по донесению), `!` (устарело, `state.Clock.Now - DeliveryMinute > 30`), `.` (нет данных), пусто (пусто). В ячейке — `zoneId`, глиф местности, маркер своих, маркер знания. Легенда — символ + текст для каждого глифа; смысл не только цветом.
   4. Семантика знания: противник — **только** `state.Knowledge` (`Presence`/`ReportedFaction`/`ReportedOwner`/`Confidence`/`EventMinute`/`DeliveryMinute`); скрытая истина (`state.Units` Red, strength) не читается и не выводится. «Нет данных» ≠ «пусто»; занято — по донесению, с кем/уверенностью/временем.
-  5. `MapCommand`: при наличии раскладки `RenderOverview` печатает сеточную панель над существующей таблицей `FS-005` (таблица/фильтры/поиск/страницы/сводка подразделений сохраняются); `SelectZone`/ручной ввод принимает как `zoneId`, так и координату (`D4`, `d 4`) через `TryResolveCoordinate`; `RenderDetail` печатает деталь клетки (местность, оборона/наблюдение, объекты, соседи тип/время, свои, знание) плюс существующую деталь; массивы `OverviewActions`/`DetailActions` и их порядок не менять.
-  6. Создать `fs027_map_grid.stdin` для TTY-прогона `crossing_01`: `КАРТА` → `ДЕТАЛЬ ЗОНЫ` → ручной ввод `B3` → возврат к обзору → `ВЫХОД`; зафиксировать последовательность в handoff.
+  5. `MapCommand`: при наличии раскладки `RenderOverview` печатает сеточную панель + `Не размещено на карте` над существующей таблицей `FS-005` (таблица/фильтры/поиск/страницы/сводка подразделений сохраняются); `SelectZone`/ручной ввод принимает **только** `zoneId`/название (координатный ввод отсутствует, B5); `RenderDetail` печатает деталь клетки (местность, оборона/наблюдение, объекты, соседи тип/время, свои, знание) плюс существующую деталь; массивы `OverviewActions`/`DetailActions` и их порядок не менять.
+  6. Создать `fs027_map_grid.stdin` для TTY-прогона `crossing_01`: `КАРТА` → `ДЕТАЛЬ ЗОНЫ` → ручной ввод `B3` → `К ОБЗОРУ` → `ДЕТАЛЬ ЗОНЫ` → ручной ввод `B4` → `К ОБЗОРУ` → `ВЫХОД`; `B3`/`B4` — `zoneId`, не координаты.
+  7. Создать `fs027_unplaced.stdin` для TTY-прогона `fs027_staff_map_partial`: `КАРТА` (grid + `Не размещено на карте` с `P4`) → `ДЕТАЛЬ ЗОНЫ` → ручной ввод `P4` → `К ОБЗОРУ` → `ВЫХОД`; зафиксировать последовательности в handoff.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx` (регрессия).
-  - TTY: `timeout 120 script -qec "stty cols 160 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/fs027-t75-crossing.log < Kriegsspiel.Console/Fixtures/fs027_map_grid.stdin` — код 0, `Сценарий завершён.`
-  - Лог: `ШТАБНАЯ КАРТА`, `01`, `A │`, `B │`, `B2`/`B3`/`B4`, `ЛЕГЕНДА`, `.. Поле`, `♣♣ Лес`, `== Мост/переправа`, `[I] Пехота`, `? Занято`, `! Устаревшее`, `. Нет данных`; деталь `B3` содержит `Мост у Мельницы`, `Соседи:`, `Свои:`, `Знание:`.
-  - Hidden truth: `B4` (enemy без донесения) показывает `нет данных`/`.`, не `3-й батальон противника` и не факт `занято`.
+  - TTY `crossing_01`: `timeout 120 script -qec "stty cols 160 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario crossing_01" /tmp/opencode/fs027-t75-crossing.log < Kriegsspiel.Console/Fixtures/fs027_map_grid.stdin` — код 0, `Сценарий завершён.`
+  - TTY `fs027_staff_map_partial`: `timeout 120 script -qec "stty cols 160 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_partial" /tmp/opencode/fs027-t75-partial.log < Kriegsspiel.Console/Fixtures/fs027_unplaced.stdin` — код 0; лог содержит `Не размещено на карте`, `P4`, `P1`/`P2`/`P3`, detail `P4`.
+  - Лог `crossing_01`: `ШТАБНАЯ КАРТА`, `01`, `A │`, `B │`, `B2`/`B3`/`B4`, `ЛЕГЕНДА`, `.. Поле`, `♣♣ Лес`, `== Мост/переправа`, `[I] Пехота`, `? Занято`, `! Устаревшее`, `. Нет данных`; деталь `B3` содержит `Мост у Мельницы`, `Соседи:`, `Свои:`, `Знание:`.
+  - **Hidden truth (detail B4):** `B4` (enemy без донесения) detail содержит `нет донесений`/`нет данных`, не `3-й батальон противника`/`сила`/факт `занято`; grid `B4` — `.`/`нет данных`.
+  - **B5:** ввод координат отсутствует; `B3`/`B4`/`P4` разрешаются как `zoneId`; координата `B`+`3`/`B`+`4` не используется.
   - `git diff master@c8f1b9e...HEAD -- '*.cs'` — нет новых типов; `OrderBuilder.cs` не изменён; `Content/scenarios/test_01.json` не изменён.
   - Повторный TTY-прогон с тем же seed: строки панели/легенды идентичны (`git diff --no-index` по нормализованным логам пуст).
 - **Готово, если:**
   - [ ] Сеточная панель с координатами, `zoneId`, глифами и легендой рендерится из `Scenario.StaffMapLayout`.
-  - [ ] В ячейке/детали отображаются только существующие данные; скрытая истина о противнике не выводится.
+  - [ ] В ячейке/детали отображаются только существующие данные; скрытая истина о противнике (в т.ч. detail B4) не выводится.
   - [ ] `нет данных`/`пусто`/`занято`, уверенность и устаревание (`>30` мин) различимы; легенда расшифровывает все глифы.
-  - [ ] Осмотр клетки по координате/ID работает; возврат к карте без потери контекста.
+  - [ ] Осмотр клетки по `zoneId`/названию работает (ввод координат отсутствует); возврат к карте без потери контекста.
+  - [ ] `Не размещено на карте` содержит все зоны без координат (`P4` в partial) и не теряет зоны.
   - [ ] `FS-005` обзор/фильтры/поиск/страницы/сводка сохранены; action arrays не изменены.
-  - [ ] TTY `crossing_01` проходит; новых типов/проектов нет; build/test зелёные.
-  - [ ] `fs027_map_grid.stdin` закоммичен; handoff фиксирует последовательность.
+  - [ ] TTY `crossing_01`/`fs027_staff_map_partial` проходят; новых типов/проектов нет; build/test зелёные.
+  - [ ] `fs027_map_grid.stdin`/`fs027_unplaced.stdin` закоммичены; handoff фиксирует последовательности.
 
 ### T-76 — Штабная панель, компактный журнал и перерисовка
 - **ID:** `T-76`
@@ -1305,19 +1324,19 @@ waves:
 - **Что сделать:**
   1. Видовое окно сетки: максимум 9 строк × 12 столбцов; если раскладка больше — показывать `Сектор <r>/<c>` и окно, а существующие `ДАЛЬШЕ`/`НАЗАД ПО СТРАНИЦАМ` в `MapCommand` использовать для перехода по секторам (для сценариев без раскладки — прежняя постраничность зон). Ни одна зона не теряется: зоны вне окна доступны в следующих секторах, зоны без координат — в `Не размещено на карте`.
   2. Компактный режим: при `AnsiConsole.Profile.Width < 100` или `Height < 30` панель `RenderStaffMap` печатает компактную строку/топологическую подсказку и `Не размещено` без широкой сетки; при отсутствии раскладки сохраняется текст `Раскладка не задана`; полный `КАРТА` (`FS-005` таблица/фильтры/страницы) остаётся рабочим; отсутствие места не приводит к исключению.
-  3. `MapCommand` при раскладке печатает сетку над таблицей; таблица/фильтры/поиск/сводка подразделений и `OverviewActions`/`DetailActions` не меняются; координатный ввод (`T-75`) сохраняется.
-  4. Создать `fs027_scale_narrow.stdin` для TTY `fs027_staff_map_30`: `КАРТА` → `ДАЛЬШЕ` (сектор 2, строки `J`–`L`) → `ДЕТАЛЬ ЗОНЫ`/ручной `K10` (или эквивалент) → `ВЫХОД`; зафиксировать последовательность в handoff.
+  3. `MapCommand` при раскладке печатает сетку над таблицей; таблица/фильтры/поиск/сводка подразделений и `OverviewActions`/`DetailActions` не меняются; выбор клетки — по `zoneId`/названию (ввод координат отсутствует, B5).
+  4. Создать `fs027_scale_narrow.stdin` для TTY `fs027_staff_map_30`: `КАРТА` → `ДАЛЬШЕ` (сектор 2, строки `J`–`L`) → `ДЕТАЛЬ ЗОНЫ`/ручной `Z30` (zoneId в клетке `K10`) → `ВЫХОД`; зафиксировать последовательность в handoff.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx`.
-  - Wide TTY: `timeout 120 script -qec "stty cols 200 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_30" /tmp/opencode/fs027-t77-scale.log < Kriegsspiel.Console/Fixtures/fs027_scale_narrow.stdin` — код 0; `Зон: 30`; `Сектор`; строки `A`…`L`; после `ДАЛЬШЕ` — строки `J`–`L`/сектор 2; все 30 `zoneId` встречаются в сетке/секторах/`Не размещено` (сумма 30).
+  - Wide TTY: `timeout 120 script -qec "stty cols 200 rows 50; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_30" /tmp/opencode/fs027-t77-scale.log < Kriegsspiel.Console/Fixtures/fs027_scale_narrow.stdin` — код 0; `Зон: 30`; `Сектор`; строки `A`…`L`; после `ДАЛЬШЕ` — строки `J`–`L`/сектор 2; detail `Z30`; все 30 `zoneId` встречаются в сетке/секторах/`Не размещено` (сумма 30).
   - Narrow TTY: `timeout 120 script -qec "stty cols 60 rows 24; dotnet run --no-build --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario fs027_staff_map_30" /tmp/opencode/fs027-t77-scale-narrow.log < Kriegsspiel.Console/Fixtures/fs027_scale_narrow.stdin` — код 0; компактный режим/fallback; без исключения; `КАРТА` доступна.
-  - `test_01` (без layout) TTY — fallback без падения; `crossing_01` — сетка 3 зон.
+  - `test_01` (без layout) TTY — fallback без падения; `crossing_01` — сетка 3 зон; `fs027_staff_map_partial` — `Не размещено`/P4 (B3).
   - `git diff <wave-10-base>...HEAD -- '*.cs'` — нет новых типов; `Content/scenarios/test_01.json` не изменён; action arrays не изменены.
 - **Готово, если:**
   - [ ] Сетка поддерживает видовое окно/секторы для ≥30 зон; ни одна зона не исчезает (секторы + `Не размещено`).
   - [ ] На узком/маленьком терминале — компактный режим/fallback без исключения; полный вид работает.
   - [ ] `FS-005` таблица/фильтры/поиск/страницы/сводка и порядок действий сохранены.
-  - [ ] TTY scale (wide/narrow) проходит; `fs027_scale_narrow.stdin` закоммичен.
+  - [ ] TTY scale (wide/narrow) проходит; detail по `zoneId` `Z30`; `fs027_scale_narrow.stdin` закоммичен.
   - [ ] Новых типов/проектов нет; `test_01.json`/`OrderBuilder.cs` не изменены; build/test зелёные.
 
 ### T-78 — Документация FS-027 (structure/readme)
@@ -1332,44 +1351,48 @@ waves:
 - **Зависимости:** Wave 11 (все задачи FS-027); Wave 12 G1.
 - **Роль:** `docs-maintainer` (не `implementer`).
 - **Что сделать:**
-  1. Обновить `structure.md`: отразить `Content/scenarios/fs027_staff_map_30.json`, `Kriegsspiel.Console/Fixtures/fs027_map_grid.stdin`, `fs027_scale_narrow.stdin`, ответственность `MapRenderer`/`MapCommand`/`GameLoop`/`JournalRenderer` (штабная карта, fallback); не выдумывать структуру.
-  2. Обновить `readme.md`: запуск `--Scenario fs027_staff_map_30`, TTY-прогоны через `script` + fixtures, краткое описание панели карты/легенды/fallback; без изменения смысла v0.4.
+  1. Обновить `structure.md`: отразить `Content/scenarios/fs027_staff_map_30.json`, `Content/scenarios/fs027_staff_map_partial.json`, `Kriegsspiel.Console/Fixtures/fs027_map_grid.stdin`, `fs027_unplaced.stdin`, `fs027_scale_narrow.stdin`, ответственность `MapRenderer`/`MapCommand`/`GameLoop`/`JournalRenderer` (штабная карта, fallback, `Не размещено`); не выдумывать структуру.
+  2. Обновить `readme.md`: запуск `--Scenario fs027_staff_map_30`/`fs027_staff_map_partial`, TTY-прогоны через `script` + fixtures, краткое описание панели карты/легенды/fallback/unplaced; без изменения смысла v0.4.
   3. При необходимости обновить `instructions.md` (команды проверок/фильтры); не менять `AGENTS.md`/`rules.md`.
 - **Как проверить:**
   - `dotnet build Kriegsspiel.slnx`; `dotnet test Kriegsspiel.slnx` (без изменений).
-  - `grep -n "fs027_staff_map_30\|fs027_map_grid.stdin\|fs027_scale_narrow.stdin\|ШТАБНАЯ КАРТА" docs/projectDocs/structure.md readme.md` — новые артефакты упомянуты.
+  - `grep -n "fs027_staff_map_30\|fs027_staff_map_partial\|fs027_map_grid.stdin\|fs027_unplaced.stdin\|fs027_scale_narrow.stdin\|ШТАБНАЯ КАРТА" docs/projectDocs/structure.md readme.md` — новые артефакты упомянуты.
   - `git diff wave/12-fs027-docs...HEAD --name-only` — только docs-файлы (`structure.md`, `readme.md`, при необходимости `instructions.md`).
   - `git diff wave/12-fs027-docs...HEAD -- AGENTS.md docs/gameDocs/rules.md` — пусто.
 - **Готово, если:**
-  - [ ] `structure.md` отражает новые сценарий/fixtures и рендер-ответственность.
-  - [ ] `readme.md` содержит запуск/проверки `fs027_staff_map_30` и TTY fixtures.
+  - [ ] `structure.md` отражает новые сценарии/fixtures и рендер-ответственность.
+  - [ ] `readme.md` содержит запуск/проверки `fs027_staff_map_30`/`fs027_staff_map_partial` и TTY fixtures.
   - [ ] Docs не расходятся с фактическими файлами/командами.
   - [ ] Дифф содержит только перечисленные docs-файлы; код/тесты не менялись.
   - [ ] `AGENTS.md`/`rules.md` не изменены.
 
 ## FS-027 — TD cross-check (PI-039)
 
-Проверено по `docs/projectDocs/tech-debt.md` @ `master@c8f1b9e`. Блокирующего открытого `TD-*` на production-пути `FS-027` нет.
+Проверено по `docs/projectDocs/tech-debt.md` @ `master@c8f1b9e` (TD-001…TD-010) и фактическому дереву базы (`git grep`/`git ls-tree`). Статусы `tech-debt.md` не переписываются (вне ownership плана); ниже зафиксировано фактическое состояние. Блокирующего открытого `TD-*` на production-пути `FS-027` нет.
 
-| TD | Статус/факт | Влияние на FS-027 | Решение |
+| TD | Фактическое состояние на `c8f1b9e` | Влияние на FS-027 | Решение / owning |
 |---|---|---|---|
-| `TD-001` (non-zone `PreserveStrength`) | Закрыт `T-73` (Wave 8); статус в `tech-debt.md` не обновлён — вне scope правки плана | Нет: карта не читает цели/`ObjectiveEvaluator` | Вне scope FS-027; обновление статуса — отдельная docs/tech-debt операция, не блокер gate. |
-| `TD-002` (`MetricCalculator.Failures` semantics) | `open` | Нет: метрики/AAR не входят в UI-путь карты | Вне scope; owning `T-*` не требуется для FS-027. |
-| `TD-003` (extended scaffolding/`VictoryThreshold`) | Закрыт `T-72` (Wave 8); статус не обновлён | Нет | Вне scope FS-027. |
-| `TD-004` (`Order.AmbiguityScore` `init`-only) | `open` | Нет: приказы не меняются (`OrderBuilder` вне ownership) | Вне scope; `T-75`/`T-76` не читают `Order.AmbiguityScore`. |
-| `TD-005` (`ReconResolver` Contact dedup) | `open` | Нет: карта только отображает уже доставленное знание | Вне scope; отдельный integration TD. |
-| `TD-007` (случайные `Guid`-defaults) | `open` | Косвенно: рендер должен быть детерминирован | Вне scope; constraint: layout/rendering не вводят новых случайных id, сортировка по `zoneId`/координатам; TTY-детерминизм проверяется. |
-| `TD-008` (мёртвый `Llm`-scaffolding) | `open` | Нет | Вне scope; закрывается/сужается отдельной cleanup-задачей, не FS-027. |
-| `TD-009` (extended DTO) | `open` | Нет: persistence не меняется | Вне scope; `Kriegsspiel.Core/Persistence/**` не в ownership FS-027. |
-| `TD-010` (RNG-контракт) | `open` | Нет: карта не использует PRNG | Вне scope; FS-027 не добавляет RNG-путей. |
+| `TD-001` (non-zone `PreserveStrength`) | Закрыт `T-73` (Wave 8): non-zone целей/`PreserveStrength` в production-контенте нет; `tech-debt.md` всё ещё `open` — наблюдение | Нет: карта не читает цели/`ObjectiveEvaluator` | Вне scope FS-027; обновление статуса — отдельная docs/tech-debt операция, не блокер gate. |
+| `TD-002` (`MetricCalculator.Failures` semantics) | `open`; метрики/AAR не в UI-пути карты | Нет | Вне scope FS-027; owning `T-*` не требуется. |
+| `TD-003` (extended scaffolding/`VictoryThreshold`) | Закрыт `T-72` (Wave 8): `VictoryThreshold` в `*.cs`/`*.json` отсутствует; `tech-debt.md` всё ещё `open` — наблюдение | Нет | Вне scope FS-027. |
+| `TD-004` (`Order.AmbiguityScore` `init`-only) | `open`; приказы не меняются (`OrderBuilder` вне ownership) | Нет: `T-75`/`T-76` не читают `Order.AmbiguityScore` | Вне scope FS-027. |
+| `TD-005` (`ReconResolver` Contact dedup) | `open`; карта только отображает уже доставленное знание | Нет | Вне scope FS-027; отдельный integration TD. |
+| `TD-006` (AI-scaffolding `NarrationFallback`/`AiPipelines`, legacy `Report.Create`) | **Фактически устранён `T-64`/`T-65`**: `Kriegsspiel.Core/Ai/` содержит только `DeterministicRandomSource.cs`; `NarrationFallback`/`AiPipelines`/LLM-ссылок нет; `tech-debt.md` всё ещё `open` — наблюдение | Нет | Вне scope FS-027; отдельная docs/tech-debt операция, не блокер gate. |
+| `TD-007` (случайные `Guid`-defaults) | `open`; production-пути сохраняемого состояния переопределяют id, но новые `new`-пути могут внести недетерминизм | Косвенно: рендер должен быть детерминирован | Вне scope; constraint FS-027: layout/rendering не вводят новых случайных id, сортировка по `zoneId`/координатам; TTY-детерминизм проверяется. |
+| `TD-008` (мёртвый `Llm`-scaffolding) | **Фактически устранён `T-64`/`T-65`**: `LlmParameters`/LLM-кода в базе нет (`git grep -i 'llm\|openai\|anthropic'` — пусто); `tech-debt.md` всё ещё `open` — наблюдение | Нет | Вне scope FS-027; отдельная docs/tech-debt операция, не блокер gate. |
+| `TD-009` (extended DTO `pendingCasualties`/`pendingEvents`) | **Фактически устранён `T-64`/`T-65`**: полей в базе нет (`git grep` — пусто); `tech-debt.md` всё ещё `open` — наблюдение | Нет: persistence не меняется | Вне scope FS-027; `Kriegsspiel.Core/Persistence/**` не в ownership FS-027. |
+| `TD-010` (RNG-контракт) | `open`; карта не использует PRNG | Нет | Вне scope FS-027; FS-027 не добавляет RNG-путей. |
+
+**Итог PI-039:** таблица полна (TD-001…TD-010); `TD-001`/`TD-003` закрыты `T-72`/`T-73`, `TD-006`/`TD-008`/`TD-009` фактически устранены `T-64`/`T-65` на базе (статусы `tech-debt.md` устарели — наблюдение). Открытые `TD-002`/`TD-004`/`TD-005`/`TD-007`/`TD-010` — вне production-пути UI-карты, с причиной; блокирующего residual нет. Переписывание чужих `TD-*` — вне scope плана (только фиксация факта).
 
 ## Launch-план FS-027 (машиночитаемая часть для orchestrator)
 
 ```yaml
 base: master@c8f1b9e
-plan_revision: fs027-r1
+plan_revision: fs027-r2
 plan_branch: arch/fs027-decomp-r1
 plan_worktree: /tmp/opencode/ks-arch-fs027-decomp-r1
+plan_fix_r2_scope: "gate r1 B1-B5: TD cross-check full (TD-006/008/009 actual); hidden-truth detail B4; partial-layout scenario + unplaced list; plan r13/self-check marked; zoneId-only input (no coordinate input)"
 wave_branch_pattern: "wave/<N>-<slug>"
 task_branch_pattern: "task/T-XX-<kebab-slug>"
 merge_policy: per-task-after-verified (no batch)
@@ -1399,8 +1422,8 @@ waves:
     groups:
       - [T-74]
       - [T-75]
-    merge: "T-74 first (layout contract/content/ContentLoaderTests); T-75 after T-74 merge (grid/legend/cell detail/MapCommand); no parallel with T-74; per-task verify then merge"
-    seam_ref: "T-74 Scenario.StaffMapLayout/ScenarioBundle.Warnings -> T-75 MapRenderer grid; production assertion: TTY crossing_01 displays JSON layout (PI-023)"
+    merge: "T-74 first (layout contract/content/ContentLoaderTests incl. partial); T-75 after T-74 merge (grid/legend/cell detail B3/B4/unplaced; zoneId-only input); no parallel with T-74; per-task verify then merge"
+    seam_ref: "T-74 Scenario.StaffMapLayout/ScenarioBundle.Warnings -> T-75 MapRenderer grid/detail/unplaced; production assertions: TTY crossing_01 detail B3/B4 hidden-truth and TTY fs027_staff_map_partial 'Не размещено'/P4 (PI-023)"
     gate_ref: "docs/projectDocs/todo.md#wave-10--fs027-сеточная-карта-foundation"
   - id: 11
     slug: fs027-staff-screen
@@ -1425,23 +1448,24 @@ waves:
 
 ## FS-027 — Pre-gate self-check (PI-036)
 
-`architect` заполнил до передачи на gate; `verifier` проверяет наличие/полноту.
+`architect` заполнил до передачи на gate; `verifier` проверяет наличие/полноту. **Результат r2:** self-check выполнен (B1–B5 закрыты в плане; код/ветка волны не запускались).
 
-- [ ] **База:** Wave 10 `base: master@c8f1b9e`; `git rev-parse c8f1b9e` = `c8f1b9e`. База Wave 11/12 — соответствующие ветки после merge; task-ветки — от ветки волны.
-- [ ] **Критерий вердикта (PI-024):** в сценариях Wave 10–12 есть пункт «известное нарушение `rules.md` на production-пути (включая скрытую истину на карте) — `failed`/`blocked` + эскалация/owning `T-*`, не `passed`».
-- [ ] **Pathspec (PI-025):** для «нет новых типов/проектов» указаны `git diff master@c8f1b9e...HEAD -- '*.cs'`, `-- '*.slnx' '*.csproj'` (Wave 10) и `git diff <wave-base>...HEAD -- '*.cs'` (Wave 11/12) с ожидаемым результатом; несфильтрованный diff не используется.
-- [ ] **Diff-base:** у docs-only `T-78` — `wave/12-fs027-docs...HEAD`; у `T-74` — `master@c8f1b9e...HEAD`; у `T-75` — `master@c8f1b9e...HEAD` (Wave 10); у `T-76`/`T-77` — `wave/10-fs027-map-foundation...HEAD` (точка ветвления Wave 11), а не весь волновой diff.
-- [ ] **Ownership:** каждый пункт «Что сделать» и каждый negative-list токен отображён в `Владеет файлами` либо в явной зависимости: layout → `T-74` (`Scenario`/`ScenarioBundle`/`ContentLoader`/content/tests); grid/legend/detail → `T-75` (`MapRenderer`/`MapCommand`/fixture); panel/journal → `T-76` (`GameLoop`/`JournalRenderer`); viewport/compact → `T-77` (`MapRenderer`/`MapCommand`/fixture); docs → `T-78` (`structure.md`/`readme.md`). Транзитивные call-sites: `MapRenderer` ctor/`MapCommand`/`GameLoop` потребители перечислены; `OrderBuilder`/persistence/engine явно «не трогать».
-- [ ] **Критерий покрытия (PI-037):** broad-строки «карта показывает только знание», «ни одна зона не теряется», «нет новых типов/проектов», «fallback на узком терминале» разложены в negative-list/grep/TTY-assertions/exact-set (layout key-set, glyph/legend set, 30-zone count, hidden-truth TTY) либо в allowed-residual с owner; «Заметки» не закрывают остаток.
-- [ ] **TD (PI-039):** таблица `FS-027 — TD cross-check` выше: все open `TD-*` имеют «вне scope» с причиной; блокирующего residual на production-пути нет; канон-неоднозначностей нет (спека `ready_for_decomposition`, открытых вопросов нет).
-- [ ] **ID (PI-040):** `T-74`–`T-78` = max(mainline ∪ open plan-refs `T-67`,`T-68`–`T-71`) + 1; резервирование записано; в путях/командах нет draft-ID чужих волн (`T-68`/`T-69`/`T-70`/`T-71`), используются `fs027-*`/`fs027_*`.
+- [x] **База:** Wave 10 `base: master@c8f1b9e`; `git rev-parse c8f1b9e` = `c8f1b9e`. База Wave 11/12 — соответствующие ветки после merge; task-ветки — от ветки волны. В «База плана» добавлена r13-строка `master@c8f1b9e`; историческая база Wave 6 r5 помечена как историческая.
+- [x] **Критерий вердикта (PI-024):** в сценариях Wave 10–12 есть пункт «известное нарушение `rules.md` на production-пути (включая скрытую истину на карте) — `failed`/`blocked` + эскалация/owning `T-*`, не `passed`». Detail B4 (hidden truth) — отдельная machine-checkable проверка.
+- [x] **Pathspec (PI-025):** для «нет новых типов/проектов» указаны `git diff master@c8f1b9e...HEAD -- '*.cs'`, `-- '*.slnx' '*.csproj'` (Wave 10) и `git diff <wave-base>...HEAD -- '*.cs'` (Wave 11/12) с ожидаемым результатом; несфильтрованный diff не используется.
+- [x] **Diff-base:** у docs-only `T-78` — `wave/12-fs027-docs...HEAD`; у `T-74` — `master@c8f1b9e...HEAD`; у `T-75` — `master@c8f1b9e...HEAD` (Wave 10); у `T-76`/`T-77` — `wave/10-fs027-map-foundation...HEAD` (точка ветвления Wave 11), а не весь волновой diff.
+- [x] **Ownership:** каждый пункт «Что сделать» и каждый negative-list токен отображён в `Владеет файлами` либо в явной зависимости: layout/partial → `T-74` (`Scenario`/`ScenarioBundle`/`ContentLoader`/content/tests); grid/legend/detail B3/B4/unplaced → `T-75` (`MapRenderer`/`MapCommand`/fixtures); panel/journal → `T-76` (`GameLoop`/`JournalRenderer`); viewport/compact → `T-77` (`MapRenderer`/`MapCommand`/fixture); docs → `T-78` (`structure.md`/`readme.md`). Транзитивные call-sites: `MapRenderer` ctor/`MapCommand`/`GameLoop` потребители перечислены; `OrderBuilder`/persistence/engine явно «не трогать».
+- [x] **Критерий покрытия (PI-037):** broad-строки «карта показывает только знание», «ни одна зона не теряется», «нет новых типов/проектов», «fallback на узком терминале» разложены в negative-list/grep/TTY-assertions/exact-set (layout key-set, glyph/legend set, 30-zone count, partial-unplaced, hidden-truth detail B4) либо в allowed-residual с owner; «Заметки» не закрывают остаток.
+- [x] **TD (PI-039):** таблица `FS-027 — TD cross-check` выше полна (TD-001…TD-010, включая `TD-006`); `TD-001`/`TD-003` закрыты `T-72`/`T-73`, `TD-006`/`TD-008`/`TD-009` фактически устранены `T-64`/`T-65` на базе; открытые `TD-*` — вне production-пути UI-карты с причиной; блокирующего residual нет; канон-неоднозначностей нет (спека `ready_for_decomposition`, открытых вопросов нет).
+- [x] **ID (PI-040):** `T-74`–`T-78` = max(mainline ∪ open plan-refs `T-67`,`T-68`–`T-71`) + 1; резервирование записано; в путях/командах нет draft-ID чужих волн (`T-68`/`T-69`/`T-70`/`T-71`), используются `fs027-*`/`fs027_*`.
 
 ## FS-027 — принятые трактовки и риски
 
 - **Сетка — presentation-метаданные:** `extensions.staffMap` не читается движком/pathfinding/валидацией игровых данных; `Scenario.StaffMapLayout` — только для UI. Это соответствует `rules.md` (граф — источник истины) и `FS-027` §2.
 - **Только знание:** карта/деталь для противника используют `PlayerKnowledge` (последняя доставленная запись, `confidence`, `EventMinute`/`DeliveryMinute`); скрытая истина (`Unit.Faction==Red`, strength) не выводится. Нарушение — `failed` по PI-024/§6.
 - **Нет новых типов:** presentation-слой реализуется методами существующих типов; если implementer упрётся в объективную невозможность — эскалация `orchestrator`, а не новый тип. Это сохраняет ограничение раздела «Сохраняющиеся жёсткие ограничения».
-- **Fallback:** сценарий без раскладки (`test_01`) и узкий терминал используют `FS-005`/список «не размещено»; ошибки раскладки — warning в `ScenarioBundle.Warnings`, не падение.
+- **Fallback:** сценарий без раскладки (`test_01`), частичная раскладка (`fs027_staff_map_partial`, `P4` unplaced) и узкий терминал используют `FS-005`/список `Не размещено на карте`; ошибки раскладки — warning в `ScenarioBundle.Warnings`, не падение. Все `zoneId` присутствуют в сетке/секторах/списке неразмещённых (B3).
+- **Ввод клетки:** координатный ввод отсутствует (B5); выбор — по `zoneId`/названию (`B3`/`B4`/`Z30` — `zoneId`); приказы по-прежнему адресуются `zoneId` (`rules.md §5`).
 - **Масштаб:** `fs027_staff_map_30` — 30 зон, 12×12, видовое окно 9×12; секторы + список неразмещённых гарантируют, что ни одна зона не исчезает.
 - **Детерминизм:** рендер не использует случайность/`Guid`; порядок — `zoneId`/координаты; два прогона с одинаковым seed дают одинаковые строки панели (TTY-проверка).
 - **Тесты:** новые тестовые классы не создаются; layout-тесты — в существующем `ContentLoaderTests`; UI-проверки — TTY fixtures (Console не подключён к `Kriegsspiel.Core.Tests`); `test_01.stdin`/`crossing_01.stdin` не меняются.
