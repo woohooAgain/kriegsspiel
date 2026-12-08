@@ -21,7 +21,7 @@
   - `dotnet test Kriegsspiel.Core.Tests/Kriegsspiel.Core.Tests.csproj --filter "FullyQualifiedName~<TestClass>"`
   - `dotnet run --project Kriegsspiel.Console/Kriegsspiel.Console.csproj -- --Scenario test_01`
 - Окружение: проверено на `dotnet 10.0.404`. Отсутствие `dotnet` фиксировать как ограничение с доказательствами, не как успех.
-- TTY-прогоны консоли выполняются через `script` (util-linux) с закоммиченными keystroke-fixtures `Kriegsspiel.Console/Fixtures/{test_01,crossing_01}.stdin`; redirect — в stdin самого `script`, не дочернего `dotnet run`.
+- TTY-прогоны консоли выполняются через `script` (util-linux) с закоммиченными keystroke-fixtures `Kriegsspiel.Console/Fixtures/{test_01,crossing_01}.stdin` (штабная карта — `{fs027_map_grid,fs027_unplaced,fs027_scale_narrow}.stdin`); redirect — в stdin самого `script`, не дочернего `dotnet run`.
 - Коммиты агентов — с атрибуцией роли (`git -c user.name=<role> -c user.email=<role>@kriegsspiel.local`; канон — `process-contract` §8), только из собственного worktree в собственную ветку запуска; общий каталог не переключает HEAD и не коммитит (`process-contract` §5.1).
 - Технический долг вне текущей задачи фиксируется в `docs/projectDocs/tech-debt.md`; при декомпозиции его учитывают.
 
