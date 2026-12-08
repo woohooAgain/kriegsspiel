@@ -58,6 +58,13 @@
 - **Финальный mainline-merge (актуальный `master`):** к моменту merge `master` сдвинулся `fc78fe6 → 87b404a` (FS-028 spec/backlog, docs; пересечения с FS-027 нет). Пересобран merge на ветке `verifier/wave12-mainline-merge-r2` (от `87b404a`): merge-коммит **`c398f97ad0f37589a88a80b21700856793d05828`** (parents `87b404a` + `146d905`; author/committer `verifier`, trailer `Made-by-Agent: verifier`) — чистый (`ort`), включает wave-12 report; post-merge build `0/0`, tests `221/221`. `master` может быть fast-forward на `c398f97`.
 - **Применение к `master`:** см. Status Envelope. Ограничение окружения: primary checkout `master` содержит предсуществующие незакоммиченные правки (общий dirty-набор), а сам `master` уже `87b404a` (ff от него возможен); по `process-contract §5.1` primary — read-only (stash/reset запрещены), ff — на чистом `master`-checkout: `git merge --ff-only verifier/wave12-mainline-merge-r2` (или, эквивалентно, `--no-ff verifier/wave12-merge-r1`).
 
+## Ретро процесса (вклад process-master, waves10-12-retro-r1)
+
+- **Сдвиг mainline во время проверки:** `master` ушёл `fc78fe6 → 87b404a` (FS-028/BL-2 docs) между Wave 11 и 12; подготовленный merge `80c41ef` (от `fc78fe6`) перестал быть ff-целью, потребовалась пересборка merge r2 `c398f97` (parents `87b404a`+`146d905`). Мера — `PI-044` (rebuild merge на актуальном mainline, фиксировать parents/ff-цель).
+- **Handoff vs docs-only:** `T-78` требует docs-only diff, процесс — file-first handoff; решено pathspec-исключением `':!docs/projectDocs/reports/handoffs/**'` (прецедент `T-66`), но правило не закреплено — `PI-045`.
+- **Merge/primary:** primary грязный (`instructions`/`structure`/`readme`), ff отложен/выполнен пользователем — `PI-005`/`PI-041`.
+- **Положительное:** docs соответствуют фактическим файлам/коду; `AGENTS.md`/`rules.md`/`todo.md`/код не изменены; `structure.md` описывает волны 0–11 — минорное расхождение (кандидат на уборку `architect`/`docs-maintainer`), не блокер.
+
 ## Итоги
 
 - **Build/test:** `0/0`; `221/221` (код/тесты не менялись).

@@ -64,6 +64,13 @@
 - `master` на момент проверки = `a9f58e3`; merge чистый, fast-forward возможен (первый родитель = `a9f58e3`).
 - **Применение ff к `master`:** см. Status Envelope. Ограничение окружения: primary checkout `master` содержит предсуществующие незакоммиченные правки, пересекающиеся с диффом волны (`Kriegsspiel.Console/Commands/{JournalRenderer,MapRenderer}.cs`, `Kriegsspiel.Console/Startup/GameLoop.cs` и др.); по `process-contract §5.1` primary — read-only (stash/reset запрещены), ff — на чистом `master`-checkout (`git merge --ff-only verifier/wave11-merge-r1`).
 
+## Ретро процесса (вклад process-master, waves10-12-retro-r1)
+
+- **Потерянный task-отчёт (`T-76`):** `task-T-76-staff-panel.md` создан per-task `verifier`'ом (`verifier/T-76-r1@7b9741c`), но report-коммит не попал в ветку волны (merge `cea73a9` влил только код `254eaec`); восстановлен cherry-pick `3a9d832`. Мера — `PI-043` (проверять наличие task-отчёта в wave-tip до wave-merge).
+- **UI без unit-тестов:** `T-76`/`T-77` без новых unit-тестов (Console не покрыт `Core.Tests`, новый test-проект запрещён); acceptance — TTY `test_01`/`crossing_01`/`fs027_staff_map_30` wide/narrow + детерминизм. Проверено репро-командами; формализация — `PI-042`.
+- **Merge/primary:** `T-76`/`T-77` merged `--no-ff` (`cea73a9`, `541e6fc`); ветка волны занята arch-worktree, ff отложен; primary грязный (`JournalRenderer`/`MapRenderer`/`GameLoop`) — `PI-005`/`PI-041`.
+- **Положительное:** seam `T-75→T-76`/`T-75→T-77` подтверждён TTY; hidden truth не раскрыт; 30 `zoneId` не теряются (секторы+unplaced); атрибуция §8 чистая.
+
 ## Итоги
 
 - **Build/test:** `0/0`; `221/221`.

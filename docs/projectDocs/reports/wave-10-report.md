@@ -63,6 +63,13 @@
 - `master` на момент проверки = `c8f1b9e`; merge чистый, fast-forward возможен (первый родитель = `c8f1b9e`).
 - **Применение ff к `master`:** см. Status Envelope. Ограничение окружения: primary checkout `master` содержит предсуществующие незакоммиченные правки, пересекающиеся с диффом волны (`Content/scenarios/crossing_01.json`, `Console/Commands/MapRenderer.cs`, `Core/Content/{ContentLoader,Scenario}.cs`, `Core.Tests/ContentLoaderTests.cs`, `docs/projectDocs/todo.md`); по `process-contract §5.1` primary — read-only (stash/reset запрещены), поэтому ff выполняется на чистом `master`-checkout силами orchestrator (`git merge --ff-only verifier/wave10-merge-r1`).
 
+## Ретро процесса (вклад process-master, waves10-12-retro-r1)
+
+- **Gate r1 `gate_failed` B1–B5 (FS-027):** все пять блокеров — формальные/проверяемости, не продуктовые: TD cross-check (B1, `PI-039`), hidden-truth detail B4 не воспроизводился фикстурой (B2, `PI-024`/`PI-037`), partial-layout/`Не размещено` не machine-checkable (B3, `PI-037`), заголовок/self-check r12 (B4, `PI-036`), `zoneId` vs координата (B5, `PI-028`/`PI-038`). План-фикс r2 + gate r2 `gate_passed`. Меры `PI-036…PI-040` предложены ещё в ретро Wave 8, но не внедрены — цикл, см. `PI-046`.
+- **Ownership/verifiability:** `T-74`/`T-75` ownership соблюдён; grid/detail проверены TTY + `ContentLoaderTests`; seam `T-74→T-75` подтверждён production-путём. `T-75` без unit-тестов обоснованно (Console вне `Core.Tests`) — `PI-042`.
+- **Merge/primary:** merge `b2fbfdb` подготовлен на `verifier/wave10-merge-r1`; ветка волны checkout'нута в arch-worktree, ff отложен владельцу; primary грязный (5 файлов, включая `crossing_01`/`MapRenderer`/`ContentLoader`/`Scenario`/`todo.md`), ff выполнил пользователь — `PI-005` residual, `PI-041`.
+- **Положительное:** gate r2 закоммичен (`verifier/fs027-gate-r2@31f5ce2`); hidden truth не раскрыт; детерминизм панели/легенды подтверждён; ID `T-74`/`T-75` без коллизий (`PI-040`).
+
 ## Итоги
 
 - **Build/test:** `0/0`; `221/221`; `ContentLoaderTests` 33/33.
