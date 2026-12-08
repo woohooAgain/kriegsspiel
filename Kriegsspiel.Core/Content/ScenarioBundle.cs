@@ -23,7 +23,14 @@ public static class GameStateFactory
         var state = new GameState
         {
             ScenarioId = scenario.Id,
-            HqZoneId = scenario.HqZoneId,
+            HqZoneBlueId = scenario.HqZoneBlueId,
+            HqZoneRedId = scenario.HqZoneRedId,
+            CourierPoolBlueCount = scenario.CourierPoolBlueCount,
+            CourierPoolRedCount = scenario.CourierPoolRedCount,
+            CourierPoolBlueCourierLossProbability = scenario.CourierPoolBlueCourierLossProbability,
+            CourierPoolBlueReportLossProbability = scenario.CourierPoolBlueReportLossProbability,
+            CourierPoolRedCourierLossProbability = scenario.CourierPoolRedCourierLossProbability,
+            CourierPoolRedReportLossProbability = scenario.CourierPoolRedReportLossProbability,
             Clock = new Clock(scenario.StartMinute),
             Zones = scenario.Zones.ToDictionary(z => z.Id),
             Units = scenario.Units.ToDictionary(u => u.Id),
@@ -42,9 +49,20 @@ public static class GameStateFactory
                 zone.PresentUnitIds.Add(unit.Id);
         }
 
-        for (var i = 0; i < scenario.CourierCount; i++)
-            state.Couriers.Add(new Courier { Id = $"C{i + 1:00}", State = CourierState.Idle });
+        AddCouriers(state, Faction.Blue, scenario.CourierPoolBlueCount ?? 0, "B");
+        AddCouriers(state, Faction.Red, scenario.CourierPoolRedCount ?? 0, "R");
 
         return state;
+    }
+
+    private static void AddCouriers(GameState state, Faction faction, int count, string prefix)
+    {
+        for (var i = 0; i < count; i++)
+            state.Couriers.Add(new Courier
+            {
+                Id = $"{prefix}{i + 1:00}",
+                Faction = faction,
+                State = CourierState.Idle
+            });
     }
 }

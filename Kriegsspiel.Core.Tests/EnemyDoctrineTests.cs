@@ -338,7 +338,8 @@ public class EnemyDoctrineTests
         StartMinute = 360,
         EndMinute = 480,
         Seed = 1,
-        HqZoneId = "A",
+        HqZoneBlueId = "A",
+        HqZoneRedId = "C",
         Zones = [],
         Units = [],
         Objectives =

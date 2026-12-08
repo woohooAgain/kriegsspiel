@@ -12,15 +12,32 @@ public sealed class Scenario
     public int EndMinute { get; init; }
     public int? Seed { get; init; }
 
-    [JsonPropertyName("hqZone")]
-    public string? HqZoneId { get; set; }
+    [JsonPropertyName("hqZoneBlue")]
+    public string? HqZoneBlueId { get; set; }
+
+    [JsonPropertyName("hqZoneRed")]
+    public string? HqZoneRedId { get; set; }
 
     [JsonPropertyName("winThreshold")]
     public double WinThreshold { get; set; } = 0.7;
 
-    public int CourierCount { get; set; }
-    public double CourierLossProbability { get; set; }
-    public double ReportLossProbability { get; set; }
+    [JsonIgnore]
+    public int? CourierPoolBlueCount { get; set; }
+
+    [JsonIgnore]
+    public double? CourierPoolBlueCourierLossProbability { get; set; }
+
+    [JsonIgnore]
+    public double? CourierPoolBlueReportLossProbability { get; set; }
+
+    [JsonIgnore]
+    public int? CourierPoolRedCount { get; set; }
+
+    [JsonIgnore]
+    public double? CourierPoolRedCourierLossProbability { get; set; }
+
+    [JsonIgnore]
+    public double? CourierPoolRedReportLossProbability { get; set; }
 
     public List<Zone> Zones { get; init; } = new();
     public List<Unit> Units { get; init; } = new();

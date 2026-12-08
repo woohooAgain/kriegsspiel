@@ -17,14 +17,18 @@ public sealed class ContentLoaderTests : IDisposable
     }
 
     [Fact]
-    public void Load_RepositoryScenarios_V04()
+    public void Load_RepositoryScenarios_V05_MapsBothSides()
     {
         var test = LoadRepository("test_01");
         Assert.Equal("test_01", test.Scenario.Id);
-        Assert.Equal("START", test.Scenario.HqZoneId);
-        Assert.Equal(2, test.Scenario.CourierCount);
-        Assert.Equal(0.05, test.Scenario.CourierLossProbability, 6);
-        Assert.Equal(0.03, test.Scenario.ReportLossProbability, 6);
+        Assert.Equal("START", test.Scenario.HqZoneBlueId);
+        Assert.Equal("OBJ", test.Scenario.HqZoneRedId);
+        Assert.Equal(2, test.Scenario.CourierPoolBlueCount);
+        Assert.Equal(2, test.Scenario.CourierPoolRedCount);
+        Assert.Equal(0.05, test.Scenario.CourierPoolBlueCourierLossProbability!.Value, 6);
+        Assert.Equal(0.05, test.Scenario.CourierPoolRedCourierLossProbability!.Value, 6);
+        Assert.Equal(0.03, test.Scenario.CourierPoolBlueReportLossProbability!.Value, 6);
+        Assert.Equal(0.03, test.Scenario.CourierPoolRedReportLossProbability!.Value, 6);
         Assert.Equal(0.7, test.Scenario.WinThreshold, 6);
         Assert.False(string.IsNullOrWhiteSpace(test.Scenario.Name));
         Assert.DoesNotContain(test.Scenario.Units, u => u.Type == UnitType.HQ);
@@ -45,7 +49,8 @@ public sealed class ContentLoaderTests : IDisposable
 
         var crossing = LoadRepository("crossing_01");
         Assert.Equal("crossing_01", crossing.Scenario.Id);
-        Assert.Equal("B2", crossing.Scenario.HqZoneId);
+        Assert.Equal("B2", crossing.Scenario.HqZoneBlueId);
+        Assert.Equal("B4", crossing.Scenario.HqZoneRedId);
         Assert.DoesNotContain(crossing.Scenario.Units, u => u.Type == UnitType.HQ);
         var east = crossing.Scenario.Zones.Single(z => z.Id == "B4");
         Assert.Equal(2, east.DefenseBonus);
@@ -57,6 +62,145 @@ public sealed class ContentLoaderTests : IDisposable
         Assert.Equal("B3", objective.Zone);
         Assert.Equal(1.0, objective.Weight, 6);
         Assert.Contains(crossing.Scenario.Zones, z => z.Id == objective.Zone);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenarios_AllFiveHaveMandatoryV05Fields(string id)
+    {
+        var bundle = LoadRepository(id);
+
+        Assert.False(string.IsNullOrWhiteSpace(bundle.Scenario.HqZoneBlueId));
+        Assert.False(string.IsNullOrWhiteSpace(bundle.Scenario.HqZoneRedId));
+        Assert.Contains(bundle.Scenario.Zones, z => z.Id == bundle.Scenario.HqZoneBlueId);
+        Assert.Contains(bundle.Scenario.Zones, z => z.Id == bundle.Scenario.HqZoneRedId);
+        Assert.InRange(bundle.Scenario.CourierPoolBlueCount!.Value, 1, int.MaxValue);
+        Assert.InRange(bundle.Scenario.CourierPoolRedCount!.Value, 1, int.MaxValue);
+        Assert.InRange(bundle.Scenario.CourierPoolBlueCourierLossProbability!.Value, 0, 1);
+        Assert.InRange(bundle.Scenario.CourierPoolBlueReportLossProbability!.Value, 0, 1);
+        Assert.InRange(bundle.Scenario.CourierPoolRedCourierLossProbability!.Value, 0, 1);
+        Assert.InRange(bundle.Scenario.CourierPoolRedReportLossProbability!.Value, 0, 1);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenario_MissingHqZoneRed_Throws(string id)
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadRepositoryWithMutation(id, root => root.AsObject().Remove("hqZoneRed")));
+
+        Assert.Contains("hqZoneRed", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenario_MissingRedCourierPool_Throws(string id)
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadRepositoryWithMutation(id, root => root["courierPool"]!.AsObject().Remove("red")));
+
+        Assert.Contains("courierPool.red", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenario_MissingBlueCourierPool_Throws(string id)
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadRepositoryWithMutation(id, root => root["courierPool"]!.AsObject().Remove("blue")));
+
+        Assert.Contains("courierPool.blue", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenario_LegacyHqZoneAlias_Throws(string id)
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadRepositoryWithMutation(id, root =>
+            {
+                var value = root["hqZoneBlue"];
+                root.AsObject().Remove("hqZoneBlue");
+                root["hqZone"] = value;
+            }));
+
+        Assert.Contains("hqZone", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenario_HqZoneRedOutsideGraph_Throws(string id)
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadRepositoryWithMutation(id, root => root["hqZoneRed"] = "UNKNOWN_ZONE"));
+
+        Assert.Contains("hqZoneRed", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenario_CourierCountBelowOne_Throws(string id)
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadRepositoryWithMutation(id, root => root["courierPool"]!["red"]!["count"] = 0));
+
+        Assert.Contains("courierPool.red.count", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenario_ProbabilityOutOfRange_Throws(string id)
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadRepositoryWithMutation(id, root => root["courierPool"]!["blue"]!["reportLossProbability"] = 1.5));
+
+        Assert.Contains("courierPool.blue.reportLossProbability", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("crossing_01")]
+    [InlineData("test_01")]
+    [InlineData("fs027_staff_map_10x10")]
+    [InlineData("fs027_staff_map_30")]
+    [InlineData("fs027_staff_map_partial")]
+    public void Load_RepositoryScenario_PartialCourierPool_Throws(string id)
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadRepositoryWithMutation(id, root => root["courierPool"]!["blue"]!.AsObject().Remove("courierLossProbability")));
+
+        Assert.Contains("courierPool.blue.courierLossProbability", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -239,14 +383,18 @@ public sealed class ContentLoaderTests : IDisposable
     }
 
     [Fact]
-    public void Load_V04Schema_MapsFields()
+    public void Load_V05Schema_MapsFields()
     {
         var bundle = LoadWith();
         Assert.Equal("valid_scenario", bundle.Scenario.Id);
-        Assert.Equal("A", bundle.Scenario.HqZoneId);
-        Assert.Equal(2, bundle.Scenario.CourierCount);
-        Assert.Equal(0.05, bundle.Scenario.CourierLossProbability, 6);
-        Assert.Equal(0.03, bundle.Scenario.ReportLossProbability, 6);
+        Assert.Equal("A", bundle.Scenario.HqZoneBlueId);
+        Assert.Equal("B", bundle.Scenario.HqZoneRedId);
+        Assert.Equal(2, bundle.Scenario.CourierPoolBlueCount);
+        Assert.Equal(2, bundle.Scenario.CourierPoolRedCount);
+        Assert.Equal(0.05, bundle.Scenario.CourierPoolBlueCourierLossProbability!.Value, 6);
+        Assert.Equal(0.05, bundle.Scenario.CourierPoolRedCourierLossProbability!.Value, 6);
+        Assert.Equal(0.03, bundle.Scenario.CourierPoolBlueReportLossProbability!.Value, 6);
+        Assert.Equal(0.03, bundle.Scenario.CourierPoolRedReportLossProbability!.Value, 6);
         Assert.Equal(0.7, bundle.Scenario.WinThreshold, 6);
         Assert.Single(bundle.Scenario.Units);
         var unit = bundle.Scenario.Units[0];
@@ -303,30 +451,29 @@ public sealed class ContentLoaderTests : IDisposable
     }
 
     [Fact]
-    public void Load_HqUnitDefinesHqZoneAndIsNotCombatUnit()
+    public void Load_HqUnitDoesNotReplaceExplicitHqZone()
     {
-        var bundle = LoadWith(scenarioMutator: root =>
-        {
-            root.AsObject().Remove("hqZone");
-            root["units"]!.AsArray().Add(new JsonObject
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadWith(scenarioMutator: root =>
             {
-                ["id"] = "HQ",
-                ["name"] = "HQ",
-                ["type"] = "HQ",
-                ["faction"] = "Blue",
-                ["strength"] = 5,
-                ["initialStrength"] = 5,
-                ["readiness"] = 100,
-                ["ammo"] = 0,
-                ["zoneId"] = "A",
-                ["posture"] = "defense",
-                ["traits"] = new JsonObject { ["init"] = 1, ["pedantry"] = 1, ["honesty"] = 3 }
-            });
-        });
+                root.AsObject().Remove("hqZoneBlue");
+                root["units"]!.AsArray().Add(new JsonObject
+                {
+                    ["id"] = "HQ",
+                    ["name"] = "HQ",
+                    ["type"] = "HQ",
+                    ["faction"] = "Blue",
+                    ["strength"] = 5,
+                    ["initialStrength"] = 5,
+                    ["readiness"] = 100,
+                    ["ammo"] = 0,
+                    ["zoneId"] = "A",
+                    ["posture"] = "defense",
+                    ["traits"] = new JsonObject { ["init"] = 1, ["pedantry"] = 1, ["honesty"] = 3 }
+                });
+            }));
 
-        Assert.Equal("A", bundle.Scenario.HqZoneId);
-        Assert.DoesNotContain(bundle.Scenario.Units, u => u.Type == UnitType.HQ);
-        Assert.Equal("U1", Assert.Single(bundle.Scenario.Units).Id);
+        Assert.Contains("hqZoneBlue", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -335,10 +482,12 @@ public sealed class ContentLoaderTests : IDisposable
         var bundle = LoadRepository("test_01");
         var state = GameStateFactory.FromBundle(bundle);
 
-        Assert.Equal("START", state.HqZoneId);
+        Assert.Equal("START", state.HqZoneBlueId);
+        Assert.Equal("OBJ", state.HqZoneRedId);
         Assert.Equal(480, state.EndMinute);
         Assert.Equal(2001, state.Seed);
-        Assert.Equal(2, state.Couriers.Count);
+        Assert.Equal(2, state.Couriers.Count(c => c.Faction == Faction.Blue));
+        Assert.Equal(2, state.Couriers.Count(c => c.Faction == Faction.Red));
         Assert.All(state.Couriers, c => Assert.Equal(CourierState.Idle, c.State));
         Assert.Equal(2, state.Units.Count);
         Assert.Contains("1IR", state.Units.Keys);
@@ -383,20 +532,20 @@ public sealed class ContentLoaderTests : IDisposable
     public void Load_CourierPoolBelowOne_Throws()
     {
         var ex = Assert.Throws<ContentValidationException>(() =>
-            LoadWith(scenarioMutator: root => Pool(root)["count"] = 0));
-        Assert.Contains("courierPool.count", ex.Message, StringComparison.OrdinalIgnoreCase);
+            LoadWith(scenarioMutator: root => Pool(root, "blue")["count"] = 0));
+        Assert.Contains("courierPool.blue.count", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void Load_ProbabilitiesOutOfRange_Throws()
     {
         var exCourier = Assert.Throws<ContentValidationException>(() =>
-            LoadWith(scenarioMutator: root => Pool(root)["courierLossProbability"] = 1.5));
-        Assert.Contains("courierLossProbability", exCourier.Message, StringComparison.OrdinalIgnoreCase);
+            LoadWith(scenarioMutator: root => Pool(root, "blue")["courierLossProbability"] = 1.5));
+        Assert.Contains("courierPool.blue.courierLossProbability", exCourier.Message, StringComparison.OrdinalIgnoreCase);
 
         var exReport = Assert.Throws<ContentValidationException>(() =>
-            LoadWith(scenarioMutator: root => Pool(root)["reportLossProbability"] = -0.1));
-        Assert.Contains("reportLossProbability", exReport.Message, StringComparison.OrdinalIgnoreCase);
+            LoadWith(scenarioMutator: root => Pool(root, "red")["reportLossProbability"] = -0.1));
+        Assert.Contains("courierPool.red.reportLossProbability", exReport.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -476,15 +625,24 @@ public sealed class ContentLoaderTests : IDisposable
     }
 
     [Fact]
-    public void Load_LegacyScenarioWithoutV04Fields_Throws()
+    public void Load_ScenarioWithoutCourierPool_Throws()
     {
         var ex = Assert.Throws<ContentValidationException>(() =>
             LoadWith(scenarioMutator: root => root.AsObject().Remove("courierPool")));
         Assert.Contains("courierPool", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
 
-        var exHq = Assert.Throws<ContentValidationException>(() =>
-            LoadWith(scenarioMutator: root => root.AsObject().Remove("hqZone")));
-        Assert.Contains("hqZone", exHq.Message, StringComparison.OrdinalIgnoreCase);
+    [Fact]
+    public void Load_ScenarioWithLegacyHqZoneAlias_Throws()
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadWith(scenarioMutator: root =>
+            {
+                var value = root["hqZoneBlue"];
+                root.AsObject().Remove("hqZoneBlue");
+                root["hqZone"] = value;
+            }));
+        Assert.Contains("hqZone", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -517,6 +675,18 @@ public sealed class ContentLoaderTests : IDisposable
             Path.Combine(root, "Content", "reports.json"));
     }
 
+    private ScenarioBundle LoadRepositoryWithMutation(string id, Action<JsonNode> mutate)
+    {
+        var root = FindRepoRoot();
+        var node = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "Content", "scenarios", id + ".json")))!;
+        mutate(node);
+        var path = WriteTemp("scenario-" + id + ".json", node.ToJsonString());
+        return new ContentLoader().Load(
+            path,
+            Path.Combine(root, "Content", "friction.json"),
+            Path.Combine(root, "Content", "reports.json"));
+    }
+
     private ScenarioBundle LoadWith(Action<JsonNode>? scenarioMutator = null, Action<JsonNode>? frictionMutator = null, Action<JsonNode>? reportsMutator = null)
     {
         var scenario = CreateBaseScenarioNode();
@@ -538,7 +708,8 @@ public sealed class ContentLoaderTests : IDisposable
     private static JsonObject Unit(JsonNode root, string id) =>
         root["units"]!.AsArray().OfType<JsonObject>().Single(u => (string?)u["id"] == id);
 
-    private static JsonObject Pool(JsonNode root) => root["courierPool"]!.AsObject();
+    private static JsonObject Pool(JsonNode root, string side) =>
+        root["courierPool"]!.AsObject()[side]!.AsObject();
 
     private static JsonObject StaffMap(JsonNode root, Action<JsonObject>? mutator = null)
     {
@@ -567,13 +738,23 @@ public sealed class ContentLoaderTests : IDisposable
             ["startMinute"] = 360,
             ["endMinute"] = 480,
             ["seed"] = 1,
-            ["hqZone"] = "A",
+            ["hqZoneBlue"] = "A",
+            ["hqZoneRed"] = "B",
             ["winThreshold"] = 0.7,
             ["courierPool"] = new JsonObject
             {
-                ["count"] = 2,
-                ["courierLossProbability"] = 0.05,
-                ["reportLossProbability"] = 0.03
+                ["blue"] = new JsonObject
+                {
+                    ["count"] = 2,
+                    ["courierLossProbability"] = 0.05,
+                    ["reportLossProbability"] = 0.03
+                },
+                ["red"] = new JsonObject
+                {
+                    ["count"] = 2,
+                    ["courierLossProbability"] = 0.05,
+                    ["reportLossProbability"] = 0.03
+                }
             },
             ["zones"] = new JsonArray
             {

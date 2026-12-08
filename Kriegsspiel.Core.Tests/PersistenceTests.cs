@@ -19,7 +19,15 @@ public class PersistenceTests
         var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
 
         Assert.Equal(state.ScenarioId, loaded.ScenarioId);
-        Assert.Equal(state.HqZoneId, loaded.HqZoneId);
+        Assert.Equal(state.HqZoneBlueId, loaded.HqZoneBlueId);
+        Assert.Equal(state.HqZoneRedId, loaded.HqZoneRedId);
+        Assert.Equal(state.CourierPoolBlueCount, loaded.CourierPoolBlueCount);
+        Assert.Equal(state.CourierPoolRedCount, loaded.CourierPoolRedCount);
+        Assert.Equal(state.CourierPoolBlueCourierLossProbability, loaded.CourierPoolBlueCourierLossProbability);
+        Assert.Equal(state.CourierPoolBlueReportLossProbability, loaded.CourierPoolBlueReportLossProbability);
+        Assert.Equal(state.CourierPoolRedCourierLossProbability, loaded.CourierPoolRedCourierLossProbability);
+        Assert.Equal(state.CourierPoolRedReportLossProbability, loaded.CourierPoolRedReportLossProbability);
+        Assert.Equal(3, PersistenceSchema.CurrentVersion);
         Assert.Equal(state.Seed, loaded.Seed);
         Assert.Equal(state.RngState, loaded.RngState);
         Assert.Equal(state.RngCallCount, loaded.RngCallCount);
@@ -157,6 +165,7 @@ public class PersistenceTests
             var source = state.Couriers[i];
             var result = loaded.Couriers[i];
             Assert.Equal(source.Id, result.Id);
+            Assert.Equal(source.Faction, result.Faction);
             Assert.Equal(source.State, result.State);
             Assert.Equal(source.AssignedOrderId, result.AssignedOrderId);
             Assert.Equal(source.AssignedQueryId, result.AssignedQueryId);
@@ -271,6 +280,19 @@ public class PersistenceTests
     }
 
     [Fact]
+    public void Deserialize_RejectsLegacyV2Schema_WithVersionInMessage()
+    {
+        var json = GameStatePersistence.Serialize(CreateV04State());
+        var node = JsonNode.Parse(json)!;
+        node["schemaVersion"] = 2;
+
+        var ex = Assert.Throws<NotSupportedException>(() => GameStatePersistence.Deserialize(node.ToJsonString()));
+
+        Assert.Contains("2", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("3", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ApplyTo_RestoresExistingState()
     {
         var state = CreateV04State();
@@ -278,7 +300,8 @@ public class PersistenceTests
         var target = new GameState
         {
             ScenarioId = "old",
-            HqZoneId = "Z",
+            HqZoneBlueId = "Z",
+            HqZoneRedId = "Z",
             Clock = new Clock(0),
             Zones = new(),
             Units = new(),
@@ -288,7 +311,11 @@ public class PersistenceTests
         GameStatePersistence.ApplyTo(json, target);
 
         Assert.Equal(state.ScenarioId, target.ScenarioId);
-        Assert.Equal(state.HqZoneId, target.HqZoneId);
+        Assert.Equal(state.HqZoneBlueId, target.HqZoneBlueId);
+        Assert.Equal(state.HqZoneRedId, target.HqZoneRedId);
+        Assert.Equal(state.CourierPoolBlueCount, target.CourierPoolBlueCount);
+        Assert.Equal(state.CourierPoolRedCount, target.CourierPoolRedCount);
+        Assert.Equal(state.CourierPoolRedReportLossProbability, target.CourierPoolRedReportLossProbability);
         Assert.Equal(state.Clock.Now, target.Clock.Now);
         Assert.Equal(state.Clock.PendingKeys, target.Clock.PendingKeys);
         Assert.Equal(state.RngState, target.RngState);
@@ -315,7 +342,8 @@ public class PersistenceTests
         var state = new GameState
         {
             ScenarioId = "s",
-            HqZoneId = "HQ",
+            HqZoneBlueId = "HQ",
+            HqZoneRedId = "HQ",
             Clock = new Clock(0),
             Zones = new Dictionary<string, Zone>(),
             Units = new Dictionary<string, Unit>(),
@@ -350,8 +378,8 @@ public class PersistenceTests
 
         Assert.Equal(first, second);
         Assert.Contains("\"id\": \"O1:v2\"", first);
-        Assert.Contains("\"C01\"", first);
-        Assert.Contains("\"C02\"", first);
+        Assert.Contains("\"B01\"", first);
+        Assert.Contains("\"B02\"", first);
     }
 
     [Fact]
@@ -387,7 +415,8 @@ public class PersistenceTests
         var state = new GameState
         {
             ScenarioId = "s",
-            HqZoneId = "HQ",
+            HqZoneBlueId = "HQ",
+            HqZoneRedId = "HQ",
             Clock = new Clock(0),
             Zones = new Dictionary<string, Zone>(),
             Units = new Dictionary<string, Unit>(),
@@ -552,7 +581,14 @@ public class PersistenceTests
         var state = new GameState
         {
             ScenarioId = "SCN",
-            HqZoneId = "A",
+            HqZoneBlueId = "A",
+            HqZoneRedId = "B",
+            CourierPoolBlueCount = 2,
+            CourierPoolRedCount = 2,
+            CourierPoolBlueCourierLossProbability = 0.05,
+            CourierPoolBlueReportLossProbability = 0.03,
+            CourierPoolRedCourierLossProbability = 0.05,
+            CourierPoolRedReportLossProbability = 0.03,
             Clock = clock,
             Zones = new Dictionary<string, Zone> { ["A"] = zoneA, ["B"] = zoneB },
             Units = new Dictionary<string, Unit> { ["U1"] = unit },
@@ -571,6 +607,7 @@ public class PersistenceTests
         state.Couriers.Add(new Courier
         {
             Id = "C1",
+            Faction = Faction.Blue,
             State = CourierState.Delivering,
             AssignedOrderId = "O1",
             OutboundDepartureMinute = 360,
@@ -588,6 +625,7 @@ public class PersistenceTests
         state.Couriers.Add(new Courier
         {
             Id = "C2",
+            Faction = Faction.Red,
             State = CourierState.Returning,
             AssignedQueryId = "Q1",
             OutboundDepartureMinute = 365,

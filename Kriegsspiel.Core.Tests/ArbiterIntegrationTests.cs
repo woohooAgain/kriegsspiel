@@ -178,7 +178,8 @@ public class ArbiterIntegrationTests
         var state = new GameState
         {
             ScenarioId = "recon",
-            HqZoneId = "HQ",
+            HqZoneBlueId = "HQ",
+            HqZoneRedId = "HQ",
             Clock = new Clock(Start),
             EndMinute = 480,
             Seed = 1,
@@ -322,7 +323,8 @@ public class ArbiterIntegrationTests
         var state = new GameState
         {
             ScenarioId = "test",
-            HqZoneId = "HQ",
+            HqZoneBlueId = "HQ",
+            HqZoneRedId = "HQ",
             Clock = new Clock(Start),
             EndMinute = 480,
             Seed = 1,

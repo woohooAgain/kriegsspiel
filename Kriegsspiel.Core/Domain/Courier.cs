@@ -12,6 +12,7 @@ public enum CourierState
 public sealed class Courier
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N")[..8];
+    public Faction Faction { get; init; } = Faction.Blue;
     public CourierState State { get; set; } = CourierState.Idle;
     public string? AssignedOrderId { get; set; }
     public string? AssignedQueryId { get; set; }
