@@ -1,7 +1,7 @@
 # Отчёт волны Wave 12 — FS-027: документация (финальная)
 
 - **Дата:** 2026-12-08
-- **Ветка волны / target:** `wave/12-fs027-docs@c010f3d9a61a7167454c811350188d276601d52d` (база волны `master@fc78fe6e2f3aaddeb591dfe792444121e120dc2f`)
+- **Ветка волны / target:** `wave/12-fs027-docs@c010f3d9a61a7167454c811350188d276601d52d` (база волны `master@fc78fe6e2f3aaddeb591dfe792444121e120dc2f`; на момент финального merge `master` уже был `87b404a` — FS-028/BL-2 docs, не пересекается с FS-027)
 - **Сценарий проверок волны (architect):** `docs/projectDocs/todo.md` r13 — карта волн `:1142`, сценарий/критерий Wave 12 `:1201-1205`, карточка `T-78` `:1343-1375`, launch-план.
 - **Спека:** `docs/gameDocs/featureSpecs/FS-027-staff-map-console.md`; **Gate:** `verifier/fs027-gate-r2@31f5ce2` (`gate_passed`).
 - **Worktree/branch verifier:** `/tmp/opencode/ks-verifier-wave12-r1`, `verifier/wave12-merge-r1` (от `master@fc78fe6`; merge-коммит `80c41ef`).
@@ -54,9 +54,9 @@
 
 ## Merge ветки волны в основную
 
-- **Подготовлено:** merge `wave/12-fs027-docs@c010f3d` → `master@fc78fe6` на `verifier/wave12-merge-r1`, merge-коммит **`80c41ef73e2ae2091538c0f31a0488fd8603d3a3`** (parents `fc78fe6` + `c010f3d`; author/committer `verifier@kriegsspiel.local`, trailer `Made-by-Agent: verifier`), затем report-коммит.
-- `master` на момент проверки = `fc78fe6`; merge чистый, fast-forward возможен (первый родитель = `fc78fe6`).
-- **Применение ff к `master`:** см. Status Envelope. Ограничение окружения: primary checkout `master` содержит предсуществующие незакоммиченные правки; пересечение с диффом волны — по `docs/projectDocs/{structure.md,instructions.md}`/`readme.md`; по `process-contract §5.1` primary — read-only (stash/reset запрещены), ff — на чистом `master`-checkout (`git merge --ff-only verifier/wave12-merge-r1`).
+- **Подготовлено (на базе волны `fc78fe6`):** merge `wave/12-fs027-docs@c010f3d` → `fc78fe6` на `verifier/wave12-merge-r1`, merge-коммит `80c41ef73e2ae2091538c0f31a0488fd8603d3a3` (parents `fc78fe6` + `c010f3d`; author/committer `verifier`, trailer `Made-by-Agent: verifier`) + report-коммит `146d905`.
+- **Финальный mainline-merge (актуальный `master`):** к моменту merge `master` сдвинулся `fc78fe6 → 87b404a` (FS-028 spec/backlog, docs; пересечения с FS-027 нет). Пересобран merge на ветке `verifier/wave12-mainline-merge-r2` (от `87b404a`): merge-коммит **`c398f97ad0f37589a88a80b21700856793d05828`** (parents `87b404a` + `146d905`; author/committer `verifier`, trailer `Made-by-Agent: verifier`) — чистый (`ort`), включает wave-12 report; post-merge build `0/0`, tests `221/221`. `master` может быть fast-forward на `c398f97`.
+- **Применение к `master`:** см. Status Envelope. Ограничение окружения: primary checkout `master` содержит предсуществующие незакоммиченные правки (общий dirty-набор), а сам `master` уже `87b404a` (ff от него возможен); по `process-contract §5.1` primary — read-only (stash/reset запрещены), ff — на чистом `master`-checkout: `git merge --ff-only verifier/wave12-mainline-merge-r2` (или, эквивалентно, `--no-ff verifier/wave12-merge-r1`).
 
 ## Итоги
 
