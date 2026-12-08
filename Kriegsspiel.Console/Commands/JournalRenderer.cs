@@ -14,6 +14,27 @@ public sealed class JournalRenderer
         RenderCouriers(state);
     }
 
+    public void RenderCompact(GameState state, int count)
+    {
+        var entries = BuildEntries(state)
+            .OrderBy(e => e.Minute)
+            .ThenBy(e => e.Phase)
+            .ThenBy(e => e.Sequence)
+            .ToList();
+
+        var recent = entries.Count <= count ? entries : entries.Skip(entries.Count - count).ToList();
+
+        AnsiConsole.MarkupLine($"[bold]ЖУРНАЛ (последние {recent.Count} из {entries.Count})[/]");
+        if (recent.Count == 0)
+        {
+            AnsiConsole.MarkupLine("[grey]Нет записей.[/]");
+            return;
+        }
+
+        foreach (var entry in recent)
+            AnsiConsole.MarkupLine($"[grey]{FormatClock(entry.Minute)}[/] {Markup.Escape(entry.Kind)} — {Markup.Escape(Trim(entry.Details, 140))}");
+    }
+
     private static void RenderTimeline(GameState state)
     {
         var entries = BuildEntries(state)
