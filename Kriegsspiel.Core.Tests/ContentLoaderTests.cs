@@ -37,6 +37,11 @@ public sealed class ContentLoaderTests : IDisposable
             Assert.All(z.EdgeTypes.Values, e => Assert.True(e is EdgeType.Road or EdgeType.Offroad));
         });
         Assert.Equal(1.0, test.Scenario.Objectives.Sum(o => o.Weight), 6);
+        Assert.All(test.Scenario.Objectives, objective =>
+        {
+            Assert.Equal(ObjectiveType.HoldZone, objective.Type);
+            Assert.False(string.IsNullOrWhiteSpace(objective.Zone));
+        });
 
         var crossing = LoadRepository("crossing_01");
         Assert.Equal("crossing_01", crossing.Scenario.Id);
@@ -47,6 +52,27 @@ public sealed class ContentLoaderTests : IDisposable
         Assert.Equal(1, east.Observation);
         Assert.Equal(EdgeType.Road, crossing.Scenario.Zones.Single(z => z.Id == "B3").EdgeTypes["B4"]);
         Assert.Equal(1.0, crossing.Scenario.Objectives.Sum(o => o.Weight), 6);
+        var objective = Assert.Single(crossing.Scenario.Objectives);
+        Assert.Equal(ObjectiveType.HoldZone, objective.Type);
+        Assert.Equal("B3", objective.Zone);
+        Assert.Equal(1.0, objective.Weight, 6);
+        Assert.Contains(crossing.Scenario.Zones, z => z.Id == objective.Zone);
+    }
+
+    [Fact]
+    public void Load_HoldZoneWithoutZone_Throws()
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadWith(scenarioMutator: root => Objective(root, 0).Remove("zone")));
+        Assert.Contains("zone", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Load_NonZoneObjectiveType_Throws()
+    {
+        var ex = Assert.Throws<ContentValidationException>(() =>
+            LoadWith(scenarioMutator: root => Objective(root, 0)["type"] = "PreserveStrength"));
+        Assert.Contains("ObjectiveType", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -356,6 +382,9 @@ public sealed class ContentLoaderTests : IDisposable
         root["units"]!.AsArray().OfType<JsonObject>().Single(u => (string?)u["id"] == id);
 
     private static JsonObject Pool(JsonNode root) => root["courierPool"]!.AsObject();
+
+    private static JsonObject Objective(JsonNode root, int index) =>
+        root["objectives"]!.AsArray()[index]!.AsObject();
 
     private static JsonNode CreateBaseScenarioNode()
     {
