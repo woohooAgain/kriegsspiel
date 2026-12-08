@@ -1,0 +1,98 @@
+{
+  "id": "fs027_staff_map_partial",
+  "name": "Штабная карта: частичная раскладка",
+  "startMinute": 360,
+  "endMinute": 480,
+  "seed": 2702,
+  "hqZone": "P1",
+  "winThreshold": 0.7,
+  "courierPool": {
+    "count": 2,
+    "courierLossProbability": 0.05,
+    "reportLossProbability": 0.03
+  },
+  "zones": [
+    {
+      "id": "P1",
+      "name": "Позиция 1",
+      "terrain": "Open",
+      "travelMinutes": { "P2": 30 },
+      "courierTimes": { "P2": 10 },
+      "edgeTypes": { "P2": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "P2",
+      "name": "Позиция 2",
+      "terrain": "Forest",
+      "travelMinutes": { "P1": 30, "P3": 30 },
+      "courierTimes": { "P1": 10, "P3": 10 },
+      "edgeTypes": { "P1": "Road", "P3": "Road" },
+      "defenseBonus": 1,
+      "observability": 1
+    },
+    {
+      "id": "P3",
+      "name": "Позиция 3",
+      "terrain": "Open",
+      "travelMinutes": { "P2": 30, "P4": 25 },
+      "courierTimes": { "P2": 10, "P4": 8 },
+      "edgeTypes": { "P2": "Road", "P4": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "P4",
+      "name": "Позиция 4",
+      "terrain": "Village",
+      "travelMinutes": { "P3": 25 },
+      "courierTimes": { "P3": 8 },
+      "edgeTypes": { "P3": "Road" },
+      "defenseBonus": 2,
+      "observability": 2
+    }
+  ],
+  "units": [
+    {
+      "id": "PIR1",
+      "name": "Пехотный полк P1",
+      "type": "Infantry",
+      "faction": "Blue",
+      "strength": 60,
+      "initialStrength": 60,
+      "readiness": 80,
+      "ammo": 80,
+      "zoneId": "P1",
+      "posture": "defense",
+      "traits": { "init": 1, "pedantry": 1, "honesty": 2 }
+    },
+    {
+      "id": "PEN1",
+      "name": "Батальон противника P4",
+      "type": "Infantry",
+      "faction": "Red",
+      "strength": 40,
+      "initialStrength": 40,
+      "readiness": 75,
+      "ammo": 70,
+      "zoneId": "P4",
+      "posture": "defense",
+      "traits": { "init": 1, "pedantry": 1, "honesty": 0 }
+    }
+  ],
+  "objectives": [
+    { "type": "HoldZone", "zone": "P4", "weight": 1.0 }
+  ],
+  "extensions": {
+    "staffMap": {
+      "rows": 2,
+      "columns": 2,
+      "zones": {
+        "P1": { "row": "A", "column": 1 },
+        "P2": { "row": "A", "column": 2 },
+        "P3": { "row": "B", "column": 1 }
+      }
+    }
+  }
+}

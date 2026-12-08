@@ -12,6 +12,7 @@ public sealed class ScenarioBundle
     public JsonElement? ScenarioRaw { get; init; }
     public JsonElement? FrictionRaw { get; init; }
     public JsonElement? ReportsRaw { get; init; }
+    public List<string> Warnings { get; init; } = new();
 }
 
 public static class GameStateFactory
