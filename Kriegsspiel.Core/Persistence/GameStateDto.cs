@@ -12,7 +12,14 @@ public sealed class GameStateDto
 {
     public int SchemaVersion { get; init; }
     public required string ScenarioId { get; init; }
-    public string? HqZoneId { get; init; }
+    public string? HqZoneBlueId { get; init; }
+    public string? HqZoneRedId { get; init; }
+    public int? CourierPoolBlueCount { get; init; }
+    public int? CourierPoolRedCount { get; init; }
+    public double? CourierPoolBlueCourierLossProbability { get; init; }
+    public double? CourierPoolBlueReportLossProbability { get; init; }
+    public double? CourierPoolRedCourierLossProbability { get; init; }
+    public double? CourierPoolRedReportLossProbability { get; init; }
     public required ClockDto Clock { get; init; }
     public required PlayerKnowledgeDto Knowledge { get; init; }
     public List<ZoneDto> Zones { get; init; } = new();

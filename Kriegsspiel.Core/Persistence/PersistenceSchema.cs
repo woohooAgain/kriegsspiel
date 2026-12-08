@@ -2,5 +2,5 @@ namespace Kriegsspiel.Core.Persistence;
 
 public static class PersistenceSchema
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 }

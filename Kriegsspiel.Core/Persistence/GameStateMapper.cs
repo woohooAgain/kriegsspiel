@@ -10,8 +10,12 @@ public static class GameStateMapper
         "<ScenarioId>k__BackingField",
         BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-    private static readonly FieldInfo HqZoneIdField = typeof(GameState).GetField(
-        "<HqZoneId>k__BackingField",
+    private static readonly FieldInfo HqZoneBlueIdField = typeof(GameState).GetField(
+        "<HqZoneBlueId>k__BackingField",
+        BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    private static readonly FieldInfo HqZoneRedIdField = typeof(GameState).GetField(
+        "<HqZoneRedId>k__BackingField",
         BindingFlags.Instance | BindingFlags.NonPublic)!;
 
     public static GameStateDto ToDto(GameState state)
@@ -26,7 +30,14 @@ public static class GameStateMapper
         {
             SchemaVersion = PersistenceSchema.CurrentVersion,
             ScenarioId = state.ScenarioId,
-            HqZoneId = state.HqZoneId,
+            HqZoneBlueId = state.HqZoneBlueId,
+            HqZoneRedId = state.HqZoneRedId,
+            CourierPoolBlueCount = state.CourierPoolBlueCount,
+            CourierPoolRedCount = state.CourierPoolRedCount,
+            CourierPoolBlueCourierLossProbability = state.CourierPoolBlueCourierLossProbability,
+            CourierPoolBlueReportLossProbability = state.CourierPoolBlueReportLossProbability,
+            CourierPoolRedCourierLossProbability = state.CourierPoolRedCourierLossProbability,
+            CourierPoolRedReportLossProbability = state.CourierPoolRedReportLossProbability,
             Clock = ClockDto.From(state.Clock),
             Knowledge = PlayerKnowledgeDto.From(state.Knowledge),
             Zones = state.Zones.Values.Select(ZoneDto.From).ToList(),
@@ -63,7 +74,14 @@ public static class GameStateMapper
         var state = new GameState
         {
             ScenarioId = dto.ScenarioId,
-            HqZoneId = dto.HqZoneId,
+            HqZoneBlueId = dto.HqZoneBlueId,
+            HqZoneRedId = dto.HqZoneRedId,
+            CourierPoolBlueCount = dto.CourierPoolBlueCount,
+            CourierPoolRedCount = dto.CourierPoolRedCount,
+            CourierPoolBlueCourierLossProbability = dto.CourierPoolBlueCourierLossProbability,
+            CourierPoolBlueReportLossProbability = dto.CourierPoolBlueReportLossProbability,
+            CourierPoolRedCourierLossProbability = dto.CourierPoolRedCourierLossProbability,
+            CourierPoolRedReportLossProbability = dto.CourierPoolRedReportLossProbability,
             Clock = dto.Clock.ToDomain(),
             Zones = new(),
             Units = new(),
@@ -117,7 +135,8 @@ public static class GameStateMapper
         var loaded = FromDto(dto);
 
         ScenarioIdField.SetValue(target, loaded.ScenarioId);
-        HqZoneIdField.SetValue(target, loaded.HqZoneId);
+        HqZoneBlueIdField.SetValue(target, loaded.HqZoneBlueId);
+        HqZoneRedIdField.SetValue(target, loaded.HqZoneRedId);
         dto.Clock.ApplyTo(target.Clock);
         Replace(target.Zones, loaded.Zones);
         Replace(target.Units, loaded.Units);
@@ -143,6 +162,12 @@ public static class GameStateMapper
             target.Knowledge.Zones[key] = value;
         target.Knowledge.LastUpdatedMinute = loaded.Knowledge.LastUpdatedMinute;
 
+        target.CourierPoolBlueCount = loaded.CourierPoolBlueCount;
+        target.CourierPoolRedCount = loaded.CourierPoolRedCount;
+        target.CourierPoolBlueCourierLossProbability = loaded.CourierPoolBlueCourierLossProbability;
+        target.CourierPoolBlueReportLossProbability = loaded.CourierPoolBlueReportLossProbability;
+        target.CourierPoolRedCourierLossProbability = loaded.CourierPoolRedCourierLossProbability;
+        target.CourierPoolRedReportLossProbability = loaded.CourierPoolRedReportLossProbability;
         target.Seed = loaded.Seed;
         target.RngState = loaded.RngState;
         target.RngCallCount = loaded.RngCallCount;

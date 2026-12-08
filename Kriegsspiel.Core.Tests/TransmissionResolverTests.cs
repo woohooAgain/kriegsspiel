@@ -242,7 +242,8 @@ public class TransmissionResolverTests
         var state = new GameState
         {
             ScenarioId = "t55",
-            HqZoneId = "HQ",
+            HqZoneBlueId = "HQ",
+            HqZoneRedId = "HQ",
             Clock = new Clock(375),
             Zones = zones,
             Units = units,

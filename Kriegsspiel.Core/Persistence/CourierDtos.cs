@@ -5,6 +5,7 @@ namespace Kriegsspiel.Core.Persistence;
 public sealed class CourierDto
 {
     public string Id { get; init; } = "";
+    public Faction Faction { get; init; }
     public CourierState State { get; init; }
     public string? AssignedOrderId { get; init; }
     public string? AssignedQueryId { get; init; }
@@ -27,6 +28,7 @@ public sealed class CourierDto
     public static CourierDto From(Courier courier) => new()
     {
         Id = courier.Id,
+        Faction = courier.Faction,
         State = courier.State,
         AssignedOrderId = courier.AssignedOrderId,
         AssignedQueryId = courier.AssignedQueryId,
@@ -50,6 +52,7 @@ public sealed class CourierDto
     public Courier ToDomain() => new()
     {
         Id = Id,
+        Faction = Faction,
         State = State,
         AssignedOrderId = AssignedOrderId,
         AssignedQueryId = AssignedQueryId,

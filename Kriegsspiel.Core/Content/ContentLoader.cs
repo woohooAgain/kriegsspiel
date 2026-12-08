@@ -42,7 +42,7 @@ public sealed class ContentLoader
         var friction = Deserialize<FrictionTable>(frictionPath, frictionText, "friction");
         var reports = Deserialize<ReportTemplates>(reportsPath, reportsText, "reports");
 
-        ApplyScenarioDefaults(scenario);
+        ApplyCourierPoolConfiguration(scenario, scenarioRaw);
         ValidateScenario(scenario);
         var warnings = ApplyStaffMapLayout(scenario);
         ValidateFriction(friction);
@@ -247,13 +247,6 @@ public sealed class ContentLoader
         if (node is not JsonObject root)
             return text;
 
-        if (root["courierPool"] is JsonObject pool)
-        {
-            MoveIfMissing(pool, "count", root, "courierCount");
-            MoveIfMissing(pool, "courierLossProbability", root, "courierLossProbability");
-            MoveIfMissing(pool, "reportLossProbability", root, "reportLossProbability");
-        }
-
         if (root["zones"] is JsonArray zones)
         {
             foreach (var zone in zones.OfType<JsonObject>())
@@ -283,12 +276,6 @@ public sealed class ContentLoader
         return root.ToJsonString();
     }
 
-    private static void MoveIfMissing(JsonObject source, string from, JsonObject target, string to)
-    {
-        if (!target.ContainsKey(to) && source[from] is { } value)
-            target[to] = value.DeepClone();
-    }
-
     private static void Move(JsonObject source, string from, string to)
     {
         if (!source.ContainsKey(to) && source[from] is { } value)
@@ -304,14 +291,69 @@ public sealed class ContentLoader
         _ => posture
     };
 
-    private static void ApplyScenarioDefaults(Scenario scenario)
+    private static void ApplyCourierPoolConfiguration(Scenario scenario, JsonElement root)
     {
-        var hq = scenario.Units.FirstOrDefault(u => u.Type == UnitType.HQ && u.Faction == Faction.Blue);
-        if (hq is not null)
+        if (root.ValueKind == JsonValueKind.Object && TryGetProperty(root, "hqZone", out _))
+            throw new ContentValidationException(
+                $"Scenario '{scenario.Id}': legacy field 'hqZone' is not supported; hqZoneBlue and hqZoneRed are required.");
+
+        if (root.ValueKind != JsonValueKind.Object || !TryGetProperty(root, "courierPool", out var pool) ||
+            pool.ValueKind != JsonValueKind.Object)
+            throw new ContentValidationException(
+                $"Scenario '{scenario.Id}': courierPool is required with courierPool.blue and courierPool.red.");
+
+        scenario.CourierPoolBlueCount = ReadCourierPoolCount(scenario.Id, pool, "blue");
+        scenario.CourierPoolBlueCourierLossProbability = ReadCourierPoolProbability(scenario.Id, pool, "blue", "courierLossProbability");
+        scenario.CourierPoolBlueReportLossProbability = ReadCourierPoolProbability(scenario.Id, pool, "blue", "reportLossProbability");
+        scenario.CourierPoolRedCount = ReadCourierPoolCount(scenario.Id, pool, "red");
+        scenario.CourierPoolRedCourierLossProbability = ReadCourierPoolProbability(scenario.Id, pool, "red", "courierLossProbability");
+        scenario.CourierPoolRedReportLossProbability = ReadCourierPoolProbability(scenario.Id, pool, "red", "reportLossProbability");
+    }
+
+    private static int ReadCourierPoolCount(string scenarioId, JsonElement pool, string side)
+    {
+        var path = $"courierPool.{side}.count";
+        if (!TryGetProperty(pool, side, out var sideElement) || sideElement.ValueKind != JsonValueKind.Object)
+            throw new ContentValidationException($"Scenario '{scenarioId}': courierPool.{side} is required.");
+        if (!TryGetProperty(sideElement, "count", out var countElement) || countElement.ValueKind != JsonValueKind.Number ||
+            !countElement.TryGetInt32(out var count))
+            throw new ContentValidationException($"Scenario '{scenarioId}': {path} is required and must be an integer.");
+        if (count < 1)
+            throw new ContentValidationException($"Scenario '{scenarioId}': {path} must be >= 1 (actual {count}).");
+        return count;
+    }
+
+    private static double ReadCourierPoolProbability(string scenarioId, JsonElement pool, string side, string field)
+    {
+        var path = $"courierPool.{side}.{field}";
+        if (!TryGetProperty(pool, side, out var sideElement) || sideElement.ValueKind != JsonValueKind.Object)
+            throw new ContentValidationException($"Scenario '{scenarioId}': courierPool.{side} is required.");
+        if (!TryGetProperty(sideElement, field, out var valueElement) || valueElement.ValueKind != JsonValueKind.Number ||
+            !valueElement.TryGetDouble(out var value))
+            throw new ContentValidationException($"Scenario '{scenarioId}': {path} is required and must be a number.");
+        if (!IsProbability(value))
+            throw new ContentValidationException($"Scenario '{scenarioId}': {path} must be in [0,1] (actual {FormatDouble(value)}).");
+        return value;
+    }
+
+    private static bool TryGetProperty(JsonElement element, string name, out JsonElement value)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
         {
-            scenario.HqZoneId ??= hq.LocationZoneId;
-            scenario.Units.RemoveAll(u => u.Type == UnitType.HQ);
+            if (element.TryGetProperty(name, out value))
+                return true;
+            foreach (var property in element.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = property.Value;
+                    return true;
+                }
+            }
         }
+
+        value = default;
+        return false;
     }
 
     private static void ValidateScenario(Scenario scenario)
@@ -332,14 +374,22 @@ public sealed class ContentLoader
             throw new ContentValidationException($"Scenario '{scenario.Id}': seed must be >= 0.");
         if (!IsProbability(scenario.WinThreshold) || scenario.WinThreshold <= 0)
             throw new ContentValidationException($"Scenario '{scenario.Id}': winThreshold must be in (0,1].");
-        if (scenario.CourierCount < 1)
-            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.count must be >= 1.");
-        if (!IsProbability(scenario.CourierLossProbability))
-            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.courierLossProbability must be in [0,1] (actual {FormatDouble(scenario.CourierLossProbability)}).");
-        if (!IsProbability(scenario.ReportLossProbability))
-            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.reportLossProbability must be in [0,1] (actual {FormatDouble(scenario.ReportLossProbability)}).");
-        if (string.IsNullOrWhiteSpace(scenario.HqZoneId))
-            throw new ContentValidationException($"Scenario '{scenario.Id}': hqZone is required.");
+        if (scenario.CourierPoolBlueCount is not int blueCount || blueCount < 1)
+            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.blue.count must be >= 1.");
+        if (scenario.CourierPoolBlueCourierLossProbability is not double blueCourierLoss || !IsProbability(blueCourierLoss))
+            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.blue.courierLossProbability is required and must be in [0,1].");
+        if (scenario.CourierPoolBlueReportLossProbability is not double blueReportLoss || !IsProbability(blueReportLoss))
+            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.blue.reportLossProbability is required and must be in [0,1].");
+        if (scenario.CourierPoolRedCount is not int redCount || redCount < 1)
+            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.red.count must be >= 1.");
+        if (scenario.CourierPoolRedCourierLossProbability is not double redCourierLoss || !IsProbability(redCourierLoss))
+            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.red.courierLossProbability is required and must be in [0,1].");
+        if (scenario.CourierPoolRedReportLossProbability is not double redReportLoss || !IsProbability(redReportLoss))
+            throw new ContentValidationException($"Scenario '{scenario.Id}': courierPool.red.reportLossProbability is required and must be in [0,1].");
+        if (string.IsNullOrWhiteSpace(scenario.HqZoneBlueId))
+            throw new ContentValidationException($"Scenario '{scenario.Id}': hqZoneBlue is required.");
+        if (string.IsNullOrWhiteSpace(scenario.HqZoneRedId))
+            throw new ContentValidationException($"Scenario '{scenario.Id}': hqZoneRed is required.");
         if (scenario.Zones.Count == 0)
             throw new ContentValidationException($"Scenario '{scenario.Id}': at least one zone is required.");
         if (scenario.Units.Count == 0)
@@ -350,8 +400,10 @@ public sealed class ContentLoader
         var zoneIds = EnsureUniqueIds(scenario.Zones.Select(z => z.Id), "zone", $"scenario '{scenario.Id}'");
         EnsureUniqueIds(scenario.Units.Select(u => u.Id), "unit", $"scenario '{scenario.Id}'");
 
-        if (!zoneIds.Contains(scenario.HqZoneId))
-            throw new ContentValidationException($"Scenario '{scenario.Id}': hqZone references unknown zone '{scenario.HqZoneId}'.");
+        if (!zoneIds.Contains(scenario.HqZoneBlueId!))
+            throw new ContentValidationException($"Scenario '{scenario.Id}': hqZoneBlue references unknown zone '{scenario.HqZoneBlueId}'.");
+        if (!zoneIds.Contains(scenario.HqZoneRedId!))
+            throw new ContentValidationException($"Scenario '{scenario.Id}': hqZoneRed references unknown zone '{scenario.HqZoneRedId}'.");
 
         ValidateZones(scenario, zoneIds);
         ValidateUnits(scenario, zoneIds);

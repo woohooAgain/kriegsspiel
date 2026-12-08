@@ -199,7 +199,9 @@ public sealed class ReportDeliveryResolver
         var legBack = ResolveFixedLegBack(report, state, source);
         report.DeliveryMinute = report.EventMinute + legBack;
 
-        var probability = Math.Clamp(reportLossProbability ?? table.Hq.ReportLossBase, 0, 1);
+        var probability = Math.Clamp(
+            reportLossProbability ?? state.OwnReportLossProbability(source.Faction) ?? table.Hq.ReportLossBase,
+            0, 1);
         if (_random.Chance(probability))
         {
             if (!state.LostReports.Any(lost => lost.Id == report.Id))
@@ -221,7 +223,7 @@ public sealed class ReportDeliveryResolver
         var zoneId = source.IsOnEdge && !string.IsNullOrWhiteSpace(source.EdgeToZoneId)
             ? source.EdgeToZoneId
             : source.LocationZoneId;
-        var hqZoneId = state.HqZoneId;
+        var hqZoneId = state.OwnHqZoneId(source.Faction);
         if (string.IsNullOrWhiteSpace(hqZoneId))
             return PathPlanner.MinCourierLegMinutes;
 

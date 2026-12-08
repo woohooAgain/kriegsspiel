@@ -1,7 +1,9 @@
 using Kriegsspiel.Core.Arbitration;
+using Kriegsspiel.Core.Content;
 using Kriegsspiel.Core.Contracts;
 using Kriegsspiel.Core.Domain;
 using Kriegsspiel.Core.Orders;
+using Kriegsspiel.Core.Reporting;
 
 namespace Kriegsspiel.Core.Tests;
 
@@ -276,7 +278,8 @@ public class DomainInvariantsTests
         var state = new GameState
         {
             ScenarioId = "s",
-            HqZoneId = "A",
+            HqZoneBlueId = "A",
+            HqZoneRedId = "A",
             Clock = new Clock(0),
             Zones = new Dictionary<string, Zone>(),
             Units = new Dictionary<string, Unit>(),
@@ -290,7 +293,8 @@ public class DomainInvariantsTests
         state.DeliveredReports.Add(Report.Create(10, 20, "U1", 1));
         state.DeliveredReports.Add(Report.Create(11, 21, "U1", 2));
 
-        Assert.Equal("A", state.HqZoneId);
+        Assert.Equal("A", state.HqZoneBlueId);
+        Assert.Equal("A", state.HqZoneRedId);
         Assert.Equal(42, state.Seed);
         Assert.Equal(17, state.RngState);
         Assert.Equal(480, state.EndMinute);
@@ -374,6 +378,171 @@ public class DomainInvariantsTests
         Assert.True(knowledge.HasZoneData("A"));
         Assert.Equal(20, knowledge.LastUpdatedMinute);
     }
+
+    [Fact]
+    public void CourierLegs_UseOwnSideHq_NotOtherSideHq()
+    {
+        var pool = new CourierPool();
+        var friction = new FrictionTable();
+        var state = BuildTwoSidedCourierState();
+        var blueOrder = Order("o-blue", "UB");
+        var redOrder = Order("o-red", "UR");
+
+        pool.TransmitOrder(blueOrder, state, friction, new Random(1));
+        pool.TransmitOrder(redOrder, state, friction, new Random(1));
+
+        var blueCourier = state.Couriers.Single(c => c.Faction == Faction.Blue);
+        var redCourier = state.Couriers.Single(c => c.Faction == Faction.Red);
+
+        Assert.Equal(1, state.Couriers.Count(c => c.Faction == Faction.Blue));
+        Assert.Equal(1, state.Couriers.Count(c => c.Faction == Faction.Red));
+        Assert.Equal(40, blueCourier.TLeg);
+        Assert.Equal(5, redCourier.TLeg);
+        Assert.Equal(blueCourier.TLeg, blueOrder.DeliverAt - blueOrder.SentMinute);
+        Assert.Equal(redCourier.TLeg, redOrder.DeliverAt - redOrder.SentMinute);
+        Assert.NotEqual(PathPlanner.CourierLegMinutes(state, "HB", "ZR"), redCourier.TLeg);
+    }
+
+    [Fact]
+    public void ReportLegBack_IsResolvedToOwnSideHq()
+    {
+        var state = BuildTwoSidedCourierState();
+
+        Assert.Equal(40, ReportDeliveryResolver.ResolveLegBackMinutes(state, state.Units["UB"]));
+        Assert.Equal(5, ReportDeliveryResolver.ResolveLegBackMinutes(state, state.Units["UR"]));
+        Assert.NotEqual(PathPlanner.CourierLegBackMinutes(state, "ZR", "HB"), ReportDeliveryResolver.ResolveLegBackMinutes(state, state.Units["UR"]));
+    }
+
+    [Fact]
+    public void CourierPools_AreIsolatedPerSide_NoCrossSideContention()
+    {
+        var pool = new CourierPool();
+        var friction = new FrictionTable();
+        var state = BuildTwoSidedCourierState();
+        var firstBlue = Order("o-blue-1", "UB");
+        var redOrder = Order("o-red-1", "UR");
+        var secondBlue = Order("o-blue-2", "UB");
+
+        pool.TransmitOrder(firstBlue, state, friction, new Random(1));
+        var blueCourier = state.Couriers.Single(c => c.Faction == Faction.Blue);
+        var blueSent = blueCourier.SentMinute;
+        var blueDeliver = blueCourier.DeliverAt;
+        var blueAssignment = blueCourier.AssignedOrderId;
+
+        pool.TransmitOrder(redOrder, state, friction, new Random(1));
+
+        var redCourier = state.Couriers.Single(c => c.Faction == Faction.Red);
+        Assert.Equal("o-red-1", redCourier.AssignedOrderId);
+        Assert.Equal(blueSent, blueCourier.SentMinute);
+        Assert.Equal(blueDeliver, blueCourier.DeliverAt);
+        Assert.Equal(blueAssignment, blueCourier.AssignedOrderId);
+        Assert.Equal(0, state.Couriers.Count(c => c.Faction == Faction.Blue && c.IsAvailable));
+
+        pool.TransmitOrder(secondBlue, state, friction, new Random(1));
+
+        Assert.Null(secondBlue.SentMinute);
+        Assert.Equal(0, state.Couriers.Count(c => c.Faction == Faction.Blue && c.IsAvailable));
+
+        var returnAt = blueCourier.ReturnAt!.Value;
+        pool.UpdateTo(state, returnAt, new Random(1));
+
+        Assert.Equal("o-blue-2", blueCourier.AssignedOrderId);
+        Assert.Equal(returnAt, secondBlue.SentMinute);
+    }
+
+    [Fact]
+    public void CourierPool_TwoRunsWithSameInput_AreDeterministic()
+    {
+        static string Run()
+        {
+            var pool = new CourierPool();
+            var friction = new FrictionTable();
+            var state = BuildTwoSidedCourierState();
+            pool.TransmitOrder(Order("o-blue", "UB"), state, friction, new Random(7));
+            pool.TransmitOrder(Order("o-red", "UR"), state, friction, new Random(7));
+            pool.TransmitQuery("q-blue", "UB", "UB", state, friction, new Random(7));
+            pool.UpdateTo(state, 389, new Random(7));
+
+            return string.Join("|", state.Couriers
+                .OrderBy(c => c.Id, StringComparer.Ordinal)
+                .Select(c => $"{c.Id}:{c.Faction}:{c.State}:{c.AssignedOrderId}:{c.AssignedQueryId}:{c.SentMinute}:{c.DeliverAt}:{c.TLeg}:{c.TLegBack}"));
+        }
+
+        Assert.Equal(Run(), Run());
+    }
+
+    private static GameState BuildTwoSidedCourierState()
+    {
+        var zones = new Dictionary<string, Zone>
+        {
+            ["HB"] = CourierZone("HB", ("X", 20)),
+            ["HR"] = CourierZone("HR", ("ZR", 5)),
+            ["X"] = CourierZone("X", ("HB", 20), ("ZB", 20), ("ZR", 30)),
+            ["ZB"] = CourierZone("ZB", ("X", 20)),
+            ["ZR"] = CourierZone("ZR", ("X", 30), ("HR", 5))
+        };
+        var units = new Dictionary<string, Unit>
+        {
+            ["UB"] = CourierUnit("UB", "ZB", Faction.Blue),
+            ["UR"] = CourierUnit("UR", "ZR", Faction.Red)
+        };
+        foreach (var unit in units.Values)
+            zones[unit.LocationZoneId].PresentUnitIds.Add(unit.Id);
+
+        return new GameState
+        {
+            ScenarioId = "per-side",
+            HqZoneBlueId = "HB",
+            HqZoneRedId = "HR",
+            CourierPoolBlueCount = 1,
+            CourierPoolRedCount = 1,
+            CourierPoolBlueCourierLossProbability = 0,
+            CourierPoolBlueReportLossProbability = 0,
+            CourierPoolRedCourierLossProbability = 0,
+            CourierPoolRedReportLossProbability = 0,
+            Clock = new Clock(375),
+            EndMinute = 480,
+            Seed = 7,
+            Zones = zones,
+            Units = units,
+            Knowledge = new PlayerKnowledge()
+        };
+    }
+
+    private static Zone CourierZone(string id, params (string To, int Minutes)[] links)
+    {
+        var zone = new Zone { Id = id, Name = id, Terrain = TerrainType.Open };
+        foreach (var (to, minutes) in links)
+        {
+            zone.CourierMinutes[to] = minutes;
+            zone.TravelMinutes[to] = minutes;
+            zone.EdgeTypes[to] = EdgeType.Road;
+        }
+        return zone;
+    }
+
+    private static Unit CourierUnit(string id, string zone, Faction faction) => new()
+    {
+        Id = id,
+        Name = id,
+        Faction = faction,
+        LocationZoneId = zone,
+        Strength = 50,
+        InitialStrengthSnapshot = 50,
+        Readiness = 80,
+        Ammo = 100,
+        Traits = new CommanderTraits(1, 1, 1, 3)
+    };
+
+    private static Order Order(string id, string unitId) => new()
+    {
+        Id = id,
+        ToUnitId = unitId,
+        Intent = OrderIntent.Hold,
+        TargetZoneId = unitId == "UB" ? "ZB" : "ZR",
+        CreatedMinute = 375,
+        IssuedAt = 375
+    };
 
     private sealed class RulesStub : IGameRules
     {
