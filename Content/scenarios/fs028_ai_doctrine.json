@@ -1,0 +1,178 @@
+{
+  "id": "fs028_ai_doctrine",
+  "name": "FS-028: две цели и встречные силы",
+  "startMinute": 360,
+  "endMinute": 540,
+  "seed": 2801,
+  "hqZoneBlue": "B_HQ",
+  "hqZoneRed": "R_HQ",
+  "winThreshold": 0.7,
+  "courierPool": {
+    "blue": {
+      "count": 3,
+      "courierLossProbability": 0.05,
+      "reportLossProbability": 0.03
+    },
+    "red": {
+      "count": 2,
+      "courierLossProbability": 0.1,
+      "reportLossProbability": 0.05
+    }
+  },
+  "zones": [
+    {
+      "id": "B_HQ",
+      "name": "Штаб синих",
+      "terrain": "Open",
+      "travelMinutes": { "B_START": 20 },
+      "courierTimes": { "B_START": 6 },
+      "edgeTypes": { "B_START": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    },
+    {
+      "id": "B_START",
+      "name": "Синий исходный рубеж",
+      "terrain": "Open",
+      "travelMinutes": { "B_HQ": 20, "C_NORTH": 25 },
+      "courierTimes": { "B_HQ": 6, "C_NORTH": 8 },
+      "edgeTypes": { "B_HQ": "Road", "C_NORTH": "Road" },
+      "defenseBonus": 1,
+      "observability": 2
+    },
+    {
+      "id": "C_NORTH",
+      "name": "Северный перекрёсток",
+      "terrain": "Village",
+      "travelMinutes": { "B_START": 25, "C_SOUTH": 15, "R_NORTH": 30 },
+      "courierTimes": { "B_START": 8, "C_SOUTH": 5, "R_NORTH": 10 },
+      "edgeTypes": { "B_START": "Road", "C_SOUTH": "Offroad", "R_NORTH": "Road" },
+      "defenseBonus": 1,
+      "observability": 3
+    },
+    {
+      "id": "C_SOUTH",
+      "name": "Южная роща",
+      "terrain": "Forest",
+      "travelMinutes": { "C_NORTH": 15, "R_SOUTH": 20 },
+      "courierTimes": { "C_NORTH": 5, "R_SOUTH": 7 },
+      "edgeTypes": { "C_NORTH": "Offroad", "R_SOUTH": "Offroad" },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "R_NORTH",
+      "name": "Северный лес",
+      "terrain": "Forest",
+      "travelMinutes": { "C_NORTH": 30, "R_HQ": 20 },
+      "courierTimes": { "C_NORTH": 10, "R_HQ": 6 },
+      "edgeTypes": { "C_NORTH": "Road", "R_HQ": "Road" },
+      "defenseBonus": 1,
+      "observability": 2
+    },
+    {
+      "id": "R_SOUTH",
+      "name": "Южный брод",
+      "terrain": "Bridge",
+      "travelMinutes": { "C_SOUTH": 20, "R_HQ": 25 },
+      "courierTimes": { "C_SOUTH": 7, "R_HQ": 8 },
+      "edgeTypes": { "C_SOUTH": "Offroad", "R_HQ": "Road" },
+      "defenseBonus": 2,
+      "observability": 2
+    },
+    {
+      "id": "R_HQ",
+      "name": "Штаб красных",
+      "terrain": "Open",
+      "travelMinutes": { "R_NORTH": 20, "R_SOUTH": 25 },
+      "courierTimes": { "R_NORTH": 6, "R_SOUTH": 8 },
+      "edgeTypes": { "R_NORTH": "Road", "R_SOUTH": "Road" },
+      "defenseBonus": 0,
+      "observability": 2
+    }
+  ],
+  "units": [
+    {
+      "id": "B_INF",
+      "name": "1-й пехотный батальон",
+      "type": "Infantry",
+      "faction": "Blue",
+      "strength": 80,
+      "initialStrength": 80,
+      "readiness": 85,
+      "ammo": 100,
+      "zoneId": "B_START",
+      "posture": "defense",
+      "traits": { "init": 2, "pedantry": 2, "honesty": 2 }
+    },
+    {
+      "id": "B_REC",
+      "name": "Разведрота",
+      "type": "Recon",
+      "faction": "Blue",
+      "strength": 25,
+      "initialStrength": 25,
+      "readiness": 90,
+      "ammo": 60,
+      "zoneId": "B_START",
+      "posture": "defense",
+      "traits": { "init": 3, "pedantry": 1, "honesty": 2 }
+    },
+    {
+      "id": "B_ART",
+      "name": "1-я артиллерийская батарея",
+      "type": "Artillery",
+      "faction": "Blue",
+      "strength": 35,
+      "initialStrength": 35,
+      "readiness": 80,
+      "ammo": 100,
+      "zoneId": "B_HQ",
+      "posture": "defense",
+      "traits": { "init": 1, "pedantry": 2, "honesty": 2 }
+    },
+    {
+      "id": "R1_INF",
+      "name": "2-й батальон противника",
+      "type": "Infantry",
+      "faction": "Red",
+      "strength": 65,
+      "initialStrength": 65,
+      "readiness": 85,
+      "ammo": 90,
+      "zoneId": "R_NORTH",
+      "posture": "defense",
+      "traits": { "init": 1, "pedantry": 1, "honesty": 2 }
+    },
+    {
+      "id": "R2_INF",
+      "name": "3-й батальон противника",
+      "type": "Infantry",
+      "faction": "Red",
+      "strength": 55,
+      "initialStrength": 55,
+      "readiness": 80,
+      "ammo": 80,
+      "zoneId": "R_SOUTH",
+      "posture": "defense",
+      "traits": { "init": 1, "pedantry": 2, "honesty": 1 }
+    },
+    {
+      "id": "R_REC",
+      "name": "разъезд противника",
+      "type": "Recon",
+      "faction": "Red",
+      "strength": 20,
+      "initialStrength": 20,
+      "readiness": 90,
+      "ammo": 50,
+      "zoneId": "R_NORTH",
+      "posture": "defense",
+      "traits": { "init": 2, "pedantry": 1, "honesty": 1 }
+    }
+  ],
+  "objectives": [
+    { "type": "HoldZone", "zone": "C_NORTH", "weight": 0.6 },
+    { "type": "HoldZone", "zone": "C_SOUTH", "weight": 0.4 }
+  ]
+}

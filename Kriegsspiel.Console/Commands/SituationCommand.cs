@@ -54,9 +54,10 @@ public sealed class SituationCommand(ReportRenderer renderer) : ICommand
 
     private static void RenderSignals(GameState state)
     {
-        var impossible = state.DeliveredReports.Count(r => r.Kind == ReportKind.Impossible);
-        var answers = state.DeliveredReports.Count(r => r.Kind == ReportKind.QueryAnswer);
-        var silences = state.DeliveredReports.Count(r => r.Kind == ReportKind.Silence);
+        var blueReports = state.DeliveredReports.Where(r => r.SourceFaction == Faction.Blue).ToList();
+        var impossible = blueReports.Count(r => r.Kind == ReportKind.Impossible);
+        var answers = blueReports.Count(r => r.Kind == ReportKind.QueryAnswer);
+        var silences = blueReports.Count(r => r.Kind == ReportKind.Silence);
 
         if (impossible + answers + silences == 0)
             return;

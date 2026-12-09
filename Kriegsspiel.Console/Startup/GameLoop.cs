@@ -140,7 +140,7 @@ public sealed class GameLoop
             orders.AddRange(AuthorEnemyOrders());
 
         var result = _arbiter.AdvanceTo(_state.Clock.Now + TurnMinutes, _state, orders);
-        foreach (var report in result.NewReports)
+        foreach (var report in result.NewReports.Where(r => r.SourceFaction == Faction.Blue))
             AnsiConsole.MarkupLine($"[yellow]{Format(report.ArrivesAt)}[/] {Markup.Escape(report.Text)}");
 
         if (result.Evaluation is { } evaluation)
@@ -151,6 +151,15 @@ public sealed class GameLoop
 
     private IReadOnlyList<Order> AuthorEnemyOrders()
     {
+        var observations = _state.DeliveredReports
+            .Where(r => r.SourceFaction == Faction.Red)
+            .OrderBy(r => r.SourceId, StringComparer.Ordinal)
+            .ThenBy(r => r.Minute)
+            .ThenBy(r => r.Id, StringComparer.Ordinal)
+            .Select(r => EnemyObservation.FromReport(r, Faction.Red))
+            .OfType<EnemyObservation>()
+            .ToList();
+
         var input = new EnemyDoctrineInput
         {
             Faction = Faction.Red,
@@ -165,6 +174,7 @@ public sealed class GameLoop
                 .OrderBy(z => z.Id, StringComparer.Ordinal)
                 .Select(EnemyZoneView.From)
                 .ToList(),
+            Observations = observations,
             Objectives = _bundle.Scenario.Objectives
                 .Select(EnemyObjectiveView.From)
                 .ToList()

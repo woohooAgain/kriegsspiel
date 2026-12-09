@@ -64,6 +64,37 @@ public sealed class ContentLoaderTests : IDisposable
         Assert.Contains(crossing.Scenario.Zones, z => z.Id == objective.Zone);
     }
 
+    [Fact]
+    public void Load_Fs028AiDoctrineScenario_IsValidV05Acceptance()
+    {
+        var bundle = LoadRepository("fs028_ai_doctrine");
+        var scenario = bundle.Scenario;
+
+        Assert.Equal("fs028_ai_doctrine", scenario.Id);
+        Assert.Empty(bundle.Warnings);
+        Assert.False(string.IsNullOrWhiteSpace(scenario.HqZoneBlueId));
+        Assert.False(string.IsNullOrWhiteSpace(scenario.HqZoneRedId));
+        Assert.NotEqual(scenario.HqZoneBlueId, scenario.HqZoneRedId);
+        Assert.Contains(scenario.Zones, z => z.Id == scenario.HqZoneBlueId);
+        Assert.Contains(scenario.Zones, z => z.Id == scenario.HqZoneRedId);
+        Assert.InRange(scenario.Zones.Count, 6, 8);
+        Assert.InRange(scenario.CourierPoolBlueCount!.Value, 1, int.MaxValue);
+        Assert.InRange(scenario.CourierPoolRedCount!.Value, 1, int.MaxValue);
+        Assert.InRange(scenario.CourierPoolBlueCourierLossProbability!.Value, 0, 1);
+        Assert.InRange(scenario.CourierPoolBlueReportLossProbability!.Value, 0, 1);
+        Assert.InRange(scenario.CourierPoolRedCourierLossProbability!.Value, 0, 1);
+        Assert.InRange(scenario.CourierPoolRedReportLossProbability!.Value, 0, 1);
+        Assert.Equal(0, scenario.EndMinute % 30);
+        Assert.All(scenario.Objectives, objective => Assert.Equal(ObjectiveType.HoldZone, objective.Type));
+        Assert.Equal(1.0, scenario.Objectives.Sum(o => o.Weight), 6);
+        Assert.Contains(scenario.Units, u => u.Faction == Faction.Blue && u.Type == UnitType.Infantry);
+        Assert.Contains(scenario.Units, u => u.Faction == Faction.Blue && u.Type == UnitType.Recon);
+        Assert.Contains(scenario.Units, u => u.Faction == Faction.Blue && u.Type == UnitType.Artillery);
+        Assert.Contains(scenario.Units, u => u.Faction == Faction.Red && u.Type == UnitType.Infantry);
+        Assert.Contains(scenario.Units, u => u.Faction == Faction.Red && u.Type == UnitType.Recon);
+        Assert.DoesNotContain(scenario.Units, u => u.Type == UnitType.HQ);
+    }
+
     [Theory]
     [InlineData("crossing_01")]
     [InlineData("test_01")]

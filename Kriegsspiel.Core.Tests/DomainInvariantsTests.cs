@@ -471,6 +471,58 @@ public class DomainInvariantsTests
         Assert.Equal(Run(), Run());
     }
 
+    [Fact]
+    public void AdvanceTo_RedReport_IsDeliveredButDoesNotUpdateKnowledge()
+    {
+        var friction = new FrictionTable();
+        var state = BuildTwoSidedCourierState();
+        var report = Report.Create(
+            376, 376, "UR", 2, ReportKind.Contact, "Red", Faction.Red,
+            observedZoneId: "ZR",
+            facts: new Dictionary<string, string> { ["zoneId"] = "ZR", ["value"] = "Red" });
+        report.Id = "red-report-1";
+        state.Clock.Schedule(new ReportDelivered(376, report.Id, "UR", report), 376, EventPhase.ReportDeliver);
+        var arbiter = new Arbiter(
+            friction, new Random(1),
+            new TransmissionResolver(), new UnderstandingResolver(),
+            new ExecutionResolver(new RulesStub(), new ReportFactory(friction)),
+            new CombatResolver(new ReportFactory(friction)));
+
+        var result = arbiter.AdvanceTo(380, state, Array.Empty<Order>());
+
+        Assert.Contains(state.DeliveredReports, r => r.Id == report.Id);
+        Assert.Contains(result.NewReports, r => r.Id == report.Id);
+        Assert.False(state.Knowledge.HasZoneData("ZR"));
+        Assert.Null(state.Knowledge.LastUpdatedMinute);
+        Assert.Empty(state.Knowledge.Zones);
+    }
+
+    [Fact]
+    public void AdvanceTo_BlueReport_StillUpdatesKnowledge()
+    {
+        var friction = new FrictionTable();
+        var state = BuildTwoSidedCourierState();
+        var report = Report.Create(
+            376, 376, "UB", 2, ReportKind.Contact, "Blue", Faction.Blue,
+            observedZoneId: "ZB",
+            facts: new Dictionary<string, string> { ["zoneId"] = "ZB", ["value"] = "Blue" });
+        report.Id = "blue-report-1";
+        state.Clock.Schedule(new ReportDelivered(376, report.Id, "UB", report), 376, EventPhase.ReportDeliver);
+        var arbiter = new Arbiter(
+            friction, new Random(1),
+            new TransmissionResolver(), new UnderstandingResolver(),
+            new ExecutionResolver(new RulesStub(), new ReportFactory(friction)),
+            new CombatResolver(new ReportFactory(friction)));
+
+        var result = arbiter.AdvanceTo(380, state, Array.Empty<Order>());
+
+        Assert.Contains(result.NewReports, r => r.Id == report.Id);
+        Assert.True(state.Knowledge.HasZoneData("ZB"));
+        Assert.Equal("Blue", state.Knowledge.Zones["ZB"].ReportedOwner);
+        Assert.Equal(Faction.Blue, state.Knowledge.Zones["ZB"].ReportedFaction);
+        Assert.Equal(376, state.Knowledge.LastUpdatedMinute);
+    }
+
     private static GameState BuildTwoSidedCourierState()
     {
         var zones = new Dictionary<string, Zone>

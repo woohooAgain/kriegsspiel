@@ -228,6 +228,114 @@ public class ArbiterIntegrationTests
     }
 
     [Fact]
+    public void RunRecon_ProcessesRedReconUnit_AndCreatesRedReportWithoutKnowledge()
+    {
+        var friction = Friction();
+        var state = BuildTwoSidedState();
+        var arbiter = ZeroArbiter(friction);
+        state.Units["UR"].EffectiveOrder = EffectiveRecon("UR", "Y", Start);
+
+        var result = arbiter.AdvanceTo(Start + 10, state, Array.Empty<Order>());
+
+        var recon = Assert.Single(result.NewReports, r => r.FromUnitId == "UR");
+        Assert.Equal(Faction.Red, recon.SourceFaction);
+        Assert.Equal(ReportKind.Recon, recon.Kind);
+        Assert.Equal("Y", recon.ObservedZoneId);
+        Assert.Equal(ReportDeliveryResolver.ResolveLegBackMinutes(state, state.Units["UR"]), recon.DeliveryMinute - recon.EventMinute);
+        Assert.Equal(5, recon.DeliveryMinute - recon.EventMinute);
+        Assert.Contains(state.DeliveredReports, r => r.Id == recon.Id);
+        Assert.Empty(state.Knowledge.Zones);
+        Assert.Null(state.Knowledge.LastUpdatedMinute);
+    }
+
+    [Fact]
+    public void AdvanceTo_CreatesCouriersPerSide_FromScenarioPoolCounts()
+    {
+        var friction = Friction();
+        var state = BuildTwoSidedState();
+        state.CourierPoolBlueCount = 2;
+        state.CourierPoolRedCount = 3;
+        var arbiter = RealArbiter(friction, seed: 1);
+
+        arbiter.AdvanceTo(Start + 30, state, Array.Empty<Order>());
+
+        Assert.Equal(2, state.Couriers.Count(c => c.Faction == Faction.Blue));
+        Assert.Equal(3, state.Couriers.Count(c => c.Faction == Faction.Red));
+        Assert.Equal(5, state.Couriers.Select(c => c.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void AdvanceTo_OrderCourierLeg_IsResolvedFromOwnSideHq()
+    {
+        var friction = Friction();
+        var state = BuildTwoSidedState();
+        var arbiter = RealArbiter(friction, seed: 1);
+        var blueOrder = MoveOrder("ord-blue", "UB", "ZB", Start);
+        var redOrder = MoveOrder("ord-red", "UR", "ZR", Start);
+
+        arbiter.AdvanceTo(Start + 30, state, [blueOrder, redOrder]);
+
+        Assert.NotNull(blueOrder.SentMinute);
+        Assert.NotNull(redOrder.SentMinute);
+        Assert.Equal(PathPlanner.CourierLegMinutes(state, "HB", "ZB"), blueOrder.DeliverAt!.Value - blueOrder.SentMinute!.Value);
+        Assert.Equal(PathPlanner.CourierLegMinutes(state, "HR", "ZR"), redOrder.DeliverAt!.Value - redOrder.SentMinute!.Value);
+        Assert.NotEqual(PathPlanner.CourierLegMinutes(state, "HB", "ZR"), redOrder.DeliverAt!.Value - redOrder.SentMinute!.Value);
+    }
+
+    [Fact]
+    public void AdvanceTo_RedOrder_DoesNotConsumeBlueCourierOrQueue()
+    {
+        var friction = Friction();
+        var state = BuildTwoSidedState();
+        var arbiter = RealArbiter(friction, seed: 1);
+        var blueFirst = MoveOrder("ord-blue-1", "UB", "ZB", Start);
+        var blueSecond = MoveOrder("ord-blue-2", "UB", "ZB", Start);
+        var redOrder = MoveOrder("ord-red-1", "UR", "ZR", Start);
+
+        arbiter.AdvanceTo(Start + 30, state, [blueFirst, blueSecond, redOrder]);
+
+        var blueCourier = state.Couriers.Single(c => c.Faction == Faction.Blue);
+        var redCourier = state.Couriers.Single(c => c.Faction == Faction.Red);
+        Assert.Equal(Faction.Red, redCourier.Faction);
+
+        Assert.Equal("ord-blue-1", blueCourier.AssignedOrderId);
+        Assert.Null(blueSecond.SentMinute);
+        Assert.Equal(Start, redOrder.SentMinute);
+        Assert.Equal(Start + PathPlanner.CourierLegMinutes(state, "HR", "ZR"), redOrder.DeliverAt);
+    }
+
+    [Fact]
+    public void CourierPool_PrioritizesQueriesAndKeepsFifoWithinSide()
+    {
+        var friction = Friction();
+        var state = BuildTwoSidedState();
+        var pool = new CourierPool();
+        pool.EnsureCouriers(state, friction);
+
+        var first = MoveOrder("ord-blue-1", "UB", "ZB", Start);
+        pool.TransmitOrder(first, state, friction, new Random(1));
+        Assert.NotNull(first.SentMinute);
+
+        var second = MoveOrder("ord-blue-2", "UB", "ZB", Start);
+        var third = MoveOrder("ord-blue-3", "UB", "ZB", Start);
+        pool.TransmitOrder(second, state, friction, new Random(1));
+        pool.TransmitOrder(third, state, friction, new Random(1));
+        pool.TransmitQuery("query-blue-1", "UB", "UB", state, friction, new Random(1));
+
+        var blueCourier = state.Couriers.Single(c => c.Faction == Faction.Blue);
+        pool.UpdateTo(state, blueCourier.ReturnAt!.Value, new Random(1));
+
+        Assert.Equal("query-blue-1", blueCourier.AssignedQueryId);
+        Assert.Null(second.SentMinute);
+        Assert.Null(third.SentMinute);
+
+        pool.UpdateTo(state, blueCourier.ReturnAt!.Value, new Random(1));
+
+        Assert.Equal("ord-blue-2", blueCourier.AssignedOrderId);
+        Assert.Null(third.SentMinute);
+    }
+
+    [Fact]
     public void AdvanceTo_SameSeed_ProducesSameEventSequence_AndUnitState()
     {
         var first = RunDeterministic(seed: 77);
@@ -293,6 +401,81 @@ public class ArbiterIntegrationTests
             new KnowledgeUpdater(),
             reports);
     }
+
+    private static Arbiter ZeroArbiter(FrictionTable friction)
+    {
+        var reports = new ReportFactory(friction, new ZeroRandom());
+        return new Arbiter(
+            friction,
+            new ZeroRandom(),
+            new TransmissionResolver(reports),
+            new UnderstandingResolver(reports),
+            new ExecutionResolver(new RulesStub(), reports),
+            new CombatResolver(reports),
+            new KnowledgeUpdater(),
+            reports);
+    }
+
+    private static GameState BuildTwoSidedState()
+    {
+        var zones = new Dictionary<string, Zone>
+        {
+            ["HB"] = CourierZone("HB", ("X", 20)),
+            ["HR"] = CourierZone("HR", ("ZR", 5)),
+            ["X"] = CourierZone("X", ("HB", 20), ("ZB", 20), ("Y", 10)),
+            ["ZB"] = CourierZone("ZB", ("X", 20)),
+            ["Y"] = CourierZone("Y", ("X", 10), ("ZR", 30)),
+            ["ZR"] = CourierZone("ZR", ("Y", 30), ("HR", 5))
+        };
+        var units = new Dictionary<string, Unit>
+        {
+            ["UB"] = MakeUnit("UB", "ZB", Faction.Blue, 80, 60),
+            ["UR"] = MakeUnit("UR", "ZR", Faction.Red, 70, 60)
+        };
+        foreach (var unit in units.Values)
+            zones[unit.LocationZoneId].PresentUnitIds.Add(unit.Id);
+
+        return new GameState
+        {
+            ScenarioId = "per-side",
+            HqZoneBlueId = "HB",
+            HqZoneRedId = "HR",
+            CourierPoolBlueCount = 1,
+            CourierPoolRedCount = 1,
+            CourierPoolBlueCourierLossProbability = 0,
+            CourierPoolBlueReportLossProbability = 0,
+            CourierPoolRedCourierLossProbability = 0,
+            CourierPoolRedReportLossProbability = 0,
+            Clock = new Clock(Start),
+            EndMinute = 600,
+            Seed = 7,
+            Zones = zones,
+            Units = units,
+            Knowledge = new PlayerKnowledge()
+        };
+    }
+
+    private static Zone CourierZone(string id, params (string To, int Minutes)[] links)
+    {
+        var zone = new Zone { Id = id, Name = id, Terrain = TerrainType.Open };
+        foreach (var (to, minutes) in links)
+        {
+            zone.CourierMinutes[to] = minutes;
+            zone.TravelMinutes[to] = minutes;
+            zone.EdgeTypes[to] = EdgeType.Road;
+        }
+        return zone;
+    }
+
+    private static EffectiveOrder EffectiveRecon(string unitId, string targetZoneId, int deliverAt) => new()
+    {
+        SourceOrderId = "recon-" + unitId,
+        ToUnitId = unitId,
+        Intent = OrderIntent.Recon,
+        TargetZoneId = targetZoneId,
+        DeliverAt = deliverAt,
+        EffectiveAtMinute = deliverAt
+    };
 
     private static Order MoveOrder(string id, string unitId, string target, int created, int? deadline = 480) => new()
     {

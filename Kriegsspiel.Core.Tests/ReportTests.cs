@@ -236,6 +236,110 @@ public class ReportTests
     }
 
     [Fact]
+    public void Delivery_ArrivesAt_EqualsEventMinutePlusLegBack_ToOwnSideHq()
+    {
+        var state = NewPerSideState();
+        var resolver = new ReportDeliveryResolver(new FrictionTable(), new SequenceRandomSource());
+        var blue = NewUnit("UB", 3, 100, Faction.Blue, "B");
+        var red = NewUnit("UR", 3, 100, Faction.Red, "B");
+        var shortBlue = NewUnit("UB2", 3, 100, Faction.Blue, "C");
+
+        Assert.Equal(30, ReportDeliveryResolver.ResolveLegBackMinutes(state, blue));
+        Assert.Equal(15, ReportDeliveryResolver.ResolveLegBackMinutes(state, red));
+        Assert.Equal(5, ReportDeliveryResolver.ResolveLegBackMinutes(state, shortBlue));
+
+        var blueReport = Report.Create(100, 0, "UB", 2, ReportKind.Contact, sourceFaction: Faction.Blue);
+        var redReport = Report.Create(100, 0, "UR", 2, ReportKind.Contact, sourceFaction: Faction.Red);
+        var shortReport = Report.Create(100, 0, "UB2", 2, ReportKind.Contact, sourceFaction: Faction.Blue);
+
+        Assert.True(resolver.TryDeliver(blueReport, state, blue));
+        Assert.True(resolver.TryDeliver(redReport, state, red));
+        Assert.True(resolver.TryDeliver(shortReport, state, shortBlue));
+
+        Assert.Equal(blueReport.EventMinute + 30, blueReport.ArrivesAt);
+        Assert.Equal(redReport.EventMinute + 15, redReport.ArrivesAt);
+        Assert.Equal(shortReport.EventMinute + 5, shortReport.ArrivesAt);
+        Assert.NotEqual(
+            blueReport.ArrivesAt - blueReport.EventMinute,
+            redReport.ArrivesAt - redReport.EventMinute);
+    }
+
+    [Fact]
+    public void Delivery_RedReport_KeepsSourceFaction_AndUsesRedHqLegBack()
+    {
+        var state = NewPerSideState();
+        var resolver = new ReportDeliveryResolver(new FrictionTable(), new SequenceRandomSource());
+        var red = NewUnit("UR", 3, 100, Faction.Red, "B");
+        var blue = NewUnit("UB", 3, 100, Faction.Blue, "B");
+
+        var redReport = Report.Create(100, 0, "UR", 2, ReportKind.Contact, sourceFaction: Faction.Red);
+        redReport.Id = "RED1";
+
+        Assert.True(resolver.TryDeliver(redReport, state, red));
+
+        var redLeg = ReportDeliveryResolver.ResolveLegBackMinutes(state, red);
+        var blueLeg = ReportDeliveryResolver.ResolveLegBackMinutes(state, blue);
+
+        Assert.Equal(Faction.Red, redReport.SourceFaction);
+        Assert.Equal(15, redLeg);
+        Assert.Equal(redLeg, redReport.ArrivesAt - redReport.EventMinute);
+        Assert.NotEqual(blueLeg, redLeg);
+        Assert.Equal("15", redReport.Facts["tLegBack"]);
+        Assert.Same(redReport, Assert.Single(state.InTransitReports));
+    }
+
+    [Fact]
+    public void Delivery_ReportLoss_UsesPerSideProbability()
+    {
+        var state = NewPerSideState();
+        state.CourierPoolBlueReportLossProbability = 0.0;
+        state.CourierPoolRedReportLossProbability = 1.0;
+        var resolver = new ReportDeliveryResolver(new FrictionTable(), new SequenceRandomSource());
+        var blue = NewUnit("UB", 3, 100, Faction.Blue, "B");
+        var red = NewUnit("UR", 3, 100, Faction.Red, "B");
+
+        var redReport = Report.Create(100, 0, "UR", 2, ReportKind.Contact, sourceFaction: Faction.Red);
+        redReport.Id = "RED1";
+        var blueReport = Report.Create(100, 0, "UB", 2, ReportKind.Contact, sourceFaction: Faction.Blue);
+        blueReport.Id = "BLUE1";
+
+        Assert.False(resolver.TryDeliver(redReport, state, red));
+        Assert.True(resolver.TryDeliver(blueReport, state, blue));
+
+        Assert.Contains(state.LostReports, report => report.Id == "RED1");
+        Assert.DoesNotContain(state.LostReports, report => report.Id == "BLUE1");
+        Assert.Contains(state.InTransitReports, report => report.Id == "BLUE1");
+        Assert.DoesNotContain(state.InTransitReports, report => report.Id == "RED1");
+    }
+
+    [Fact]
+    public void Delivery_RedReport_DoesNotMergeWithBlue_AndKeepsConfidence()
+    {
+        var state = NewPerSideState();
+        var resolver = new ReportDeliveryResolver(new FrictionTable(), new SequenceRandomSource());
+        var blue = NewUnit("UB", 3, 100, Faction.Blue, "B");
+        var red = NewUnit("UR", 3, 100, Faction.Red, "B");
+
+        var blueReport = Report.Create(100, 0, "UB", 2, ReportKind.Contact, sourceFaction: Faction.Blue);
+        blueReport.Id = "BLUE1";
+        var redReport = Report.Create(100, 0, "UR", 3, ReportKind.Contact, sourceFaction: Faction.Red);
+        redReport.Id = "RED1";
+
+        Assert.True(resolver.TryDeliver(blueReport, state, blue));
+        Assert.True(resolver.TryDeliver(redReport, state, red));
+
+        Assert.Equal(2, state.InTransitReports.Count);
+        Assert.Equal(2, state.InTransitReports.Select(report => report.Id).Distinct().Count());
+
+        var storedBlue = Assert.Single(state.InTransitReports, report => report.Id == "BLUE1");
+        var storedRed = Assert.Single(state.InTransitReports, report => report.Id == "RED1");
+        Assert.Equal(Faction.Blue, storedBlue.SourceFaction);
+        Assert.Equal(2, storedBlue.Confidence);
+        Assert.Equal(Faction.Red, storedRed.SourceFaction);
+        Assert.Equal(3, storedRed.Confidence);
+    }
+
+    [Fact]
     public void Delivery_KeepsEveryReportInTransitWithoutMerging()
     {
         var state = NewState();
@@ -401,6 +505,45 @@ public class ReportTests
         InitialStrengthSnapshot = strength,
         Strength = strength,
         Traits = new CommanderTraits(1, 1, 1, honesty)
+    };
+
+    private static GameState NewPerSideState() => new()
+    {
+        ScenarioId = "per-side",
+        HqZoneBlueId = "HB",
+        HqZoneRedId = "HR",
+        CourierPoolBlueReportLossProbability = 0.0,
+        CourierPoolRedReportLossProbability = 0.0,
+        Clock = new Clock(0),
+        Zones = new Dictionary<string, Zone>
+        {
+            ["HB"] = new Zone
+            {
+                Id = "HB",
+                Name = "HB",
+                CourierMinutes = { ["B"] = 30 }
+            },
+            ["HR"] = new Zone
+            {
+                Id = "HR",
+                Name = "HR",
+                CourierMinutes = { ["B"] = 15 }
+            },
+            ["B"] = new Zone
+            {
+                Id = "B",
+                Name = "B",
+                CourierMinutes = { ["HB"] = 30, ["HR"] = 15 }
+            },
+            ["C"] = new Zone
+            {
+                Id = "C",
+                Name = "C",
+                CourierMinutes = { ["HB"] = 2, ["HR"] = 2 }
+            }
+        },
+        Units = new Dictionary<string, Unit>(),
+        Knowledge = new PlayerKnowledge()
     };
 
     private static GameState NewState() => new()
