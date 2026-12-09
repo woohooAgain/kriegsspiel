@@ -181,7 +181,7 @@ public sealed class Arbiter
     private void RunRecon(GameState state, int minute, ArbiterState astate, List<Report> deliveredNow)
     {
         foreach (var unit in state.Units.Values
-                     .Where(u => u.Faction == Faction.Blue && u.Strength > 0)
+                     .Where(u => u.Strength > 0)
                      .OrderBy(u => u.Id, StringComparer.Ordinal))
         {
             var report = _recon.ResolveRecon(unit, state, minute);
@@ -351,7 +351,11 @@ public sealed class Arbiter
         if (!state.DeliveredReports.Any(r => r.Id == report.Id))
             state.DeliveredReports.Add(report);
 
-        try { _knowledge.Apply(state.Knowledge, report); } catch { }
+        if (report.SourceFaction == Faction.Blue)
+        {
+            try { _knowledge.Apply(state.Knowledge, report); } catch { }
+        }
+
         deliveredNow.Add(report);
     }
 
