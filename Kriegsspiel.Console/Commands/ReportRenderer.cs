@@ -8,7 +8,7 @@ public sealed class ReportRenderer
     public void Render(GameState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        RenderReports(state.DeliveredReports, state.Clock.Now);
+        RenderReports(state.DeliveredReports.Where(r => r.SourceFaction == Faction.Blue), state.Clock.Now);
     }
 
     public void RenderReports(IEnumerable<Report> reports, int now, string title = "Доставленные донесения")
@@ -24,6 +24,7 @@ public sealed class ReportRenderer
         table.AddColumn("Текст / факты");
 
         var ordered = reports
+            .Where(r => r.SourceFaction == Faction.Blue)
             .OrderBy(r => r.DeliveryMinute)
             .ThenBy(r => r.EventMinute)
             .ToList();

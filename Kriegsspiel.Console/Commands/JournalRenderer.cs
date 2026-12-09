@@ -69,6 +69,9 @@ public sealed class JournalRenderer
 
         foreach (var evt in state.EventLog)
         {
+            if (ResolveEventSide(state, evt) == Faction.Red)
+                continue;
+
             switch (evt)
             {
                 case OrderIssued oi:
@@ -125,10 +128,10 @@ public sealed class JournalRenderer
             }
         }
 
-        foreach (var courier in state.Couriers.OrderBy(c => c.Id, StringComparer.Ordinal))
+        foreach (var courier in state.Couriers.Where(c => c.Faction == Faction.Blue).OrderBy(c => c.Id, StringComparer.Ordinal))
             AppendCourierDerivedEntries(state, courier, entries, ref seq);
 
-        foreach (var report in state.InTransitReports)
+        foreach (var report in state.InTransitReports.Where(r => r.SourceFaction == Faction.Blue))
         {
             if (entries.Any(e => e.Kind.Contains("донес", StringComparison.OrdinalIgnoreCase) && e.Details.Contains(report.Id, StringComparison.Ordinal)))
                 continue;
@@ -176,14 +179,20 @@ public sealed class JournalRenderer
         table.AddColumn("Возврат ETA/факт");
         table.AddColumn("Подтверждение");
 
-        if (state.Couriers.Count == 0)
+        var couriers = state.Couriers
+            .Where(c => c.Faction == Faction.Blue)
+            .OrderBy(CourierSortKey)
+            .ThenBy(c => c.Id, StringComparer.Ordinal)
+            .ToList();
+
+        if (couriers.Count == 0)
         {
             table.AddRow("—", "нет данных", "—", "—", "—", "—", "—");
             AnsiConsole.Write(table);
             return;
         }
 
-        foreach (var courier in state.Couriers.OrderBy(CourierSortKey).ThenBy(c => c.Id, StringComparer.Ordinal))
+        foreach (var courier in couriers)
         {
             table.AddRow(
                 Markup.Escape(courier.Id),
@@ -351,6 +360,71 @@ public sealed class JournalRenderer
         CourierState.Idle => 4,
         _ => 5
     };
+
+    private static Faction? ResolveEventSide(GameState state, GameEvent evt) => evt switch
+    {
+        OrderIssued e => ResolveOrderSide(state, e.OrderId),
+        OrderDelivered e => ResolveOrderSide(state, e.OrderId),
+        OrderLost e => ResolveOrderSide(state, e.OrderId),
+        OrderAccepted e => ResolveOrderSide(state, e.OrderId),
+        OrderMisinterpreted e => ResolveOrderSide(state, e.OrderId),
+        UnitMoved e => ResolveUnitSide(state, e.UnitId),
+        UnitArrived e => ResolveUnitSide(state, e.UnitId),
+        ReportDue e => ResolveUnitSide(state, e.UnitId),
+        QuerySent e => ResolveUnitSide(state, e.TargetId),
+        QueryAnswered e => e.Report?.SourceFaction ?? ResolveUnitSide(state, e.SourceId),
+        QuerySilence e => ResolveUnitSide(state, e.TargetId),
+        ReportDelivered e => ResolveDeliveredReportSide(state, e),
+        ReportLost e => ResolveReportSide(state, e.ReportId),
+        CourierLost e => ResolveCourierSide(state, e.CourierId),
+        CourierReturned e => ResolveCourierSide(state, e.CourierId),
+        _ => null
+    };
+
+    private static Faction? ResolveOrderSide(GameState state, string orderId)
+    {
+        var order = state.Orders.FirstOrDefault(o => o.Id == orderId);
+        return order is null ? null : ResolveUnitSide(state, order.ToUnitId);
+    }
+
+    private static Faction? ResolveDeliveredReportSide(GameState state, ReportDelivered delivered)
+    {
+        if (delivered.Payload is not null)
+            return delivered.Payload.SourceFaction;
+        return ResolveReportSide(state, delivered.ReportId) ?? ResolveUnitSide(state, delivered.UnitId);
+    }
+
+    private static Faction? ResolveReportSide(GameState state, string reportId)
+    {
+        var report = state.DeliveredReports.FirstOrDefault(r => r.Id == reportId)
+            ?? state.InTransitReports.FirstOrDefault(r => r.Id == reportId)
+            ?? state.LostReports.FirstOrDefault(r => r.Id == reportId);
+        return report?.SourceFaction;
+    }
+
+    private static Faction? ResolveCourierSide(GameState state, string courierId)
+    {
+        var courier = state.Couriers.FirstOrDefault(c => c.Id == courierId);
+        return courier?.Faction;
+    }
+
+    private static Faction? ResolveUnitSide(GameState state, string? unitId)
+    {
+        if (string.IsNullOrWhiteSpace(unitId))
+            return null;
+        if (state.Units.TryGetValue(unitId, out var unit))
+            return unit.Faction;
+        foreach (var report in state.DeliveredReports)
+            if (string.Equals(report.FromUnitId, unitId, StringComparison.Ordinal))
+                return report.SourceFaction;
+        foreach (var report in state.InTransitReports)
+            if (string.Equals(report.FromUnitId, unitId, StringComparison.Ordinal))
+                return report.SourceFaction;
+        foreach (var report in state.LostReports)
+            if (string.Equals(report.FromUnitId, unitId, StringComparison.Ordinal))
+                return report.SourceFaction;
+        return null;
+    }
 
     private static string DescribeGeneric(GameEvent evt) => evt.ToString() ?? evt.GetType().Name;
 
