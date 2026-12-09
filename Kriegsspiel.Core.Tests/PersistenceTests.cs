@@ -204,6 +204,95 @@ public class PersistenceTests
     }
 
     [Fact]
+    public void RoundTrip_KeepsRedReportsInJournal_WithoutAddingEnemyKnowledge()
+    {
+        var state = NewJournalState();
+        var blue = Report.Create(360, 365, "UB", 2, ReportKind.Contact, "Blue",
+            Faction.Blue, observedZoneId: "B");
+        blue.Id = "BLUE1";
+        var red = Report.Create(365, 370, "UR", 2, ReportKind.Contact, "Red",
+            Faction.Red, observedZoneId: "R");
+        red.Id = "RED1";
+        state.DeliveredReports.Add(blue);
+        state.DeliveredReports.Add(red);
+        state.Knowledge.Apply(blue);
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
+
+        Assert.Equal(2, loaded.DeliveredReports.Count);
+        var storedBlue = Assert.Single(loaded.DeliveredReports, report => report.Id == "BLUE1");
+        var storedRed = Assert.Single(loaded.DeliveredReports, report => report.Id == "RED1");
+        Assert.Equal(Faction.Blue, storedBlue.SourceFaction);
+        Assert.Equal(2, storedBlue.Confidence);
+        Assert.Equal(Faction.Red, storedRed.SourceFaction);
+        Assert.Equal(2, storedRed.Confidence);
+
+        Assert.True(loaded.Knowledge.Zones.ContainsKey("B"));
+        Assert.False(loaded.Knowledge.Zones.ContainsKey("R"));
+        Assert.Equal(Faction.Blue, loaded.Knowledge.Zones["B"].ReportedFaction);
+        Assert.Single(loaded.Knowledge.Zones);
+    }
+
+    [Fact]
+    public void RoundTrip_PreservesPerSideHqPoolsAndCourierFaction()
+    {
+        var state = new GameState
+        {
+            ScenarioId = "per-side",
+            HqZoneBlueId = "HB",
+            HqZoneRedId = "HR",
+            CourierPoolBlueCount = 3,
+            CourierPoolRedCount = 2,
+            CourierPoolBlueCourierLossProbability = 0.05,
+            CourierPoolBlueReportLossProbability = 0.03,
+            CourierPoolRedCourierLossProbability = 0.10,
+            CourierPoolRedReportLossProbability = 0.07,
+            Clock = new Clock(360),
+            Zones = new Dictionary<string, Zone>(),
+            Units = new Dictionary<string, Unit>(),
+            Knowledge = new PlayerKnowledge()
+        };
+        state.Couriers.Add(new Courier { Id = "B01", Faction = Faction.Blue, State = CourierState.Idle });
+        state.Couriers.Add(new Courier { Id = "R01", Faction = Faction.Red, State = CourierState.Idle });
+
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(state));
+
+        Assert.Equal("HB", loaded.HqZoneBlueId);
+        Assert.Equal("HR", loaded.HqZoneRedId);
+        Assert.Equal(3, loaded.CourierPoolBlueCount);
+        Assert.Equal(2, loaded.CourierPoolRedCount);
+        Assert.Equal(0.05, loaded.CourierPoolBlueCourierLossProbability);
+        Assert.Equal(0.03, loaded.CourierPoolBlueReportLossProbability);
+        Assert.Equal(0.10, loaded.CourierPoolRedCourierLossProbability);
+        Assert.Equal(0.07, loaded.CourierPoolRedReportLossProbability);
+        Assert.Equal(Faction.Blue, loaded.Couriers.Single(courier => courier.Id == "B01").Faction);
+        Assert.Equal(Faction.Red, loaded.Couriers.Single(courier => courier.Id == "R01").Faction);
+    }
+
+    [Fact]
+    public void ContinuationAfterLoad_ProducesIdenticalArbiterDecisions()
+    {
+        var friction = ContinuationFriction();
+        var original = CreateContinuationState();
+        var loaded = GameStatePersistence.Deserialize(GameStatePersistence.Serialize(original));
+
+        var first = ContinuationArbiter(friction, seed: 7);
+        var second = ContinuationArbiter(friction, seed: 7);
+
+        var originalResult = first.AdvanceTo(420, original, ContinuationOrders());
+        var loadedResult = second.AdvanceTo(420, loaded, ContinuationOrders());
+
+        Assert.NotEmpty(original.EventLog);
+        Assert.Contains(original.EventLog, evt => evt is OrderDelivered);
+        Assert.Equal(DescribeEvents(original), DescribeEvents(loaded));
+        Assert.Equal(DescribeReports(original.DeliveredReports), DescribeReports(loaded.DeliveredReports));
+        Assert.Equal(
+            DescribeReports(originalResult.NewReports),
+            DescribeReports(loadedResult.NewReports));
+        Assert.Equal(DescribeUnits(original), DescribeUnits(loaded));
+    }
+
+    [Fact]
     public void RoundTrip_PreservesKnowledgeAndEventLog()
     {
         var state = CreateV04State();
@@ -459,6 +548,151 @@ public class PersistenceTests
             Assert.Equal(source.ReportedBy, result.ReportedBy);
         }
     }
+
+    private static GameState NewJournalState() => new()
+    {
+        ScenarioId = "journal",
+        HqZoneBlueId = "HB",
+        HqZoneRedId = "HR",
+        Clock = new Clock(360),
+        Zones = new Dictionary<string, Zone>
+        {
+            ["HB"] = ContinuationZone("HB", ("B", 30)),
+            ["HR"] = ContinuationZone("HR", ("R", 15)),
+            ["B"] = ContinuationZone("B", ("HB", 30)),
+            ["R"] = ContinuationZone("R", ("HR", 15))
+        },
+        Units = new Dictionary<string, Unit>(),
+        Knowledge = new PlayerKnowledge()
+    };
+
+    private static FrictionTable ContinuationFriction() => new()
+    {
+        Hq = new FrictionTable.HqParameters
+        {
+            Couriers = 2,
+            DefaultDeliveryTimeMinutes = 5,
+            DefaultReturnTimeMinutes = 5,
+            CourierLossBase = 0.0,
+            ReportLossBase = 0.0
+        },
+        Combat = new FrictionTable.CombatParameters()
+    };
+
+    private static Arbiter ContinuationArbiter(FrictionTable friction, int seed)
+    {
+        var reports = new ReportFactory(friction, new Random(seed));
+        return new Arbiter(
+            friction,
+            new Random(seed),
+            new TransmissionResolver(reports),
+            new UnderstandingResolver(reports),
+            new ExecutionResolver(),
+            new CombatResolver(reports),
+            new KnowledgeUpdater(),
+            reports);
+    }
+
+    private static GameState CreateContinuationState()
+    {
+        var zones = new Dictionary<string, Zone>
+        {
+            ["HB"] = ContinuationZone("HB", ("X", 20)),
+            ["HR"] = ContinuationZone("HR", ("ZR", 5)),
+            ["X"] = ContinuationZone("X", ("HB", 20), ("ZB", 20), ("Y", 10)),
+            ["ZB"] = ContinuationZone("ZB", ("X", 20)),
+            ["Y"] = ContinuationZone("Y", ("X", 10), ("ZR", 30)),
+            ["ZR"] = ContinuationZone("ZR", ("Y", 30), ("HR", 5))
+        };
+        var units = new Dictionary<string, Unit>
+        {
+            ["UB"] = ContinuationUnit("UB", "ZB", Faction.Blue, 80, 60),
+            ["UR"] = ContinuationUnit("UR", "ZR", Faction.Red, 70, 60)
+        };
+        foreach (var unit in units.Values)
+            zones[unit.LocationZoneId].PresentUnitIds.Add(unit.Id);
+
+        return new GameState
+        {
+            ScenarioId = "per-side",
+            HqZoneBlueId = "HB",
+            HqZoneRedId = "HR",
+            CourierPoolBlueCount = 1,
+            CourierPoolRedCount = 1,
+            CourierPoolBlueCourierLossProbability = 0,
+            CourierPoolBlueReportLossProbability = 0,
+            CourierPoolRedCourierLossProbability = 0,
+            CourierPoolRedReportLossProbability = 0,
+            Clock = new Clock(360),
+            EndMinute = 600,
+            Seed = 7,
+            Zones = zones,
+            Units = units,
+            Knowledge = new PlayerKnowledge()
+        };
+    }
+
+    private static IReadOnlyList<Order> ContinuationOrders() =>
+    [
+        new Order
+        {
+            Id = "blue-move",
+            ToUnitId = "UB",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "X",
+            Deadline = 480,
+            CreatedMinute = 360,
+            IssuedAt = 360
+        },
+        new Order
+        {
+            Id = "red-move",
+            ToUnitId = "UR",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "Y",
+            Deadline = 480,
+            CreatedMinute = 360,
+            IssuedAt = 360
+        }
+    ];
+
+    private static Zone ContinuationZone(string id, params (string To, int Minutes)[] links)
+    {
+        var zone = new Zone { Id = id, Name = id, Terrain = TerrainType.Open };
+        foreach (var (to, minutes) in links)
+        {
+            zone.CourierMinutes[to] = minutes;
+            zone.TravelMinutes[to] = minutes;
+            zone.EdgeTypes[to] = EdgeType.Road;
+        }
+        return zone;
+    }
+
+    private static Unit ContinuationUnit(string id, string zone, Faction faction, int readiness, int strength) => new()
+    {
+        Id = id,
+        Name = id,
+        Strength = strength,
+        InitialStrengthSnapshot = strength,
+        Readiness = readiness,
+        Ammo = 100,
+        LocationZoneId = zone,
+        Faction = faction,
+        Traits = new CommanderTraits(1, 1, 1, 2)
+    };
+
+    private static string DescribeEvents(GameState state) =>
+        string.Join("|", state.EventLog.Select(e => $"{e.GetType().Name}:{e.Minute}"));
+
+    private static string DescribeReports(IEnumerable<Report> reports) =>
+        string.Join("|", reports.Select(r =>
+            $"{r.Id}:{r.SourceFaction}:{r.Kind}:{r.Confidence}:{r.ArrivesAt}"));
+
+    private static string DescribeUnits(GameState state) =>
+        string.Join("|", state.Units.Values
+            .OrderBy(unit => unit.Id, StringComparer.Ordinal)
+            .Select(unit =>
+                $"{unit.Id}:{unit.LocationZoneId}:{unit.Strength}:{unit.IsOnEdge}:{unit.RemainingMinutes}"));
 
     private static GameState CreateV04State()
     {
