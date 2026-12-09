@@ -29,6 +29,7 @@ public class EnemyDoctrineTests
             Assert.Equal(360, order.CreatedMinute);
             Assert.Equal(360, order.IssuedAt);
             Assert.Equal(420, order.Deadline);
+            Assert.Equal($"enemy:360:{order.ToUnitId}", order.Id);
         }
 
         var e1 = orders.Single(o => o.ToUnitId == "E1");
@@ -79,6 +80,137 @@ public class EnemyDoctrineTests
     }
 
     [Fact]
+    public void Author_DeliveringRedObservation_ChangesPlan()
+    {
+        var state = BuildState(withObservation: false);
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(61));
+        var before = doctrine.Author(BuildInput(state));
+
+        state.DeliveredReports.Add(Report.Create(
+            eventMinute: 360,
+            deliveryMinute: 360,
+            sourceId: "E2",
+            confidence: 2,
+            kind: ReportKind.Contact,
+            text: "контакт в B",
+            sourceFaction: Faction.Red,
+            observedZoneId: "B",
+            reportedEnemyStrength: 50));
+
+        var after = doctrine.Author(BuildInput(state));
+
+        Assert.NotEqual(before.Select(Shape), after.Select(Shape));
+        var e1After = after.Single(o => o.ToUnitId == "E1");
+        Assert.Equal("B", e1After.ForbiddenZoneId);
+    }
+
+    [Fact]
+    public void Author_IgnoresObservationsFromOtherFaction()
+    {
+        var state = BuildState(withObservation: false);
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(61));
+        var input = BuildInput(state);
+        var baseline = doctrine.Author(input);
+
+        var foreign = new EnemyObservation("B", Faction.Red, 90, 360, 3, "B1")
+        {
+            SourceFaction = Faction.Blue,
+            ReportKind = ReportKind.Contact
+        };
+        var withForeign = doctrine.Author(WithObservations(input, [foreign]));
+
+        Assert.Equal(baseline.Select(Shape), withForeign.Select(Shape));
+    }
+
+    [Fact]
+    public void Author_UnknownAdjacentZone_ChoosesRecon_NotBlindMove()
+    {
+        var input = BuildInput(BuildState(withObservation: false));
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(61));
+
+        var orders = doctrine.Author(input);
+
+        var e2 = orders.Single(o => o.ToUnitId == "E2");
+        Assert.Equal(OrderIntent.Recon, e2.Intent);
+        Assert.Equal("B", e2.TargetZoneId);
+    }
+
+    [Fact]
+    public void Author_DistributesUnitsAcrossTargetZones()
+    {
+        var state = BuildState(withObservation: false);
+        var scenario = SyntheticScenario([("B", 0.5), ("C", 0.5)]);
+        var input = BuildInput(scenario, state, Faction.Red);
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(61));
+
+        var orders = doctrine.Author(input);
+
+        var lineOrders = orders.Where(o => o.ToUnitId is "E1" or "E4").ToArray();
+        Assert.Equal(2, lineOrders.Length);
+        var targets = lineOrders.Select(o => o.TargetZoneId).Distinct(StringComparer.Ordinal).ToArray();
+        Assert.Equal(2, targets.Length);
+        Assert.Contains("B", targets);
+        Assert.Contains("C", targets);
+    }
+
+    [Fact]
+    public void Author_EquivalentEffectiveOrder_IsNotDuplicated()
+    {
+        var state = BuildState(withObservation: false);
+        state.Units["E1"].EffectiveOrder = EffectiveOrder.From(new Order
+        {
+            Id = "enemy:360:E1",
+            ToUnitId = "E1",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "C",
+            Deadline = 480,
+            CreatedMinute = 360,
+            IssuedAt = 360
+        });
+        var input = BuildInput(state);
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(61));
+
+        var orders = doctrine.Author(input);
+
+        Assert.DoesNotContain(orders, o => o.ToUnitId == "E1");
+        Assert.Contains(orders, o => o.ToUnitId == "E4");
+    }
+
+    [Fact]
+    public void Author_FailedOrExpiredOrder_IsReissued()
+    {
+        var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(61));
+
+        var failedState = BuildState(withObservation: false);
+        var failed = new Order
+        {
+            Id = "enemy:360:E1",
+            ToUnitId = "E1",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "C",
+            Deadline = 480,
+            CreatedMinute = 360,
+            IssuedAt = 360,
+            Outcome = "FailedRejected"
+        };
+        failedState.Units["E1"].EffectiveOrder = EffectiveOrder.From(failed);
+        Assert.Contains(doctrine.Author(BuildInput(failedState)), o => o.ToUnitId == "E1");
+
+        var expiredState = BuildState(withObservation: false);
+        expiredState.Units["E1"].EffectiveOrder = EffectiveOrder.From(new Order
+        {
+            Id = "enemy:330:E1",
+            ToUnitId = "E1",
+            Intent = OrderIntent.Move,
+            TargetZoneId = "C",
+            Deadline = 350,
+            CreatedMinute = 330,
+            IssuedAt = 330
+        });
+        Assert.Contains(doctrine.Author(BuildInput(expiredState)), o => o.ToUnitId == "E1");
+    }
+
+    [Fact]
     public void Author_RejectsNonCommandPhase()
     {
         var input = BuildInput(BuildState(), minute: 365);
@@ -106,9 +238,42 @@ public class EnemyDoctrineTests
         Assert.NotNull(observation);
         Assert.Equal("B", observation!.ZoneId);
         Assert.Equal(Faction.Blue, observation.ObservedFaction);
+        Assert.Equal(Faction.Red, observation.SourceFaction);
+        Assert.Equal(ReportKind.Contact, observation.ReportKind);
         Assert.Equal(42, observation.EstimatedStrength);
         Assert.Equal(2, observation.Confidence);
         Assert.Equal("E2", observation.SourceId);
+        Assert.Equal(370, observation.DeliveryMinute);
+        Assert.Equal(10, observation.Age(370));
+        Assert.Equal(KnowledgePresence.Occupied, observation.Presence);
+    }
+
+    [Fact]
+    public void EnemyObservation_Presence_DistinguishesEmptyFromNoData()
+    {
+        var empty = EnemyObservation.FromReport(Report.Create(
+            eventMinute: 360,
+            deliveryMinute: 365,
+            sourceId: "E2",
+            confidence: 3,
+            kind: ReportKind.Recon,
+            sourceFaction: Faction.Red,
+            observedZoneId: "B",
+            reportedEnemyStrength: 0), Faction.Red);
+        var uncertain = EnemyObservation.FromReport(Report.Create(
+            eventMinute: 360,
+            deliveryMinute: 365,
+            sourceId: "E2",
+            confidence: 1,
+            kind: ReportKind.Recon,
+            sourceFaction: Faction.Red,
+            observedZoneId: "B",
+            reportedEnemyStrength: 0), Faction.Red);
+
+        Assert.NotNull(empty);
+        Assert.NotNull(uncertain);
+        Assert.Equal(KnowledgePresence.Empty, empty!.Presence);
+        Assert.Equal(KnowledgePresence.NoData, uncertain!.Presence);
     }
 
     [Fact]
@@ -121,6 +286,15 @@ public class EnemyDoctrineTests
             typeof(GameState).IsAssignableFrom(p.PropertyType));
 
         Assert.Empty(leaking);
+
+        Assert.NotNull(typeof(EnemyObservation).GetProperty(nameof(EnemyObservation.SourceFaction)));
+        Assert.NotNull(typeof(EnemyObservation).GetProperty(nameof(EnemyObservation.ReportKind)));
+        Assert.NotNull(typeof(EnemyObservation).GetMethod(nameof(EnemyObservation.Age)));
+
+        Assert.NotNull(typeof(EnemyUnitView).GetProperty(nameof(EnemyUnitView.CurrentIntent)));
+        Assert.NotNull(typeof(EnemyUnitView).GetProperty(nameof(EnemyUnitView.CurrentTargetZoneId)));
+        Assert.NotNull(typeof(EnemyUnitView).GetProperty(nameof(EnemyUnitView.CurrentDeadline)));
+        Assert.NotNull(typeof(EnemyUnitView).GetProperty(nameof(EnemyUnitView.CurrentOutcome)));
     }
 
     [Fact]
@@ -158,6 +332,7 @@ public class EnemyDoctrineTests
         var doctrine = new EnemyDoctrine(new RulesStub(), new DeterministicRandomSource(seed));
 
         bool playerOrderIssued = false;
+        var enemyOrdersAuthored = 0;
         while (state.Clock.Now < state.EndMinute!.Value)
         {
             var orders = new List<Order>();
@@ -176,7 +351,9 @@ public class EnemyDoctrineTests
                 playerOrderIssued = true;
             }
 
-            orders.AddRange(doctrine.Author(BuildInput(bundle.Scenario, state, Faction.Red)));
+            var enemyOrders = doctrine.Author(BuildInput(bundle.Scenario, state, Faction.Red));
+            enemyOrdersAuthored += enemyOrders.Count;
+            orders.AddRange(enemyOrders);
             var target = Math.Min(state.Clock.Now + 30, state.EndMinute.Value);
             arbiter.AdvanceTo(target, state, orders);
         }
@@ -188,7 +365,7 @@ public class EnemyDoctrineTests
             evaluation.IsVictory,
             evaluation.WeightsValid,
             state.Clock.Now == state.EndMinute,
-            state.EventLog.Count(e => e is OrderDelivered d && d.OrderId.StartsWith("enemy:", StringComparison.Ordinal)),
+            enemyOrdersAuthored,
             state.DeliveredReports.Count);
     }
 
@@ -211,7 +388,7 @@ public class EnemyDoctrineTests
         return string.Join("|", units) + "||" + string.Join("|", reports) + "||" + string.Join(",", events);
     }
 
-    private static GameState BuildState()
+    private static GameState BuildState(bool withObservation = true)
     {
         var zones = new[]
         {
@@ -267,16 +444,19 @@ public class EnemyDoctrineTests
         foreach (var unit in state.Units.Values)
             state.Zones[unit.LocationZoneId].PresentUnitIds.Add(unit.Id);
 
-        state.DeliveredReports.Add(Report.Create(
-            eventMinute: 360,
-            deliveryMinute: 360,
-            sourceId: "E2",
-            confidence: 2,
-            kind: ReportKind.Contact,
-            text: "контакт в B",
-            sourceFaction: Faction.Red,
-            observedZoneId: "B",
-            reportedEnemyStrength: 50));
+        if (withObservation)
+        {
+            state.DeliveredReports.Add(Report.Create(
+                eventMinute: 360,
+                deliveryMinute: 360,
+                sourceId: "E2",
+                confidence: 2,
+                kind: ReportKind.Contact,
+                text: "контакт в B",
+                sourceFaction: Faction.Red,
+                observedZoneId: "B",
+                reportedEnemyStrength: 50));
+        }
 
         return state;
     }
@@ -331,7 +511,20 @@ public class EnemyDoctrineTests
         };
     }
 
-    private static Scenario SyntheticScenario() => new()
+    private static EnemyDoctrineInput WithObservations(
+        EnemyDoctrineInput input,
+        IReadOnlyList<EnemyObservation> observations) => new()
+    {
+        Faction = input.Faction,
+        Minute = input.Minute,
+        EndMinute = input.EndMinute,
+        Units = input.Units,
+        Zones = input.Zones,
+        Observations = observations,
+        Objectives = input.Objectives
+    };
+
+    private static Scenario SyntheticScenario((string Zone, double Weight)[]? objectives = null) => new()
     {
         Id = "enemy-doctrine-tests",
         Name = "Enemy Doctrine Tests",
@@ -342,10 +535,9 @@ public class EnemyDoctrineTests
         HqZoneRedId = "C",
         Zones = [],
         Units = [],
-        Objectives =
-        [
-            new Objective { Type = ObjectiveType.HoldZone, Zone = "C", Weight = 1.0 }
-        ]
+        Objectives = (objectives ?? [("C", 1.0)])
+            .Select(o => new Objective { Type = ObjectiveType.HoldZone, Zone = o.Zone, Weight = o.Weight })
+            .ToList()
     };
 
     private static OrderShape Shape(Order order) => new(
